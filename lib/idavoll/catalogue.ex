@@ -23,11 +23,19 @@ defmodule Idavoll.Catalogue do
   (`{:ok, asset, :replayed}`); the same key with a different payload is rejected (I11).
   """
   def register_asset(%Scope{} = scope, params, opts \\ []) do
+    params = put_provenance(scope, params)
+
     case Keyword.get(opts, :idempotency_key) do
       nil -> do_register(scope, params)
       key -> register_idempotent(scope, params, to_string(key))
     end
   end
+
+  # Registration method is provenance set by the server (ADR 0007): MCP cannot claim to be the web form.
+  defp put_provenance(%Scope{channel: :mcp}, params),
+    do: params |> Map.drop(["registered_via"]) |> Map.put(:registered_via, :mcp)
+
+  defp put_provenance(_scope, params), do: params
 
   defp do_register(scope, params) do
     Asset
