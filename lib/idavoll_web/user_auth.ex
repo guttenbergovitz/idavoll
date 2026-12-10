@@ -106,7 +106,7 @@ defmodule IdavollWeb.UserAuth do
 
   defp maybe_store_return_to(conn), do: conn
 
-  defp live_socket_id(user), do: "user_sessions:#{user.id}"
+  defp live_socket_id(user), do: Accounts.live_socket_id(user)
 
   defp signed_in?(%Scope{user: %Accounts.User{}}), do: true
   defp signed_in?(_), do: false
@@ -122,7 +122,7 @@ defmodule IdavollWeb.UserAuth do
     socket = mount_current_scope(socket, session)
 
     if signed_in?(socket.assigns.current_scope) do
-      {:cont, socket}
+      {:cont, watch_session(socket, session["user_token"])}
     else
       {:halt,
        socket
@@ -130,6 +130,38 @@ defmodule IdavollWeb.UserAuth do
        |> Phoenix.LiveView.redirect(to: ~p"/sign-in")}
     end
   end
+
+  # An open LiveView re-checks its session periodically, so an expired session or a disabled
+  # user loses access without waiting for a reconnect (spec 0001, section 3).
+  # ponytail: one query per open view per interval. Ceiling: thousands of open views.
+  # Upgrade path: rely only on the disconnect broadcast plus a token expiry timer.
+  defp watch_session(socket, token) do
+    if Phoenix.LiveView.connected?(socket), do: schedule_session_check()
+
+    Phoenix.LiveView.attach_hook(socket, :session_check, :handle_info, fn
+      :check_session, socket ->
+        if Accounts.get_user_by_session_token(token) do
+          schedule_session_check()
+          {:halt, socket}
+        else
+          {:halt,
+           socket
+           |> Phoenix.LiveView.put_flash(:error, "Your session has ended. Please sign in again.")
+           |> Phoenix.LiveView.redirect(to: ~p"/sign-in")}
+        end
+
+      _message, socket ->
+        {:cont, socket}
+    end)
+  end
+
+  defp schedule_session_check,
+    do:
+      Process.send_after(
+        self(),
+        :check_session,
+        Application.get_env(:idavoll, :session_check_ms, 60_000)
+      )
 
   defp mount_current_scope(socket, session) do
     Phoenix.Component.assign_new(socket, :current_scope, fn ->

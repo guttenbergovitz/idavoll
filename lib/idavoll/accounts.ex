@@ -43,9 +43,32 @@ defmodule Idavoll.Accounts do
 
   def delete_session_token(_), do: :ok
 
-  def delete_all_session_tokens(%User{id: id}) do
+  @doc "Ends every session of `user`, including open LiveViews (spec 0001, section 3)."
+  def delete_all_session_tokens(%User{id: id} = user) do
     Repo.delete_all(SessionToken.by_user_query(id))
-    :ok
+    disconnect_live_sessions(user)
+  end
+
+  @doc "Disables `user`, ends their sessions and disconnects their open LiveViews (threat model T6)."
+  def disable_user(%User{} = user) do
+    with {:ok, user} <- user |> Ecto.Changeset.change(status: :disabled) |> Repo.update() do
+      :ok = delete_all_session_tokens(user)
+      {:ok, user}
+    end
+  end
+
+  @doc "Topic every LiveView of `user` listens on for a forced disconnect."
+  def live_socket_id(%User{id: id}), do: "user_sessions:#{id}"
+
+  # Same message Phoenix.Endpoint.broadcast/3 sends; LiveView sockets close on "disconnect".
+  defp disconnect_live_sessions(user) do
+    topic = live_socket_id(user)
+
+    Phoenix.PubSub.broadcast(Idavoll.PubSub, topic, %Phoenix.Socket.Broadcast{
+      topic: topic,
+      event: "disconnect",
+      payload: %{}
+    })
   end
 
   ## Dev and test sign-in
