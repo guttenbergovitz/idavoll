@@ -14,6 +14,7 @@ No domain code yet. Do **not** begin bulk implementation. Product mandate lives 
 - Dependency audits: `task audit`. Add dependencies only with a documented requirement.
 - **Conventional Commits**: `feat|fix|refactor|perf|test|docs|chore|ci|build(scope): imperative summary` (<72 chars). Topic branches `feature|fix|chore|docs/<slug>` into `main`.
 - **Issues**: track all work in beads (`bd`, prefix `idavoll`). `bd ready` first, `bd update <id> --claim`, `bd close <id>`. No markdown TODO lists.
+- **Token-optimized CLI (`rtk`)**: prefix high-output shell commands with `rtk` (`rtk git status`, `rtk grep`, `rtk ls`, `rtk test mix test`, `rtk docker ps`). Bypass it (or use `rtk proxy <cmd>`) for `find` with compound predicates (`-o`, `-exec`), interactive or long-running processes (`mix phx.server`, `iex -S mix`), and when exact machine-readable stdout is needed. `rtk gain` shows savings.
 - **Live runtime**: in `:dev`, Tidewave MCP is served at `/tidewave/mcp`.
 - **Ponytail**: YAGNI, stdlib, existing dep, minimum code. Mark deliberate shortcuts `# ponytail: <ceiling>, <upgrade path>`.
 - Never embed employer-specific credentials, data, or internal URLs. Treat submitted metadata/URLs/artifacts as untrusted.
