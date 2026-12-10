@@ -121,6 +121,28 @@ defmodule Idavoll.Catalogue do
     |> Ash.update()
   end
 
+  @doc """
+  Updates details and, when `content` is given, saves it as the next revision, all or nothing
+  (spec 0005, section 2). Returns the reloaded asset.
+  """
+  def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content) do
+    Repo.transaction(fn ->
+      with {:ok, asset} <- maybe_update(scope, asset, details),
+           {:ok, asset} <- maybe_replace(scope, asset, content),
+           {:ok, asset} <- get_asset(scope, asset.id) do
+        asset
+      else
+        {:error, error} -> Repo.rollback(error)
+      end
+    end)
+  end
+
+  defp maybe_update(_scope, asset, details) when details == %{}, do: {:ok, asset}
+  defp maybe_update(scope, asset, details), do: update_asset(scope, asset, details)
+
+  defp maybe_replace(_scope, asset, nil), do: {:ok, asset}
+  defp maybe_replace(scope, asset, content), do: replace_content(scope, asset, content)
+
   @doc "Retires an asset: hidden from discovery, kept in My Apps and history. No hard delete."
   def retire_asset(%Scope{} = scope, %Asset{} = asset) do
     asset

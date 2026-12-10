@@ -215,4 +215,31 @@ defmodule IdavollWeb.McpTest do
       assert {:ok, [_]} = Catalogue.list_my_assets(scope_for(user))
     end
   end
+
+  test "update_asset is all or nothing (spec 0005)" do
+    user = user_fixture()
+    secret = token(user, @all)
+
+    {:ok, link} =
+      call_tool(secret, "register_asset", %{
+        "title" => "Expense app",
+        "summary" => "Submit expenses",
+        "kind" => "web_app",
+        "source" => "external_url",
+        "url" => "https://expenses.example.com"
+      })
+
+    # Content is not allowed for a link, so the second half fails and the first must not stick.
+    assert {:error, _} =
+             call_tool(secret, "update_asset", %{
+               "id" => link["id"],
+               "title" => "Renamed",
+               "content" => "x"
+             })
+
+    assert {:ok, %{"user_content" => %{"title" => "Expense app"}}} =
+             call_tool(secret, "get_asset", %{"id" => link["id"]})
+
+    assert Repo.query!("SELECT count(*) FROM assets_versions").rows == [[1]]
+  end
 end

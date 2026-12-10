@@ -188,16 +188,8 @@ defmodule Idavoll.Mcp.Tools do
                 |> Map.new()
 
               with {:ok, asset} <- Catalogue.get_asset(scope, a.id),
-                   {:ok, asset} <-
-                     if(details == %{},
-                       do: {:ok, asset},
-                       else: Catalogue.update_asset(scope, asset, details)
-                     ),
                    {:ok, _} <-
-                     if(a[:content],
-                       do: Catalogue.replace_content(scope, asset, a.content),
-                       else: {:ok, asset}
-                     ) do
+                     Catalogue.update_asset_and_content(scope, asset, details, a[:content]) do
                 detail(scope, a.id)
               end
             end)
