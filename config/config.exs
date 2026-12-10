@@ -9,7 +9,20 @@ import Config
 
 config :idavoll,
   ecto_repos: [Idavoll.Repo],
-  generators: [timestamp_type: :utc_datetime]
+  generators: [timestamp_type: :utc_datetime],
+  ash_domains: [Idavoll.Accounts.AshDomain],
+  env: config_env(),
+  # Local "sign in as" form. Only dev.exs and test.exs turn it on; the application
+  # refuses to boot in :prod when it is enabled (ADR 0003, threat model T8).
+  dev_sign_in: false,
+  # Emails that become governance administrators when their user is first created.
+  bootstrap_admins: [],
+  # OIDC is configured in runtime.exs. Nil means "not configured".
+  oidc: nil
+
+config :ash,
+  missed_notifications: :ignore,
+  default_string_length_count: :codepoints
 
 # Configure the endpoint
 config :idavoll, IdavollWeb.Endpoint,

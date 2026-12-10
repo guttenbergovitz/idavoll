@@ -58,7 +58,7 @@ defmodule IdavollWeb.CoreComponents do
       id={@id}
       phx-click={JS.push("lv:clear-flash", value: %{key: @kind}) |> hide("##{@id}")}
       role="alert"
-      class="fixed right-4 top-4 z-50"
+      class="fixed right-4 top-20 z-50"
       {@rest}
     >
       <div class={[
@@ -95,7 +95,7 @@ defmodule IdavollWeb.CoreComponents do
       <.button navigate={~p"/"}>Home</.button>
   """
   attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
-  attr :class, :any
+  attr :class, :any, default: nil, doc: "extra classes, added to the base and variant classes"
   attr :variant, :string, values: ~w(primary)
   slot :inner_block, required: true
 
@@ -111,9 +111,7 @@ defmodule IdavollWeb.CoreComponents do
     }
 
     assigns =
-      assign_new(assigns, :class, fn ->
-        [base, Map.fetch!(variants, assigns[:variant])]
-      end)
+      assign(assigns, :class, [base, Map.fetch!(variants, assigns[:variant]), assigns.class])
 
     if rest[:href] || rest[:navigate] || rest[:patch] do
       ~H"""

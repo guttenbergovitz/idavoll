@@ -1,0 +1,231 @@
+defmodule Idavoll.Accounts do
+  @moduledoc """
+  Facade for users, sessions, teams and memberships (domain model, section 1).
+
+  Users and session tokens are plain Ecto. Teams and memberships are Ash resources in
+  `Idavoll.Accounts.AshDomain`, always called with the scope's actor and paper trail
+  metadata (ADR 0006). Web and MCP code calls this module, never `Repo` or Ash directly.
+  """
+  import Ecto.Query, only: [from: 2]
+  require Ash.Query
+
+  alias Idavoll.Accounts.{Scope, SessionToken, Team, TeamMembership, User}
+  alias Idavoll.Repo
+
+  ## Users
+
+  def get_user(id) when is_binary(id), do: Repo.get(User, id)
+
+  def get_user_by_email(email) when is_binary(email),
+    do: Repo.get_by(User, email: User.normalize_email(email))
+
+  def list_users_by_ids(ids), do: Repo.all(from u in User, where: u.id in ^ids)
+
+  ## Sessions
+
+  @doc "Creates a session token for `user` and returns the raw token for the session cookie."
+  def create_session_token(%User{} = user) do
+    {token, record} = SessionToken.build(user)
+    Repo.insert!(record)
+    token
+  end
+
+  @doc "Returns the active user behind a valid, unexpired session token, or nil (threat model T6)."
+  def get_user_by_session_token(token) when is_binary(token),
+    do: Repo.one(SessionToken.user_query(token))
+
+  def get_user_by_session_token(_), do: nil
+
+  def delete_session_token(token) when is_binary(token) do
+    Repo.delete_all(SessionToken.by_token_query(token))
+    :ok
+  end
+
+  def delete_session_token(_), do: :ok
+
+  def delete_all_session_tokens(%User{id: id}) do
+    Repo.delete_all(SessionToken.by_user_query(id))
+    :ok
+  end
+
+  ## Dev and test sign-in
+
+  @doc """
+  Refuses to run with the dev sign-in enabled in production (ADR 0003, threat model T8).
+  Called at boot by `Idavoll.Application`.
+  """
+  def check_dev_sign_in!(env, enabled?) do
+    if env == :prod and enabled? do
+      raise "dev sign-in is enabled in :prod; remove :dev_sign_in from the production configuration"
+    end
+
+    :ok
+  end
+
+  def dev_sign_in_enabled?, do: Application.get_env(:idavoll, :dev_sign_in, false) == true
+
+  @doc "Finds or creates a user by email. Only available when the dev sign-in is enabled."
+  def dev_sign_in(email) do
+    if dev_sign_in_enabled?() do
+      email = User.normalize_email(email)
+
+      case get_user_by_email(email) do
+        %User{status: :active} = user -> {:ok, user}
+        %User{} -> {:error, :account_disabled}
+        nil -> create_user(%{email: email, display_name: display_name_from_email(email)})
+      end
+    else
+      {:error, :dev_sign_in_disabled}
+    end
+  end
+
+  ## OIDC
+
+  @doc """
+  Maps verified OIDC claims to a user (ADR 0003). Claims must already have passed signature
+  and claim validation in `Idavoll.Accounts.OidcClient`.
+
+  Matching is by provider subject (`sub`). An existing account without a subject is linked by
+  email only when the provider says the email is verified (`email_verified: true`), so an
+  unverified email claim cannot take over an account.
+  """
+  def authenticate_oidc_claims(claims, config) when is_map(claims) do
+    email = claims["email"] |> to_string() |> User.normalize_email()
+    subject = claims["sub"]
+
+    cond do
+      not is_binary(subject) or subject == "" -> {:error, :missing_subject}
+      email == "" -> {:error, :missing_email_claim}
+      not domain_allowed?(email, config.allowed_domains) -> {:error, :domain_not_allowed}
+      true -> find_or_link_oidc_user(subject, email, claims, config)
+    end
+  end
+
+  defp find_or_link_oidc_user(subject, email, claims, config) do
+    case Repo.get_by(User, oidc_subject: subject) do
+      %User{status: :active} = user ->
+        {:ok, user}
+
+      %User{} ->
+        {:error, :account_disabled}
+
+      nil ->
+        link_or_provision(get_user_by_email(email), subject, email, claims, config)
+    end
+  end
+
+  defp link_or_provision(%User{status: :disabled}, _subject, _email, _claims, _config),
+    do: {:error, :account_disabled}
+
+  defp link_or_provision(%User{oidc_subject: nil} = user, subject, _email, claims, _config) do
+    if claims["email_verified"] == true do
+      user |> User.link_subject_changeset(subject) |> Repo.update()
+    else
+      {:error, :email_not_verified}
+    end
+  end
+
+  defp link_or_provision(%User{}, _subject, _email, _claims, _config),
+    do: {:error, :email_linked_to_other_subject}
+
+  defp link_or_provision(nil, subject, email, claims, %{auto_provision: true}) do
+    create_user(%{
+      email: email,
+      display_name: claims["name"] || display_name_from_email(email),
+      oidc_subject: subject
+    })
+  end
+
+  defp link_or_provision(nil, _subject, _email, _claims, _config),
+    do: {:error, :account_not_found}
+
+  defp domain_allowed?(_email, []), do: true
+
+  defp domain_allowed?(email, allowed),
+    do: email |> String.split("@") |> List.last() |> then(&(&1 in allowed))
+
+  defp create_user(attrs) do
+    role =
+      if attrs.email in Application.get_env(:idavoll, :bootstrap_admins, []),
+        do: :governance_admin,
+        else: :member
+
+    %User{role: role}
+    |> User.create_changeset(attrs)
+    |> Repo.insert()
+  end
+
+  defp display_name_from_email(email), do: email |> String.split("@") |> hd()
+
+  ## Teams and memberships (Ash)
+
+  @doc "All teams with their memberships, for any signed-in user."
+  def list_teams(%Scope{} = scope) do
+    Team
+    |> Ash.Query.sort(name: :asc)
+    |> Ash.Query.load(:memberships)
+    |> Ash.read(Scope.ash_opts(scope))
+  end
+
+  def get_team(%Scope{} = scope, id) do
+    Team
+    |> Ash.Query.filter(id == ^id)
+    |> Ash.Query.load(:memberships)
+    |> Ash.read_one(Scope.ash_opts(scope))
+  end
+
+  @doc "Teams the scope's user belongs to."
+  def list_my_teams(%Scope{user: %User{id: user_id}} = scope) do
+    Team
+    |> Ash.Query.filter(exists(memberships, user_id == ^user_id))
+    |> Ash.Query.sort(name: :asc)
+    |> Ash.read(Scope.ash_opts(scope))
+  end
+
+  def create_team_form(%Scope{} = scope),
+    do: AshPhoenix.Form.for_create(Team, :create, Scope.ash_opts(scope) ++ [as: "team"])
+
+  def create_team(%Scope{} = scope, attrs) do
+    Team
+    |> Ash.Changeset.for_create(:create, attrs, Scope.ash_opts(scope))
+    |> Ash.create()
+  end
+
+  @doc "Adds the user with `email` to the team. Maintainers and governance administrators only."
+  def add_member(%Scope{} = scope, team_id, email, role \\ :member) do
+    case get_user_by_email(to_string(email)) do
+      %User{id: user_id} ->
+        TeamMembership
+        |> Ash.Changeset.for_create(
+          :add_member,
+          %{team_id: team_id, user_id: user_id, role: role},
+          Scope.ash_opts(scope)
+        )
+        |> Ash.create()
+
+      nil ->
+        {:error, :user_not_found}
+    end
+  end
+
+  def change_member_role(%Scope{} = scope, %TeamMembership{} = membership, role) do
+    membership
+    |> Ash.Changeset.for_update(:change_role, %{role: role}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  def remove_member(%Scope{} = scope, %TeamMembership{} = membership) do
+    membership
+    |> Ash.Changeset.for_destroy(:remove_member, %{}, Scope.ash_opts(scope))
+    |> Ash.destroy()
+  end
+
+  @doc "Whether the scope's user may manage membership of `team` (UI hint; policies decide)."
+  def can_manage_team?(%Scope{user: %User{role: :governance_admin}}, _team), do: true
+
+  def can_manage_team?(%Scope{user: %User{id: id}}, %Team{memberships: memberships})
+      when is_list(memberships),
+      do: Enum.any?(memberships, &(&1.user_id == id and &1.role == :maintainer))
+
+  def can_manage_team?(_scope, _team), do: false
+end

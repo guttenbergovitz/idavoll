@@ -50,6 +50,19 @@ defmodule IdavollWeb.Layouts do
         </.link>
         <div class="flex items-center gap-6 text-sm font-light tracking-wide">
           <.link
+            :if={signed_in?(@current_scope)}
+            id="nav-teams"
+            navigate={~p"/teams"}
+            aria-current={@active == :teams && "page"}
+            class={[
+              "transition-colors hover:text-neutral-900 dark:hover:text-neutral-100",
+              @active == :teams && "text-neutral-900 dark:text-neutral-100",
+              @active != :teams && "text-neutral-500"
+            ]}
+          >
+            My Team
+          </.link>
+          <.link
             id="nav-how-it-works"
             navigate={~p"/how-it-works"}
             aria-current={@active == :how_it_works && "page"}
@@ -61,6 +74,27 @@ defmodule IdavollWeb.Layouts do
           >
             How it works
           </.link>
+          <%= if signed_in?(@current_scope) do %>
+            <span id="nav-user" class="hidden text-neutral-500 sm:inline">
+              {@current_scope.user.display_name}
+            </span>
+            <.link
+              id="nav-sign-out"
+              href={~p"/sign-out"}
+              method="delete"
+              class="text-neutral-500 transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
+            >
+              Sign out
+            </.link>
+          <% else %>
+            <.link
+              id="nav-sign-in"
+              href={~p"/sign-in"}
+              class="border border-neutral-900 px-3 py-1 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+            >
+              Sign in
+            </.link>
+          <% end %>
           <%!-- Both buttons always render; the dark variant hides one. --%>
           <div class="text-neutral-400">
             <button
@@ -146,4 +180,7 @@ defmodule IdavollWeb.Layouts do
     </div>
     """
   end
+
+  defp signed_in?(%{user: %{}}), do: true
+  defp signed_in?(_), do: false
 end

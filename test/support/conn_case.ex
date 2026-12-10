@@ -35,4 +35,13 @@ defmodule IdavollWeb.ConnCase do
     Idavoll.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
+
+  @doc "Puts a fresh session token for `user` into the test session."
+  def log_in_user(conn, user) do
+    token = Idavoll.Accounts.create_session_token(user)
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> Plug.Conn.put_session(:user_token, token)
+  end
 end

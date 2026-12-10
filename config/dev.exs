@@ -54,7 +54,7 @@ config :idavoll, IdavollWeb.Endpoint,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :idavoll, dev_routes: true
+config :idavoll, dev_routes: true, dev_sign_in: true, bootstrap_admins: ["admin@idavoll.local"]
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

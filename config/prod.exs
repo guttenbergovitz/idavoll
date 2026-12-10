@@ -20,6 +20,8 @@ config :idavoll, IdavollWeb.Endpoint,
   ]
 
 # Do not print debug messages in production
+config :idavoll, secure_cookies: true
+
 config :logger, level: :info
 
 # Runtime production configuration, including reading

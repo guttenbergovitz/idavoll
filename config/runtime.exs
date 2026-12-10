@@ -23,6 +23,30 @@ end
 config :idavoll, IdavollWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# OpenID Connect sign-in (ADR 0003). Enabled when issuer, client id and secret are set.
+if issuer = System.get_env("OIDC_ISSUER") do
+  config :idavoll,
+    oidc: %{
+      issuer: issuer,
+      client_id: System.fetch_env!("OIDC_CLIENT_ID"),
+      client_secret: System.fetch_env!("OIDC_CLIENT_SECRET"),
+      provider_label: System.get_env("OIDC_PROVIDER_LABEL", "single sign-on"),
+      allowed_domains:
+        System.get_env("OIDC_ALLOWED_DOMAINS", "")
+        |> String.split(",", trim: true)
+        |> Enum.map(&(&1 |> String.trim() |> String.downcase())),
+      auto_provision: System.get_env("OIDC_AUTO_PROVISION", "true") in ~w(true 1)
+    }
+end
+
+if admins = System.get_env("IDAVOLL_BOOTSTRAP_ADMINS") do
+  config :idavoll,
+    bootstrap_admins:
+      admins
+      |> String.split(",", trim: true)
+      |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :idavoll, IdavollWeb.Endpoint,

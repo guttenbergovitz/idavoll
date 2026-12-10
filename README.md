@@ -13,6 +13,8 @@ task dev        # http://localhost:4000
 task precommit  # full quality gate
 ```
 
+Sign in at `/sign-in` with any email (development only). `admin@idavoll.local` is a governance administrator and can create teams. Production sign-in uses OpenID Connect, see `.env.example`.
+
 `task --list` shows all commands. Contributor and agent conventions are in `AGENTS.md`.
 
 ## Licence
