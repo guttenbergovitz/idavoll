@@ -137,6 +137,10 @@ defmodule Idavoll.Catalogue.Asset do
     has_many :prerequisites, Idavoll.Catalogue.Prerequisite do
       public?(true)
     end
+
+    has_many :shares, Idavoll.Catalogue.AssetShare do
+      public?(true)
+    end
   end
 
   actions do
@@ -227,6 +231,31 @@ defmodule Idavoll.Catalogue.Asset do
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end
 
+    update :share_with_teams do
+      require_atomic?(false)
+      accept([])
+      argument(:team_ids, {:array, :uuid}, allow_nil?: false)
+
+      validate(attribute_does_not_equal(:lifecycle, :retired),
+        message: "retired assets cannot be shared"
+      )
+
+      change(Idavoll.Catalogue.Changes.SetShares)
+    end
+
+    update :make_private do
+      require_atomic?(false)
+      accept([])
+      change({Idavoll.Catalogue.Changes.SetShares, private: true})
+    end
+
+    read :marketplace do
+      argument(:query, :string, allow_nil?: true, constraints: [max_length: 100])
+      argument(:asset_type, :atom, allow_nil?: true, constraints: [one_of: @asset_types])
+      filter(expr(visibility == :teams and lifecycle != :retired))
+      prepare(Idavoll.Catalogue.Preparations.MarketplaceSearch)
+    end
+
     update :retire do
       require_atomic?(false)
       accept([])
@@ -239,8 +268,10 @@ defmodule Idavoll.Catalogue.Asset do
   policies do
     # First slice: only the owner reads. Team sharing (step 4) and governance metadata (step 7)
     # widen this; private content never becomes readable to administrators here (I3).
+    # Owner, or a member of a team the asset is shared with (spec 0003, invariant I3).
     policy action_type(:read) do
       authorize_if(expr(owner_id == ^actor(:id)))
+      authorize_if(expr(exists(shares.team.memberships, user_id == ^actor(:id))))
     end
 
     policy action(:register) do
@@ -248,7 +279,7 @@ defmodule Idavoll.Catalogue.Asset do
     end
 
     # Only the owner changes an asset (spec 0002, security test S2). Governance actions come later.
-    policy action([:update_details, :replace_content, :retire]) do
+    policy action([:update_details, :replace_content, :retire, :share_with_teams, :make_private]) do
       authorize_if(expr(owner_id == ^actor(:id)))
     end
   end

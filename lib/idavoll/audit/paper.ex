@@ -18,6 +18,8 @@ defmodule Idavoll.Audit.Paper do
         mixin(Idavoll.Audit.VersionActor)
         metadata(:channel, :string, allow_nil?: true)
         metadata(:request_id, :string, allow_nil?: true)
+        # Action details that are not attributes, for example the teams an asset was shared with.
+        metadata(:details, :map, allow_nil?: true)
       end
     end
   end

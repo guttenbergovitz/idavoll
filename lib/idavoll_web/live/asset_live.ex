@@ -18,13 +18,48 @@ defmodule IdavollWeb.AssetLive do
          |> assign(:asset, asset)
          |> assign(:owner, Accounts.get_user(asset.owner_id))
          |> assign(:owner?, Catalogue.owner?(socket.assigns.current_scope, asset))
-         |> assign(:revision, List.first(asset.revisions))}
+         |> assign(:revision, List.first(asset.revisions))
+         |> assign_teams()}
 
       {:error, :not_found} ->
         {:ok,
          socket
          |> put_flash(:error, "That asset does not exist or is not shared with you.")
          |> push_navigate(to: ~p"/")}
+    end
+  end
+
+  # Teams the owner can share with, and which of them have it now.
+  defp assign_teams(%{assigns: %{owner?: true}} = socket) do
+    {:ok, teams} = Accounts.list_my_teams(socket.assigns.current_scope)
+    assign(socket, my_teams: teams, shared_ids: Catalogue.shared_team_ids(socket.assigns.asset))
+  end
+
+  defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [])
+
+  @impl true
+  def handle_event("share", params, socket) do
+    scope = socket.assigns.current_scope
+    team_ids = params |> Map.get("team_ids", []) |> List.wrap()
+
+    result =
+      if team_ids == [],
+        do: Catalogue.make_private(scope, socket.assigns.asset),
+        else: Catalogue.share(scope, socket.assigns.asset, team_ids)
+
+    case result do
+      {:ok, _} ->
+        {:ok, asset} = Catalogue.get_asset(scope, socket.assigns.asset.id)
+
+        message =
+          if team_ids == [],
+            do: "Now private.",
+            else: "Shared. Team members can find it in Discover."
+
+        {:noreply, socket |> assign(:asset, asset) |> assign_teams() |> put_flash(:info, message)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "That could not be shared.")}
     end
   end
 
@@ -151,6 +186,33 @@ defmodule IdavollWeb.AssetLive do
                 {AssetLabels.environment(@asset.execution_environment)}
               </p>
             </div>
+            <form
+              :if={@owner? and @asset.lifecycle != :retired}
+              id="share-form"
+              phx-submit="share"
+              class="space-y-3"
+            >
+              <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Share with</h2>
+              <p :if={@my_teams == []} class="text-sm font-light text-neutral-500">
+                You are not in a team yet. <.link
+                  navigate={~p"/teams"}
+                  class="underline underline-offset-2"
+                >See teams</.link>.
+              </p>
+              <label :for={t <- @my_teams} class="flex items-center gap-2 text-sm font-light">
+                <input
+                  type="checkbox"
+                  name="team_ids[]"
+                  value={t.id}
+                  checked={t.id in @shared_ids}
+                  id={"share-team-#{t.id}"}
+                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                />
+                {t.name}
+              </label>
+              <.button :if={@my_teams != []} class="w-full">Save sharing</.button>
+              <p class="text-xs font-light text-neutral-500">Untick every team to make it private.</p>
+            </form>
             <div :if={@owner? and length(@asset.revisions) > 1} id="asset-revisions">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Revisions</h2>
               <ul class="space-y-1 text-sm font-light">

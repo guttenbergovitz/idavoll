@@ -51,6 +51,19 @@ defmodule IdavollWeb.Layouts do
         <div class="flex items-center gap-6 text-sm font-light tracking-wide">
           <.link
             :if={signed_in?(@current_scope)}
+            id="nav-discover"
+            navigate={~p"/discover"}
+            aria-current={@active == :discover && "page"}
+            class={[
+              "transition-colors hover:text-neutral-900 dark:hover:text-neutral-100",
+              @active == :discover && "text-neutral-900 dark:text-neutral-100",
+              @active != :discover && "text-neutral-500"
+            ]}
+          >
+            Discover
+          </.link>
+          <.link
+            :if={signed_in?(@current_scope)}
             id="nav-my-apps"
             navigate={~p"/my-apps"}
             aria-current={@active == :my_apps && "page"}
