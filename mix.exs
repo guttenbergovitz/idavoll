@@ -75,6 +75,14 @@ defmodule Idavoll.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.3.1"},
       {:bandit, "~> 1.5"},
+      # HTTP client for the OIDC flow (ADR 0003), as in Ravner.
+      {:req, "~> 0.5"},
+      # Governance domains (ADR 0006). Ash >= 3.40.1 for EEF-CVE-2026-141127 and EEF-CVE-2026-118894.
+      {:ash, "~> 3.40 and >= 3.40.1"},
+      {:ash_postgres, "~> 2.16"},
+      {:ash_phoenix, "~> 2.3"},
+      {:ash_paper_trail, "~> 0.8.1"},
+      {:picosat_elixir, "~> 0.2.3"},
       # Quality gates & agentic DX (no runtime footprint)
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false},

@@ -20,7 +20,7 @@ Follow Ravner's split.
 6. Audit history uses `AshPaperTrail` with a `VersionActor`-style mixin, as in Ravner, extended with the channel (`web`, `mcp`, `api`, `system`).
 7. MCP is served by `AshAi.Mcp.Router` behind a dedicated authenticated pipeline, exposing only curated actions with explicit descriptions.
 8. Admin and owner forms use `AshPhoenix.Form`.
-9. Dependency versions track Ravner's lock where compatible (at the time of writing: ash 3.39, ash_postgres 2.16, ash_phoenix 2.3, ash_paper_trail 0.8, ash_ai 1.0). `ash_json_api` and `open_api_spex` are added with the REST API, not before.
+9. Dependency versions track Ravner's lock where compatible, but never below a version with a known security advisory. Ravner's ash 3.39.2 is affected by EEF-CVE-2026-141127 and EEF-CVE-2026-118894 (authorisation bypasses), so Idavoll requires ash 3.40.1 or later. Other versions at the time of writing: ash_postgres 2.16, ash_phoenix 2.3, ash_paper_trail 0.8, ash_ai 1.0 when MCP arrives. `ash_json_api` and `open_api_spex` are added with the REST API, not before. `mix hex.audit` in CI enforces this.
 
 ## Consequences
 
