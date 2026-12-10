@@ -120,7 +120,11 @@ No additional infrastructure beyond PostgreSQL and Oban.
 - Anthropic, "Project visibility and sharing": https://support.claude.com/en/articles/9519189-project-visibility-and-sharing (organisation, invite and group sharing; owners can disable sharing).
 - Microsoft, "Share agents with other users": https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots (per-user licence, security groups, identity-bound connections).
 
-## 7. Open questions
+## 7. Platforms not yet checked
+
+Only OpenAI, Anthropic and Microsoft Copilot Studio were read for this document. The access-method vocabulary and prerequisite fields are therefore based on three platforms and are provisional. Still to check before the model is final (tracked in beads): Google Gemini Gems, GitHub Copilot, Power Apps and Power Automate, Zapier and n8n, and bot installation in Slack and Microsoft Teams. Record findings here with source URLs and adjust sections 3.1 and 3.2 if they do not fit.
+
+## 8. Open questions
 
 - Is "Request access" a notification only in the MVP, or does it need a tracked request with status?
 - Which access requirement fields are structured and which are free text? Start minimal and let usage show what to structure.
