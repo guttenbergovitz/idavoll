@@ -1,0 +1,81 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  default:
+    desc: Show available tasks
+    cmds: [task --list]
+
+  setup:
+    desc: Start Postgres, install deps, create/migrate DB, build assets
+    cmds:
+      - task: compose-up
+      - mix setup
+
+  dev:
+    desc: Start local Postgres and the Phoenix dev server
+    cmds:
+      - task: compose-up
+      - mix phx.server
+
+  compose-up:
+    desc: Start local PostgreSQL (waits until healthy)
+    cmds: [docker compose up -d --wait]
+
+  compose-down:
+    desc: Stop local PostgreSQL
+    cmds: [docker compose down]
+
+  db-reset:
+    desc: Drop, create, migrate and seed the dev database
+    cmds: [mix ecto.reset]
+
+  db-migrate:
+    desc: Run pending migrations
+    cmds: [mix ecto.migrate]
+
+  db-gen-migration:
+    desc: "Generate a migration (usage: task db-gen-migration -- name_of_migration)"
+    cmds: ["mix ecto.gen.migration {{.CLI_ARGS}}"]
+
+  compile:
+    desc: Compile with zero-warnings gate
+    cmds: [mix compile --warnings-as-errors]
+
+  format:
+    desc: Format the codebase
+    cmds: [mix format]
+
+  format-check:
+    desc: Check formatting (CI gate)
+    cmds: [mix format --check-formatted]
+
+  credo:
+    desc: Static consistency analysis
+    cmds: [mix credo --strict]
+
+  sobelow:
+    desc: Phoenix security static analysis
+    cmds: [mix sobelow --config]
+
+  dialyzer:
+    desc: Static type check
+    cmds: [mix dialyzer]
+
+  audit:
+    desc: Hex and dependency vulnerability audit
+    cmds:
+      - mix hex.audit
+      - mix deps.audit
+
+  test:
+    desc: Run the ExUnit suite (needs Postgres)
+    cmds:
+      - task: compose-up
+      - mix test
+
+  precommit:
+    desc: Full local quality gate
+    cmds:
+      - task: compose-up
+      - mix precommit

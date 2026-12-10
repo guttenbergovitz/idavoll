@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "idavoll",
+  "project_id": "5963238c-0083-4db7-a5d8-ae3fcb7351b4"
+}
