@@ -30,12 +30,41 @@ defmodule IdavollWeb.AssetLive do
   end
 
   # Teams the owner can share with, and which of them have it now.
+  # Also the assistant requests waiting for the owner (spec 0005, section 3).
   defp assign_teams(%{assigns: %{owner?: true}} = socket) do
-    {:ok, teams} = Accounts.list_my_teams(socket.assigns.current_scope)
-    assign(socket, my_teams: teams, shared_ids: Catalogue.shared_team_ids(socket.assigns.asset))
+    scope = socket.assigns.current_scope
+    {:ok, teams} = Accounts.list_my_teams(scope)
+    {:ok, pending} = Catalogue.list_pending(scope, socket.assigns.asset)
+
+    assign(socket,
+      my_teams: teams,
+      shared_ids: Catalogue.shared_team_ids(socket.assigns.asset),
+      pending: pending
+    )
   end
 
-  defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [])
+  defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [], pending: [])
+
+  defp describe(%{action: :retire}, _teams), do: "Retire this asset"
+  defp describe(%{params: %{"team_ids" => []}}, _teams), do: "Make this asset private"
+
+  defp describe(%{params: %{"team_ids" => ids}}, teams) do
+    names = for t <- teams, t.id in ids, do: t.name
+    unknown = length(ids) - length(names)
+    names = if unknown > 0, do: names ++ ["#{unknown} team(s) you are not in"], else: names
+    "Share with " <> Enum.join(names, ", ")
+  end
+
+  defp reload(socket) do
+    case Catalogue.get_asset(socket.assigns.current_scope, socket.assigns.asset.id) do
+      {:ok, asset} ->
+        socket |> assign(:asset, asset) |> assign(:revision, List.first(asset.revisions))
+
+      {:error, :not_found} ->
+        socket
+    end
+    |> assign_teams()
+  end
 
   @impl true
   def handle_event("share", params, socket) do
@@ -60,6 +89,26 @@ defmodule IdavollWeb.AssetLive do
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "That could not be shared.")}
+    end
+  end
+
+  def handle_event("confirm_pending", %{"id" => id}, socket) do
+    case Catalogue.confirm_pending(socket.assigns.current_scope, id) do
+      {:ok, _} ->
+        {:noreply, socket |> reload() |> put_flash(:info, "Done. The request was confirmed.")}
+
+      {:error, _} ->
+        {:noreply, socket |> reload() |> put_flash(:error, "That request is no longer open.")}
+    end
+  end
+
+  def handle_event("decline_pending", %{"id" => id}, socket) do
+    case Catalogue.decline_pending(socket.assigns.current_scope, id) do
+      {:ok, _} ->
+        {:noreply, socket |> reload() |> put_flash(:info, "Declined. Nothing changed.")}
+
+      {:error, _} ->
+        {:noreply, socket |> reload() |> put_flash(:error, "That request is no longer open.")}
     end
   end
 
@@ -115,6 +164,53 @@ defmodule IdavollWeb.AssetLive do
           </span>
         </p>
 
+        <section
+          :if={@pending != []}
+          id="pending-actions"
+          class="mb-12 border border-amber-500/60 bg-amber-50 p-5 dark:bg-amber-950/30"
+        >
+          <h2 class="mb-1 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-amber-800 dark:text-amber-300">
+            <.icon name="lucide-bot" class="size-3.5" /> Your assistant is asking
+          </h2>
+          <p class="mb-4 text-xs font-light text-neutral-600 dark:text-neutral-400">
+            Nothing changes until you confirm. Requests expire after 24 hours.
+          </p>
+          <ul class="space-y-3">
+            <li
+              :for={p <- @pending}
+              id={"pending-#{p.id}"}
+              class="flex flex-wrap items-center justify-between gap-3"
+            >
+              <span class="text-sm font-light">
+                {describe(p, @my_teams)}
+                <span class="ml-2 text-2xs text-neutral-500">
+                  asked {Calendar.strftime(p.inserted_at, "%d %b %Y, %H:%M")} UTC
+                </span>
+              </span>
+              <span class="flex gap-2">
+                <button
+                  id={"confirm-#{p.id}"}
+                  type="button"
+                  phx-click="confirm_pending"
+                  phx-value-id={p.id}
+                  class="cursor-pointer border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest text-white transition-colors hover:bg-neutral-700 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
+                >
+                  Confirm
+                </button>
+                <button
+                  id={"decline-#{p.id}"}
+                  type="button"
+                  phx-click="decline_pending"
+                  phx-value-id={p.id}
+                  class="cursor-pointer border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                >
+                  Decline
+                </button>
+              </span>
+            </li>
+          </ul>
+        </section>
+
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
             <div :if={@revision} id="asset-content">
@@ -122,15 +218,25 @@ defmodule IdavollWeb.AssetLive do
                 <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
                   Snippet · revision {@revision.number}
                 </h2>
-                <button
-                  id="copy-content"
-                  type="button"
-                  phx-hook=".CopyContent"
-                  data-target="asset-snippet"
-                  class="inline-flex cursor-pointer items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
-                >
-                  <.icon name="lucide-copy" class="size-3.5" /> <span data-label>Copy</span>
-                </button>
+                <span class="flex gap-2">
+                  <a
+                    id="download-content"
+                    href={~p"/assets/#{@asset.id}/revisions/#{@revision.number}/download"}
+                    download
+                    class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                  >
+                    <.icon name="lucide-download" class="size-3.5" /> Download
+                  </a>
+                  <button
+                    id="copy-content"
+                    type="button"
+                    phx-hook=".CopyContent"
+                    data-target="asset-snippet"
+                    class="inline-flex cursor-pointer items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                  >
+                    <.icon name="lucide-copy" class="size-3.5" /> <span data-label>Copy</span>
+                  </button>
+                </span>
               </div>
               <pre
                 id="asset-snippet"

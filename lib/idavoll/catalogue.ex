@@ -7,7 +7,7 @@ defmodule Idavoll.Catalogue do
   require Ash.Query
 
   alias Idavoll.Accounts.Scope
-  alias Idavoll.Catalogue.{Asset, IdempotencyKey}
+  alias Idavoll.Catalogue.{Asset, IdempotencyKey, PendingAction}
   alias Idavoll.Repo
 
   @detail_loads [
@@ -163,6 +163,93 @@ defmodule Idavoll.Catalogue do
     |> Ash.update()
   end
 
+  @doc """
+  Records a share or retire an assistant asked for, without changing the asset (spec 0005,
+  section 3). The owner confirms it in a browser. `team_ids` only matters for sharing.
+  """
+  def request_action(%Scope{} = scope, %Asset{} = asset, action, params, opts \\ [])
+      when action in [:share_with_teams, :retire] do
+    PendingAction
+    |> Ash.Changeset.for_create(
+      :request,
+      %{
+        asset_id: asset.id,
+        action: action,
+        params: params,
+        requested_via: to_string(scope.channel),
+        token_id: opts[:token_id]
+      },
+      Scope.ash_opts(scope)
+    )
+    |> Ash.create()
+  end
+
+  @doc "Open (undecided, unexpired) requests for an asset. Owner only."
+  def list_pending(%Scope{} = scope, %Asset{} = asset) do
+    PendingAction
+    |> Ash.Query.for_read(:open_for_asset, %{asset_id: asset.id}, Scope.ash_opts(scope))
+    |> Ash.read()
+  end
+
+  @doc """
+  Confirms an open request and runs it as the owner on the web channel, with the request id in
+  the history details. Only from a browser session; each request is used once.
+  """
+  def confirm_pending(%Scope{channel: :web} = scope, id),
+    do: decide_pending(scope, id, :confirmed)
+
+  def confirm_pending(%Scope{}, _id), do: {:error, :not_found}
+
+  @doc "Declines an open request. Nothing changes on the asset."
+  def decline_pending(%Scope{channel: :web} = scope, id), do: decide_pending(scope, id, :declined)
+  def decline_pending(%Scope{}, _id), do: {:error, :not_found}
+
+  defp decide_pending(scope, id, status) do
+    Repo.transaction(fn ->
+      # The row lock makes a second, concurrent confirmation wait and then find nothing open.
+      with {:ok, pending} <- open_pending(scope, id),
+           {:ok, pending} <-
+             pending
+             |> Ash.Changeset.for_update(:decide, %{status: status}, Scope.ash_opts(scope))
+             |> Ash.update(),
+           {:ok, _} <- maybe_run(scope, pending) do
+        pending
+      else
+        {:error, error} -> Repo.rollback(error)
+      end
+    end)
+  end
+
+  defp open_pending(scope, id) do
+    with {:ok, _} <- Ecto.UUID.cast(id),
+         {:ok, %PendingAction{} = pending} <-
+           PendingAction
+           |> Ash.Query.filter(id == ^id and status == :pending and expires_at > now())
+           |> Ash.Query.lock("FOR UPDATE")
+           |> Ash.read_one(Scope.ash_opts(scope)) do
+      {:ok, pending}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp maybe_run(_scope, %PendingAction{status: :declined} = pending), do: {:ok, pending}
+
+  defp maybe_run(scope, %PendingAction{} = pending) do
+    opts = Scope.ash_opts(scope, %{"pending_action_id" => pending.id})
+
+    with {:ok, asset} <- get_asset(scope, pending.asset_id) do
+      {action, args} =
+        case {pending.action, Map.get(pending.params, "team_ids", [])} do
+          {:retire, _} -> {:retire, %{}}
+          {:share_with_teams, []} -> {:make_private, %{}}
+          {:share_with_teams, team_ids} -> {:share_with_teams, %{team_ids: team_ids}}
+        end
+
+      asset |> Ash.Changeset.for_update(action, args, opts) |> Ash.update()
+    end
+  end
+
   @doc "Team ids the asset is shared with."
   def shared_team_ids(%Asset{shares: shares}) when is_list(shares),
     do: Enum.map(shares, & &1.team_id)
@@ -213,6 +300,28 @@ defmodule Idavoll.Catalogue do
       {:error, _} -> {:error, :not_found}
     end
   end
+
+  @doc """
+  A revision of an asset the scope may read: the owner any revision, everyone else only the
+  current one, as on the asset page (spec 0005, section 4). `nil` means the current revision.
+  """
+  def get_revision(%Scope{} = scope, asset_id, number \\ nil) do
+    with {:ok, asset} <- get_asset(scope, asset_id),
+         [current | _] = revisions <- asset.revisions,
+         %{} = revision <- pick_revision(revisions, current, number, owner?(scope, asset)) do
+      {:ok, asset, revision}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp pick_revision(_revisions, current, nil, _owner?), do: current
+
+  defp pick_revision(revisions, _current, number, true),
+    do: Enum.find(revisions, &(&1.number == number))
+
+  defp pick_revision(_revisions, %{number: number} = current, number, false), do: current
+  defp pick_revision(_revisions, _current, _number, false), do: nil
 
   @doc """
   Visible assets whose title shares a word with `title`, for "does it exist already?" hints.

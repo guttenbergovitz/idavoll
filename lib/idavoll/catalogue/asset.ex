@@ -141,6 +141,10 @@ defmodule Idavoll.Catalogue.Asset do
     has_many :shares, Idavoll.Catalogue.AssetShare do
       public?(true)
     end
+
+    has_many :pending_actions, Idavoll.Catalogue.PendingAction do
+      public?(true)
+    end
   end
 
   actions do

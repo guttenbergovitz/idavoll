@@ -25,6 +25,7 @@ defmodule IdavollWeb.Plugs.McpAuth do
       |> Ash.PlugHelpers.set_actor(user)
       |> Ash.PlugHelpers.set_context(%{
         token_scopes: token.scopes,
+        token_id: token.id,
         request_id: Logger.metadata()[:request_id]
       })
     else

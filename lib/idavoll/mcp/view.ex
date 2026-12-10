@@ -63,6 +63,36 @@ defmodule Idavoll.Mcp.View do
     end)
   end
 
+  @chunk 16_000
+  # Control characters other than tab, newline and carriage return, and bidirectional overrides
+  # that can make code read differently from how it runs (Trojan Source).
+  @suspicious ~r/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\x{202A}-\x{202E}\x{2066}-\x{2069}]/u
+
+  @doc """
+  Exact text of a revision from `offset` (in characters), at most #{@chunk} characters
+  (spec 0005, section 4). Unlike `detail/2` nothing is cleaned, so it is flagged instead.
+  """
+  def content_chunk(%Asset{} = asset, revision, offset) do
+    # ponytail: slices the whole text per call. Ceiling: O(n) per chunk, fine at 64 KiB.
+    # Upgrade path: byte offsets.
+    content = revision.content || ""
+    total = String.length(content)
+    chunk = String.slice(content, offset, @chunk)
+    next = offset + String.length(chunk)
+
+    %{
+      "id" => asset.id,
+      "revision" => revision.number,
+      "offset" => offset,
+      "next_offset" => if(next < total, do: next),
+      "total_length" => total,
+      "sha256" => revision.content_sha256,
+      "contains_control_characters" => Regex.match?(@suspicious, content),
+      "user_content" => %{"content" => chunk},
+      "notice" => @notice
+    }
+  end
+
   def url(%Asset{id: id}), do: IdavollWeb.Endpoint.url() <> "/assets/" <> id
 
   @doc "Removes control characters except tab and newline, and cuts to the field limit."

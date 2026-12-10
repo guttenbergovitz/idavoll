@@ -45,7 +45,7 @@ defmodule IdavollWeb.McpTest do
         |> Enum.map(& &1["name"])
 
       assert Enum.sort(names) ==
-               ~w(get_asset list_my_assets list_my_teams register_asset retire_asset search_assets share_asset update_asset)
+               ~w(get_asset get_asset_content list_my_assets list_my_teams register_asset retire_asset search_assets share_asset update_asset)
     end
 
     test "missing, unknown, revoked or expired tokens and disabled users get 401 without OAuth metadata" do
@@ -140,13 +140,17 @@ defmodule IdavollWeb.McpTest do
       {:ok, asset} = call_tool(owner_secret, "register_asset", snippet_args())
       {:ok, [%{"id" => team_id}]} = call_tool(owner_secret, "list_my_teams")
 
-      assert {:ok, %{"visibility" => "teams"}} =
+      assert {:ok, %{"status" => "pending_confirmation", "pending_action_id" => pending_id}} =
                call_tool(owner_secret, "share_asset", %{
                  "id" => asset["id"],
                  "team_ids" => [team_id]
                })
 
+      # Nothing is shared until the owner confirms in a browser session (spec 0005, section 3).
       reader = token(member, [:read])
+      assert {:ok, []} = call_tool(reader, "search_assets", %{"query" => "receipt"})
+      assert {:ok, _} = Catalogue.confirm_pending(scope_for(owner), pending_id)
+
       assert {:ok, [%{"id" => id}]} = call_tool(reader, "search_assets", %{"query" => "receipt"})
       assert id == asset["id"]
 
@@ -170,8 +174,13 @@ defmodule IdavollWeb.McpTest do
       assert {:error, _} =
                call_tool(writer, "share_asset", %{"id" => asset["id"], "team_ids" => []})
 
-      assert {:ok, %{"lifecycle" => "retired"}} =
+      assert {:ok, %{"status" => "pending_confirmation", "confirm_url" => url}} =
                call_tool(manager, "retire_asset", %{"id" => asset["id"]})
+
+      assert url =~ "/assets/#{asset["id"]}#pending-actions"
+
+      assert {:ok, %{"lifecycle" => "experimental"}} =
+               call_tool(manager, "get_asset", %{"id" => asset["id"]})
     end
 
     test "user-authored text is returned as bounded data without control characters (S15)" do

@@ -1,6 +1,6 @@
 # Spec 0005: Review fixes for retirement, MCP updates, confirmation and exact content
 
-- Status: in progress
+- Status: implemented (tests: `catalogue_sharing_test.exs`, `catalogue_pending_test.exs`, `pending_actions_live_test.exs`, `exact_content_test.exs`, `mcp_test.exs`)
 - Source: owner review of commit cadb7d5
 - Beads: idavoll-2be.17 to idavoll-2be.20
 

@@ -10,7 +10,7 @@ defmodule IdavollWeb.TokensLive do
   @scope_help [
     read: "Search and read what you can see",
     write: "Register and update your assets",
-    manage: "Share and retire your assets"
+    manage: "Ask to share or retire your assets (you confirm in Idavoll)"
   ]
 
   @impl true
