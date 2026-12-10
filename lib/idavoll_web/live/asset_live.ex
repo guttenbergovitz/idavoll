@@ -131,38 +131,38 @@ defmodule IdavollWeb.AssetLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <article id="asset" class="mx-auto max-w-4xl px-6 py-16">
-        <p class="mb-6 flex flex-wrap items-center gap-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-          <span>{AssetLabels.asset_type(@asset.asset_type)}</span>
-          <span class="text-neutral-300">/</span>
-          <span id="asset-lifecycle">{@asset.lifecycle}</span>
-          <span class="text-neutral-300">/</span>
-          <span id="asset-visibility">{if @asset.visibility == :private, do: "Private", else: "Shared"}</span>
-        </p>
-        <h1 id="asset-title" class="mb-4 text-4xl font-thin tracking-tight">{@asset.title}</h1>
-        <p
-          id="asset-summary"
-          class="mb-6 max-w-2xl text-base font-light leading-relaxed text-neutral-600 dark:text-neutral-300"
-        >
-          {@asset.summary}
-        </p>
-        <p class="mb-12 flex flex-wrap items-center gap-3 text-xs font-light text-neutral-500">
+      <.page
+        id="asset"
+        eyebrow={AssetLabels.asset_type(@asset.asset_type)}
+        title={@asset.title}
+        title_id="asset-title"
+        lede={@asset.summary}
+        lede_id="asset-summary"
+        back={if @owner?, do: ~p"/my-apps", else: ~p"/discover"}
+        back_label={if @owner?, do: "My Apps", else: "Discover"}
+      >
+        <:meta>
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>
-          <.link
-            :if={@owner? and @asset.lifecycle != :retired}
-            id="edit-asset"
-            navigate={~p"/assets/#{@asset.id}/edit"}
-            class="inline-flex items-center gap-1 border border-neutral-900 px-2 py-0.5 text-2xs uppercase tracking-widest text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
-          >
-            <.icon name="lucide-pencil" class="size-3" /> Edit
-          </.link>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="asset-visibility">{if @asset.visibility == :private, do: "Private", else: "Shared"}</span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="asset-lifecycle" class="capitalize">{@asset.lifecycle}</span>
           <span
             id="asset-not-reviewed"
             class="border border-dashed border-neutral-300 px-2 py-0.5 text-2xs uppercase tracking-widest dark:border-neutral-700"
           >
             Not reviewed
           </span>
-        </p>
+        </:meta>
+        <:actions>
+          <.button
+            :if={@owner? and @asset.lifecycle != :retired}
+            id="edit-asset"
+            navigate={~p"/assets/#{@asset.id}/edit"}
+          >
+            <.icon name="lucide-pencil" class="size-4" /> Edit
+          </.button>
+        </:actions>
 
         <section
           :if={@pending != []}
@@ -353,7 +353,7 @@ defmodule IdavollWeb.AssetLive do
             </div>
           </aside>
         </section>
-      </article>
+      </.page>
     </Layouts.app>
     """
   end

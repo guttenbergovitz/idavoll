@@ -115,15 +115,13 @@ defmodule IdavollWeb.EditAssetLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:my_apps}>
-      <section class="mx-auto max-w-3xl px-6 py-16">
-        <.link
-          navigate={~p"/assets/#{@asset.id}"}
-          class="mb-8 inline-flex items-center gap-2 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-        >
-          <.icon name="lucide-arrow-left" class="size-4" /> Back to the asset
-        </.link>
-        <h1 class="mb-10 text-4xl font-thin tracking-tight">Edit</h1>
-
+      <.page
+        eyebrow="Edit"
+        title={@asset.title}
+        back={~p"/assets/#{@asset.id}"}
+        back_label="Back to the asset"
+        width={:prose}
+      >
         <.form for={@form} id="edit-asset-form" phx-change="validate" phx-submit="save">
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
           <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
@@ -194,7 +192,7 @@ defmodule IdavollWeb.EditAssetLive do
             <.icon name="lucide-archive" class="size-4" /> Retire
           </button>
         </div>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

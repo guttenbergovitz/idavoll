@@ -53,13 +53,11 @@ defmodule IdavollWeb.DiscoverLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:discover}>
-      <section class="mx-auto max-w-6xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">Discover</p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">What colleagues share</h1>
-        <p class="mb-10 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          Tools, scripts, prompts and apps shared with your teams. Check before you build another one.
-        </p>
-
+      <.page
+        eyebrow="Discover"
+        title="What colleagues share"
+        lede="Tools, scripts, prompts and apps shared with your teams. Check before you build another one."
+      >
         <.form
           for={@form}
           id="discover-search"
@@ -147,7 +145,7 @@ defmodule IdavollWeb.DiscoverLive do
             </span>
           </.link>
         </div>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

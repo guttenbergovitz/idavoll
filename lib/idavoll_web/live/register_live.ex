@@ -114,13 +114,12 @@ defmodule IdavollWeb.RegisterLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:register}>
-      <section class="mx-auto max-w-3xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">Register</p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">Share something you made</h1>
-        <p class="mb-10 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          It stays private until you share it. You need no repository, deployment or engineering skill.
-        </p>
-
+      <.page
+        eyebrow="Register"
+        title="Share something you made"
+        lede="It stays private until you share it. You need no repository, deployment or engineering skill."
+        width={:prose}
+      >
         <div class="mb-8 grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3 dark:border-neutral-800 dark:bg-neutral-800">
           <button
             :for={m <- @modes}
@@ -241,7 +240,7 @@ defmodule IdavollWeb.RegisterLive do
             <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
           </div>
         </.form>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

@@ -447,6 +447,70 @@ defmodule IdavollWeb.CoreComponents do
   end
 
   @doc """
+  The standard page frame for signed-in screens: one shared container width,
+  an eyebrow, a title, an optional lede and an optional actions slot.
+
+  Every screen uses it, so content edges line up across navigation. `width`
+  only narrows the body (`:prose` for forms), never the frame.
+  """
+  attr :eyebrow, :string, default: nil
+  attr :title, :string, required: true
+  attr :lede, :string, default: nil
+  attr :width, :atom, values: [:full, :prose], default: :full
+  attr :back, :string, default: nil, doc: "path of the parent screen"
+  attr :back_label, :string, default: "Back"
+  attr :title_id, :string, default: nil
+  attr :lede_id, :string, default: nil
+  attr :rest, :global
+  slot :actions
+  slot :meta
+  slot :inner_block, required: true
+
+  def page(assigns) do
+    ~H"""
+    <div class="mx-auto w-full max-w-6xl px-6 pt-12 pb-20 sm:pt-16" {@rest}>
+      <.link
+        :if={@back}
+        navigate={@back}
+        class="mb-8 inline-flex items-center gap-1.5 text-xs font-light text-neutral-500 transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
+      >
+        <.icon name="lucide-arrow-left" class="size-4" /> {@back_label}
+      </.link>
+      <header class="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-neutral-200 pb-8 dark:border-neutral-800">
+        <div class="min-w-0">
+          <p
+            :if={@eyebrow}
+            class="mb-4 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500"
+          >
+            {@eyebrow}
+          </p>
+          <h1 id={@title_id} class="text-4xl font-thin tracking-tight">{@title}</h1>
+          <p
+            :if={@lede}
+            id={@lede_id}
+            class="mt-4 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400"
+          >
+            {@lede}
+          </p>
+          <div
+            :if={@meta != []}
+            class="mt-5 flex flex-wrap items-center gap-3 text-xs font-light text-neutral-500"
+          >
+            {render_slot(@meta)}
+          </div>
+        </div>
+        <div :if={@actions != []} class="flex shrink-0 items-center gap-3">
+          {render_slot(@actions)}
+        </div>
+      </header>
+      <div class={@width == :prose && "max-w-2xl"}>
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
   Renders a [Heroicon](https://heroicons.com).
 
   Heroicons come in three styles – outline, solid, and mini.
@@ -461,7 +525,7 @@ defmodule IdavollWeb.CoreComponents do
 
   ## Examples
 
-      <.icon name="hero-x-mark" />
+      <.icon name="lucide-x" />
       <.icon name="lucide-refresh-cw" class="ml-1 size-3 motion-safe:animate-spin" />
   """
   attr :name, :string, required: true

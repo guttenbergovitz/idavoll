@@ -122,15 +122,11 @@ defmodule IdavollWeb.TeamsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:teams}>
-      <section class="mx-auto max-w-6xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-          My Team
-        </p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">Teams</h1>
-        <p class="mb-12 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          Assets can be shared with teams. Maintainers decide who belongs to their team.
-        </p>
-
+      <.page
+        eyebrow="My Team"
+        title="Teams"
+        lede="Assets can be shared with teams. Maintainers decide who belongs to their team."
+      >
         <.form
           :if={@team_form}
           for={@team_form}
@@ -232,7 +228,7 @@ defmodule IdavollWeb.TeamsLive do
             </form>
           </article>
         </div>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

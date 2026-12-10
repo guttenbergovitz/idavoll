@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Every signed-in screen now shares one page frame and width (title, lede, actions), with a clearer header: Register as a primary action, an active-page indicator and icon buttons for account, sign out and theme.
+- Icons are Lucide throughout, replacing the Heroicons on the landing page.
+
+### Fixed
+- Icons were cropped instead of scaled at sizes other than 24px, which made the plus and other glyphs look uneven.
+
 ## [0.3.0] - 2026-12-10
 
 AI assistants: use Idavoll from Claude Code, Codex and other MCP clients, with the owner confirming anything that changes who can see an asset.

@@ -79,15 +79,12 @@ defmodule IdavollWeb.TokensLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:tokens}>
-      <section class="mx-auto max-w-4xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-          AI assistants
-        </p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">Connect an assistant</h1>
-        <p class="mb-10 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          An access token lets an assistant such as Claude Code or Codex use Idavoll as you, over MCP. It can only see and change what you can. Everything it does is recorded under your name.
-        </p>
-
+      <.page
+        eyebrow="AI assistants"
+        title="Connect an assistant"
+        lede="An access token lets an assistant such as Claude Code or Codex use Idavoll as you, over MCP. It can only see and change what you can. Everything it does is recorded under your name."
+        width={:prose}
+      >
         <div
           :if={@secret}
           id="token-secret"
@@ -189,7 +186,7 @@ defmodule IdavollWeb.TokensLive do
             </div>
           </li>
         </ul>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

@@ -5,7 +5,7 @@ defmodule IdavollWeb.LandingLive do
   @cards [
     %{
       id: "create",
-      icon: "hero-pencil-square",
+      icon: "lucide-square-pen",
       title: "Create",
       problem:
         "Employees now build bots, scripts, agents and apps in an afternoon. Nobody records that they exist, so nobody owns them when they break.",
@@ -19,7 +19,7 @@ defmodule IdavollWeb.LandingLive do
     },
     %{
       id: "share",
-      icon: "hero-share",
+      icon: "lucide-share-2",
       title: "Share",
       problem:
         "Useful tools stay on one laptop, and teams rebuild what a colleague already made. Sharing happens in chat threads, not in a place anyone can search.",
@@ -33,7 +33,7 @@ defmodule IdavollWeb.LandingLive do
     },
     %{
       id: "govern",
-      icon: "hero-shield-check",
+      icon: "lucide-shield-check",
       title: "Govern",
       problem:
         "Security and compliance teams cannot review what they cannot see. Blanket bans push the work back into Shadow IT.",
