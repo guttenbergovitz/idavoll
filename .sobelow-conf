@@ -1,4 +1,3 @@
-# ponytail: Config.CSP ignored until the root layout drops its inline theme script (see beads).
 [
   verbose: false,
   private: false,
@@ -8,6 +7,6 @@
   format: "txt",
   out: "",
   threshold: "low",
-  ignore: ["Config.CSP"],
+  ignore: [],
   ignore_files: []
 ]

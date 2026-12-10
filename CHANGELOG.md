@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Security
+- Strict Content-Security-Policy on all browser pages, without `unsafe-inline` or `unsafe-eval`. The theme bootstrap script moved from an inline `<script>` to `assets/js/theme.js`.
+
 ### Added
 - Domain model for the first vertical slice and ADRs 0002 to 0006 (deployment and tenancy, authentication, clients and domain services, asset concepts and storage, Ash for governance domains as in Ravner).
 - Threat model for the first vertical slice with security regression tests.
