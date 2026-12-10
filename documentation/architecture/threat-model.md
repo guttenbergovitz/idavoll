@@ -22,7 +22,7 @@ Method: data-flow based, threats grouped by trust boundary, STRIDE category note
 | Anonymous visitor | Sees public pages only |
 | Member | Signed in. Owns assets, sees what is shared with their teams |
 | Team maintainer | Member who manages one team's membership |
-| Governance administrator | Sees all assets and history |
+| Governance administrator | Sees metadata and history of all assets. Reads private content only through an audited action with a reason |
 | Assistant with a member's token | Acts with that member's authority, may be compromised or prompt-injected |
 | Malicious insider | A valid member trying to see or change what they should not, or to plant harmful content |
 | External attacker | No account. Targets sign-in, sessions, tokens, availability |
@@ -53,7 +53,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 
 | ID | Threat | STRIDE | Mitigation | Test |
 | --- | --- | --- | --- | --- |
-| T1 | A member reads a private or other-team asset through the web, MCP or a direct id | I | Ash read policy on every read action (I3). Not-visible assets return "not found", never "forbidden", so existence is not revealed. Slice | S1 |
+| T1 | A member reads a private or other-team asset through the web, MCP or a direct id | I | Ash read policy on every read action (I3). Administrators see metadata, not private content (S22). Not-visible assets return "not found", never "forbidden", so existence is not revealed. Slice | S1 |
 | T2 | A member changes, shares or retires someone else's asset (IDOR) | T, E | Ash policies on each action (I4). Slice | S2 |
 | T3 | Router and Ash policies drift, leaving a path unprotected | E | `authorize :by_default` on both domains. Tests go through the facades and MCP tools, not resources directly. Slice | S1, S2 |
 | T4 | Duplicate-candidate results on `register` leak titles of assets the actor cannot see | I | Candidates are computed with the same read policy as the marketplace. Slice | S3 |
@@ -77,7 +77,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T12 | Stored XSS through titles, notes, snippets or URLs | T, E | HEEx escapes by default. `raw/1` is never used on user content. No Markdown or HTML rendering in the first slice. Snippets render in `<pre>` as text. `javascript:` and other schemes rejected (I9). Content-Security-Policy enabled before the slice is exposed (bead `idavoll-i7s`). Slice | S11 |
 | T13 | Phishing through external links that look internal | S | Show the destination host next to every external link. Links use `rel="noopener noreferrer"`. Slice | S12 |
 | T14 | Harmful scripts or prompts shared for others to copy and run | T | Idavoll never executes content (I12). Every asset shows its owner and "not reviewed". Copying is the user's explicit action. Slice | S13 |
-| T15 | Secrets pasted into snippets by mistake | I | Registration form warns not to paste secrets. Lightweight detection of common key patterns that warns before saving is proposed (TM-D4) | |
+| T15 | Secrets pasted into snippets by mistake | I | Registration form warns not to paste secrets. Lightweight detection of common key patterns that warns before saving is proposed (TM-D4). The owner or an administrator can redact a stored secret from revisions and history (domain model 4.1) | S21 |
 | T16 | Server-side request forgery through registered URLs | I, E | No server-side fetch in the first slice. Any later preview, validation or import fetch requires an SSRF guard (block private and link-local ranges, re-check after redirects and DNS resolution) and an update of this document. Slice (by absence) | S14 |
 
 ### MCP and assistants
@@ -125,6 +125,8 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | S18 | A failed action leaves no version row; a successful one leaves exactly one |
 | S19 | Content over 64 KiB is rejected by validation and by the database |
 | S20 | The production release does not contain Tidewave |
+| S21 | After `redact`, the secret is absent from the revision and version rows, its hash is kept, and the redaction itself is recorded |
+| S22 | A governance administrator cannot read private content through ordinary read actions, only through the audited governance action |
 
 ## 6. Decisions needed
 
@@ -134,13 +136,14 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | TM-D2 | Token defaults | Scopes `read`, `write`, `manage`; new tokens get `read` and `write`; expiry 90 days by default, maximum 1 year |
 | TM-D3 | Rate limiting | A small in-memory limiter per token and per IP, without new infrastructure (ADR 0002). Library or hand-written to be decided in implementation. Ceiling: per-node only |
 | TM-D4 | Secret detection in snippets | Warn, never block, on a short list of common key patterns. Defer if it delays the slice |
-| TM-D5 | Audit of governance administrators reading private assets | Not in the first slice. Admins' read-all ability is disclosed in the product |
+| TM-D5 | Governance administrators and private content | Proposed after owner feedback: metadata of all assets is visible to administrators, private content only through `view_content_as_governance` with a reason, recorded in history. Disclosed in the product |
+| TM-D6 | MCP client compatibility | Personal access tokens may not work with every assistant. Before the MCP feature, test the real clients the organisation uses (for example Claude Desktop, Claude Code, Cursor) against the endpoint, including how each one authenticates. If a client requires OAuth for remote MCP servers, ADR 0003 gets an amendment |
 
 ## 7. Residual risks
 
 - **Prompt injection cannot be fully prevented.** Idavoll can label and bound user-authored content but cannot control how another assistant interprets it. Members are told that shared content is not reviewed.
 - **Content is only as safe as its author.** Idavoll never runs it, but a colleague might. Ownership and history make that traceable, not impossible.
-- **Governance administrators see everything.** This is intended and visible in the product.
+- **Governance administrators can read private content when they give a reason.** The action is recorded and disclosed in the product, but it relies on trust in administrators.
 - **Database operators can bypass every in-app control,** including append-only triggers. Covered by operational controls and backups, outside the application.
 - **Rate limiting is per node.** Acceptable for a single-organisation deployment (ADR 0002).
 
