@@ -54,6 +54,17 @@ defmodule Idavoll.Catalogue.AccessMethod do
       accept([:kind, :label, :url, :instructions, :position])
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :url})
     end
+
+    update :update do
+      primary?(true)
+      require_atomic?(false)
+      accept([:kind, :label, :url, :instructions, :position])
+      validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :url})
+    end
+
+    destroy :destroy do
+      primary?(true)
+    end
   end
 
   policies do

@@ -1,0 +1,201 @@
+defmodule IdavollWeb.EditAssetLive do
+  @moduledoc """
+  The owner edits an asset (spec 0002). Details and pasted content are separate actions, so a
+  content change always becomes a new revision and never rewrites an old one.
+  """
+  use IdavollWeb, :live_view
+
+  alias Idavoll.Catalogue
+  alias IdavollWeb.{AssetLabels, AssetParams}
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    scope = socket.assigns.current_scope
+
+    with {:ok, asset} <- Catalogue.get_asset(scope, id),
+         true <- Catalogue.owner?(scope, asset),
+         true <- asset.lifecycle != :retired do
+      {:ok,
+       socket
+       |> assign(:page_title, "Edit #{asset.title}")
+       |> assign_asset(asset)}
+    else
+      _ ->
+        {:ok,
+         socket
+         |> put_flash(:error, "Only the owner can edit an asset that is not retired.")
+         |> push_navigate(to: ~p"/my-apps")}
+    end
+  end
+
+  defp assign_asset(socket, asset) do
+    current = List.first(asset.revisions)
+    form = Catalogue.update_form(socket.assigns.current_scope, asset)
+
+    socket
+    |> assign(:asset, asset)
+    |> assign(:form, to_form(form))
+    |> assign(:prerequisites_text, AssetParams.prerequisites_text(asset.prerequisites))
+    |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
+    |> assign(:content_error, nil)
+  end
+
+  @impl true
+  def handle_event("validate", %{"asset" => params}, socket) do
+    form = AshPhoenix.Form.validate(socket.assigns.form.source, details(params, socket))
+
+    {:noreply,
+     socket
+     |> assign(:form, to_form(form))
+     |> assign(:prerequisites_text, params["prerequisites_text"])}
+  end
+
+  def handle_event("save", %{"asset" => params}, socket) do
+    case Catalogue.update_asset(
+           socket.assigns.current_scope,
+           socket.assigns.asset,
+           details(params, socket)
+         ) do
+      {:ok, asset} ->
+        {:noreply,
+         socket |> put_flash(:info, "Saved.") |> push_navigate(to: ~p"/assets/#{asset.id}")}
+
+      {:error, _} ->
+        form =
+          AshPhoenix.Form.validate(socket.assigns.form.source, details(params, socket),
+            errors: true
+          )
+
+        {:noreply, assign(socket, :form, to_form(form))}
+    end
+  end
+
+  def handle_event("save_content", %{"revision" => %{"content" => content}}, socket) do
+    scope = socket.assigns.current_scope
+
+    case Catalogue.replace_content(scope, socket.assigns.asset, content) do
+      {:ok, asset} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Saved as a new revision.")
+         |> push_navigate(to: ~p"/assets/#{asset.id}")}
+
+      {:error, error} ->
+        {:noreply,
+         socket
+         |> assign(:content_form, to_form(%{"content" => content}, as: :revision))
+         |> assign(:content_error, content_error(error))}
+    end
+  end
+
+  def handle_event("retire", _params, socket) do
+    case Catalogue.retire_asset(socket.assigns.current_scope, socket.assigns.asset) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Retired. It stays in My Apps and its history.")
+         |> push_navigate(to: ~p"/my-apps")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "That asset cannot be retired.")}
+    end
+  end
+
+  defp details(params, socket), do: AssetParams.details(params, socket.assigns.asset.source_kind)
+
+  defp content_error(%Ash.Error.Invalid{} = error) do
+    if Exception.message(error) =~ "length",
+      do: "Must be at most 64 KiB.",
+      else: "Paste the new content."
+  end
+
+  defp content_error(_), do: "That change could not be saved."
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:my_apps}>
+      <section class="mx-auto max-w-3xl px-6 py-16">
+        <.link
+          navigate={~p"/assets/#{@asset.id}"}
+          class="mb-8 inline-flex items-center gap-2 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+        >
+          <.icon name="lucide-arrow-left" class="size-4" /> Back to the asset
+        </.link>
+        <h1 class="mb-10 text-4xl font-thin tracking-tight">Edit</h1>
+
+        <.form for={@form} id="edit-asset-form" phx-change="validate" phx-submit="save">
+          <.input field={@form[:title]} label="Name" phx-debounce="400" />
+          <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
+          <.input
+            field={@form[:asset_type]}
+            type="select"
+            label="What kind of thing is it?"
+            options={AssetLabels.asset_type_options()}
+          />
+          <.input
+            field={@form[:external_url]}
+            type="url"
+            label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
+            placeholder="https://"
+          />
+          <.input
+            field={@form[:execution_environment]}
+            type="select"
+            label="Where does it run?"
+            options={AssetLabels.environment_options()}
+          />
+          <.input field={@form[:usage_notes]} type="textarea" rows="3" label="How do people use it?" />
+          <.input
+            name="asset[prerequisites_text]"
+            id="edit_prerequisites_text"
+            type="textarea"
+            rows="2"
+            label="What do they need first? (one per line)"
+            value={@prerequisites_text}
+          />
+          <.button variant="primary" phx-disable-with="Saving…">Save details</.button>
+        </.form>
+
+        <.form
+          :if={@asset.source_kind == :inline_text}
+          for={@content_form}
+          id="edit-content-form"
+          phx-submit="save_content"
+          class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+        >
+          <h2 class="mb-2 text-xl font-thin tracking-tight">Content</h2>
+          <p class="mb-6 text-sm font-light text-neutral-500">
+            Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
+          </p>
+          <.input
+            field={@content_form[:content]}
+            type="textarea"
+            rows="12"
+            label="Snippet"
+            class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+            errors={List.wrap(@content_error)}
+          />
+          <.button phx-disable-with="Saving…">Save as new revision</.button>
+        </.form>
+
+        <div class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800">
+          <h2 class="mb-2 text-xl font-thin tracking-tight">Retire</h2>
+          <p class="mb-6 text-sm font-light text-neutral-500">
+            Retired assets disappear from discovery but stay in My Apps and keep their history. This cannot be undone yet.
+          </p>
+          <button
+            id="retire-asset"
+            type="button"
+            phx-click="retire"
+            data-confirm="Retire this asset? Colleagues will no longer find it."
+            class="inline-flex cursor-pointer items-center gap-2 border border-red-600 px-5 py-2.5 text-xs uppercase tracking-wide text-red-600 transition-colors hover:bg-red-600 hover:text-white"
+          >
+            <.icon name="lucide-archive" class="size-4" /> Retire
+          </button>
+        </div>
+      </section>
+    </Layouts.app>
+    """
+  end
+end

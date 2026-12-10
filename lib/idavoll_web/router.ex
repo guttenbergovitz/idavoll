@@ -53,8 +53,10 @@ defmodule IdavollWeb.Router do
 
     live_session :authenticated, on_mount: [{IdavollWeb.UserAuth, :require_authenticated}] do
       live "/teams", TeamsLive, :index
+      live "/my-apps", MyAppsLive, :index
       live "/assets/new", RegisterLive, :new
       live "/assets/:id", AssetLive, :show
+      live "/assets/:id/edit", EditAssetLive, :edit
     end
   end
 

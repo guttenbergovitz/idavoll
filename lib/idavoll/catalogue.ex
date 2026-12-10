@@ -96,6 +96,40 @@ defmodule Idavoll.Catalogue do
     end
   end
 
+  @doc "The scope user's own assets, newest first, including retired ones (spec 0002)."
+  def list_my_assets(%Scope{} = scope) do
+    Asset
+    |> Ash.Query.for_read(:my_assets, %{}, Scope.ash_opts(scope))
+    |> Ash.read()
+  end
+
+  @doc "Edits descriptive fields, access methods and prerequisites. Owner only."
+  def update_asset(%Scope{} = scope, %Asset{} = asset, params) do
+    asset
+    |> Ash.Changeset.for_update(:update_details, params, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  def update_form(%Scope{} = scope, %Asset{} = asset),
+    do: AshPhoenix.Form.for_update(asset, :update_details, Scope.ash_opts(scope) ++ [as: "asset"])
+
+  @doc "Stores new pasted content as the next revision. Earlier revisions are kept unchanged."
+  def replace_content(%Scope{} = scope, %Asset{} = asset, content) do
+    asset
+    |> Ash.Changeset.for_update(:replace_content, %{content: content}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  @doc "Retires an asset: hidden from discovery, kept in My Apps and history. No hard delete."
+  def retire_asset(%Scope{} = scope, %Asset{} = asset) do
+    asset
+    |> Ash.Changeset.for_update(:retire, %{}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  def owner?(%Scope{user: %{id: id}}, %Asset{owner_id: id}), do: true
+  def owner?(_scope, _asset), do: false
+
   def register_form(%Scope{} = scope, params \\ %{}),
     do:
       AshPhoenix.Form.for_create(

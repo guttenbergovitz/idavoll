@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- My Apps (`/my-apps`): your own assets, newest first, with retired ones marked. Signing in now lands here.
+- Editing assets: details and prerequisites, new pasted content saved as the next revision, earlier revisions viewable by the owner, and retiring without deleting (spec 0002).
+
 ### Fixed
 - Registration takes an explicit source representation (ADR 0007). Pasted content is never silently dropped, which would have happened for registrations through MCP. The registration method is set by the server.
 - Parallel registrations with the same idempotency key now return one asset instead of failing.

@@ -86,7 +86,7 @@ defmodule IdavollWeb.OidcControllerTest do
       |> recycle()
       |> get(~p"/auth/oidc/callback", %{"state" => query["state"], "code" => "c"})
 
-    assert redirected_to(conn) == ~p"/teams"
+    assert redirected_to(conn) == ~p"/my-apps"
     assert get_session(conn, :user_token)
     assert Idavoll.Accounts.get_user_by_email("jan@corp.example").oidc_subject == "subject-1"
   end

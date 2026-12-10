@@ -6,7 +6,7 @@ defmodule IdavollWeb.RegisterLive do
   use IdavollWeb, :live_view
 
   alias Idavoll.Catalogue
-  alias IdavollWeb.AssetLabels
+  alias IdavollWeb.{AssetLabels, AssetParams}
 
   @modes [
     %{
@@ -100,58 +100,15 @@ defmodule IdavollWeb.RegisterLive do
     assign(socket, :form, to_form(form))
   end
 
-  # Turns form fields into register action input. Access methods follow from the chosen mode.
-  # ponytail: one access method per mode and prerequisites as plain lines. Ceiling: no ordering or
-  # kinds in the UI. Upgrade path: an editable list once owners ask for more than one way in.
   defp action_params(params, mode) do
-    url = blank_to_nil(params["external_url"])
-
-    access_methods =
-      case {mode, url} do
-        {"snippet", _} ->
-          [%{"kind" => "copy_content", "label" => "Copy", "position" => 0}]
-
-        {_, url} when is_binary(url) ->
-          [%{"kind" => "open_link", "label" => "Open", "url" => url, "position" => 0}]
-
-        _ ->
-          []
-      end
-
-    prerequisites =
-      (params["prerequisites_text"] || "")
-      |> String.split("\n", trim: true)
-      |> Enum.map(&String.trim/1)
-      |> Enum.reject(&(&1 == ""))
-      |> Enum.take(10)
-      |> Enum.map(&%{"kind" => "other", "description" => &1})
-
-    # Keep LiveView's "_unused_*" markers so errors only show for fields the user has touched.
-    unused = for {"_unused_" <> _ = k, v} <- params, into: %{}, do: {k, v}
+    source_kind = AssetParams.source_kind(mode, AssetParams.blank_to_nil(params["external_url"]))
 
     params
-    |> Map.take(
-      ~w(title summary asset_type external_url execution_environment execution_notes usage_notes content)
-    )
-    |> Map.merge(unused)
+    |> AssetParams.details(source_kind)
     |> Map.put("registered_via", mode)
-    |> Map.put("source_kind", source_kind(mode, url))
-    |> Map.put("external_url", url)
-    |> then(&if(mode == "snippet", do: &1, else: Map.delete(&1, "content")))
-    |> Map.put("access_methods", access_methods)
-    |> Map.put("prerequisites", prerequisites)
+    |> Map.put("source_kind", source_kind)
+    |> then(&if(mode == "snippet", do: Map.put(&1, "content", params["content"]), else: &1))
   end
-
-  # The form decides the source representation from what the user chose; the domain validates it.
-  defp source_kind("snippet", _url), do: "inline_text"
-  defp source_kind(_mode, url) when is_binary(url), do: "external_url"
-  defp source_kind("external_reference", _url), do: "external_url"
-  defp source_kind(_mode, _url), do: "none"
-
-  defp blank_to_nil(value) when is_binary(value),
-    do: if(String.trim(value) == "", do: nil, else: String.trim(value))
-
-  defp blank_to_nil(_), do: nil
 
   @impl true
   def render(assigns) do
