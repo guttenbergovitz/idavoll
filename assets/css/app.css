@@ -55,7 +55,10 @@
 
 @theme {
   --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
+  /* Same as Ravner: font-light renders as 400, font-thin keeps the 300 face. */
+  --font-weight-light: 400;
   --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
 }
 
 @source "../css";

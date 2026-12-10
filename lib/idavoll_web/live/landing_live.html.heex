@@ -20,61 +20,23 @@
   <section id="landing-problems" class="border-t border-neutral-200 dark:border-neutral-800">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <div class="grid grid-cols-1 gap-12 md:grid-cols-3">
-        <details class="group border border-neutral-200 p-6 dark:border-neutral-800">
-          <summary class="cursor-pointer list-none">
-            <.icon name="hero-pencil-square" class="mb-6 size-6 text-neutral-400" />
-            <h2 class="mb-3 text-sm font-normal uppercase tracking-wide">Create</h2>
-            <p class="text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-              Employees now build bots, scripts, agents and apps in an afternoon. Nobody records that they exist, so nobody owns them when they break.
-            </p>
-            <span class="mt-5 inline-block text-xs uppercase tracking-wide text-neutral-400 group-open:hidden">
-              More <span aria-hidden="true">&darr;</span>
-            </span>
-          </summary>
-          <ul class="mt-6 space-y-3 text-sm font-light text-neutral-600 dark:text-neutral-300">
-            <li>Register an app in one conversation with your AI assistant, over MCP.</li>
-            <li>Works without a repository, a deployment or access to source code.</li>
-            <li>Duplicate detection before you build the fifth expense bot.</li>
-          </ul>
-        </details>
-
-        <details class="group border border-neutral-200 p-6 dark:border-neutral-800">
-          <summary class="cursor-pointer list-none">
-            <.icon name="hero-share" class="mb-6 size-6 text-neutral-400" />
-            <h2 class="mb-3 text-sm font-normal uppercase tracking-wide">Share</h2>
-            <p class="text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-              Useful tools stay on one laptop, and teams rebuild what a colleague already made. Sharing happens in chat threads, not in a place anyone can search.
-            </p>
-            <span class="mt-5 inline-block text-xs uppercase tracking-wide text-neutral-400 group-open:hidden">
-              More <span aria-hidden="true">&darr;</span>
-            </span>
-          </summary>
-          <ul class="mt-6 space-y-3 text-sm font-light text-neutral-600 dark:text-neutral-300">
-            <li>An internal marketplace written for employees, not engineers.</li>
-            <li>Every card shows the owner, purpose, access needs and last verified date.</li>
-            <li>Controlled visibility: private, team or organisation.</li>
-          </ul>
-        </details>
-
-        <details class="group border border-neutral-200 p-6 dark:border-neutral-800">
-          <summary class="cursor-pointer list-none">
-            <.icon name="hero-shield-check" class="mb-6 size-6 text-neutral-400" />
-            <h2 class="mb-3 text-sm font-normal uppercase tracking-wide">Govern</h2>
-            <p class="text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-              Security and compliance teams cannot review what they cannot see. Blanket bans push the work back into Shadow IT.
-            </p>
-            <span class="mt-5 inline-block text-xs uppercase tracking-wide text-neutral-400 group-open:hidden">
-              More <span aria-hidden="true">&darr;</span>
-            </span>
-          </summary>
-          <ul class="mt-6 space-y-3 text-sm font-light text-neutral-600 dark:text-neutral-300">
-            <li>
-              Controls grow with risk: a private calculator is not a bot that handles customer data.
-            </li>
-            <li>Deterministic, inspectable policy decisions. Unknown never counts as a pass.</li>
-            <li>Every significant action lands in an audit trail.</li>
-          </ul>
-        </details>
+        <button
+          :for={card <- @cards}
+          id={"card-#{card.id}"}
+          type="button"
+          phx-click={open_detail(card.id)}
+          aria-haspopup="dialog"
+          class="group flex h-full cursor-pointer flex-col border border-neutral-200 p-6 text-left transition-colors hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-800 dark:hover:border-neutral-500 dark:focus-visible:outline-neutral-100"
+        >
+          <.icon name={card.icon} class="mb-6 size-6 text-neutral-400" />
+          <h2 class="mb-3 text-sm font-normal uppercase tracking-wide">{card.title}</h2>
+          <p class="text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+            {card.problem}
+          </p>
+          <span class="mt-auto pt-5 text-xs uppercase tracking-wide text-neutral-400 transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-200">
+            How it helps <span aria-hidden="true">&rarr;</span>
+          </span>
+        </button>
       </div>
     </div>
   </section>
@@ -98,12 +60,12 @@
       <div class="grid grid-cols-1 gap-16 border-t border-neutral-800 pt-16 md:grid-cols-3">
         <div>
           <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-            Völuspá
+            Create
           </p>
           <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">tól</h3>
           <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
             <span class="text-neutral-300">Tools</span>
-            — at Iðavöllr the gods built forges, shaped tongs and made tools. In Idavoll, tools are what your colleagues build: bots, scripts, agents and automations.
+            — in the Völuspá, the first thing the gods do when they meet at Iðavöllr is build. They raise forges, shape tongs and make tools. Idavoll is the same field for your colleagues: bots, scripts, agents, automations and internal apps, most of them started as an afternoon experiment and many of them useful to someone else.
           </p>
           <p class="text-sm font-light text-neutral-500">
             Building stays easy. Idavoll only asks where a tool lives and who answers for it.
@@ -111,12 +73,12 @@
         </div>
         <div>
           <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-            Völuspá
+            Share
           </p>
           <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">rúnar</h3>
           <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
             <span class="text-neutral-300">Runes</span>
-            — when the surviving gods return to Iðavöllr they call the mighty past to mind and the ancient runes of the Ruler of Gods. Runes are knowledge written down. The registry is that record: what exists, who owns it, what changed.
+            — when the surviving gods return to Iðavöllr in the Völuspá, they call the mighty past to mind and the ancient runes of the Ruler of Gods. Runes are knowledge written down so others can read it. The registry is that record: what exists, who owns it, what changed, and where to find it.
           </p>
           <p class="text-sm font-light text-neutral-500">
             Nothing has to be remembered by one person.
@@ -124,12 +86,12 @@
         </div>
         <div>
           <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-            The assembly
+            Govern
           </p>
           <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">þing</h3>
           <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
             <span class="text-neutral-300">Law</span>
-            — the free people of a district met at the þing to settle disputes and decide shared matters, while a lawspeaker recited the law aloud from memory. Idavoll governs the same way: rules are open and decisions can be inspected.
+            — the free people of a district met at the þing to settle disputes and decide shared matters, while a lawspeaker recited the law aloud from memory. Idavoll governs the same way: rules are open, decisions can be inspected, and the rules stay in proportion to the risk.
           </p>
           <p class="text-sm font-light text-neutral-500">
             The same rule gives the same answer, every time.
@@ -226,4 +188,67 @@
       </div>
     </div>
   </section>
+
+  <div
+    :if={@detail}
+    id="detail-modal"
+    class="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6"
+    phx-mounted={
+      JS.transition({"transition-opacity ease-out duration-200", "opacity-0", "opacity-100"},
+        time: 200
+      )
+    }
+    phx-remove={
+      JS.transition({"transition-opacity ease-in duration-150", "opacity-100", "opacity-0"},
+        time: 150
+      )
+    }
+  >
+    <div
+      id="detail-backdrop"
+      class="absolute inset-0 bg-neutral-900/70 backdrop-blur-sm"
+      aria-hidden="true"
+    >
+    </div>
+    <.focus_wrap
+      id="detail-focus"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-title"
+      phx-window-keydown={close_detail()}
+      phx-key="escape"
+      phx-click-away={close_detail()}
+      class="relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain bg-white p-8 shadow-xl sm:max-w-lg sm:border sm:border-neutral-200 dark:bg-neutral-900 dark:sm:border-neutral-700"
+    >
+      <button
+        id="detail-close"
+        type="button"
+        phx-click={close_detail()}
+        aria-label="Close"
+        class="absolute right-4 top-4 cursor-pointer text-neutral-400 transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
+      >
+        <.icon name="hero-x-mark" class="size-5" />
+      </button>
+      <.icon name={@detail.icon} class="mb-5 size-8 text-neutral-400" />
+      <h2 id="detail-title" class="mb-3 text-2xl font-thin tracking-tight">{@detail.title}</h2>
+      <p class="mb-6 text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+        {@detail.problem}
+      </p>
+      <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-400">
+        How Idavoll helps
+      </p>
+      <ul class="space-y-3">
+        <li
+          :for={point <- @detail.points}
+          class="flex items-start gap-3 text-sm font-light text-neutral-600 dark:text-neutral-300"
+        >
+          <span class="shrink-0 text-neutral-300">&mdash;</span>
+          {point}
+        </li>
+      </ul>
+      <p class="mt-6 border-t border-neutral-200 pt-5 text-sm font-light text-neutral-500 dark:border-neutral-700">
+        {@detail.closing}
+      </p>
+    </.focus_wrap>
+  </div>
 </Layouts.app>
