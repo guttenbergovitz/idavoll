@@ -17,6 +17,7 @@ defmodule Idavoll.Application do
       Idavoll.Repo,
       {DNSCluster, query: Application.get_env(:idavoll, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Idavoll.PubSub},
+      Idavoll.RateLimiter,
       # Start a worker by calling: Idavoll.Worker.start_link(arg)
       # {Idavoll.Worker, arg},
       # Start to serve requests, typically the last entry

@@ -9,7 +9,7 @@ defmodule Idavoll.Accounts do
   import Ecto.Query, only: [from: 2]
   require Ash.Query
 
-  alias Idavoll.Accounts.{Scope, SessionToken, Team, TeamMembership, User}
+  alias Idavoll.Accounts.{AccessToken, Scope, SessionToken, Team, TeamMembership, User}
   alias Idavoll.Repo
 
   ## Users
@@ -252,6 +252,60 @@ defmodule Idavoll.Accounts do
     |> Ash.Changeset.for_destroy(:remove_member, %{}, Scope.ash_opts(scope))
     |> Ash.destroy()
   end
+
+  ## Personal access tokens (ADR 0008)
+
+  @doc "Issues a token. Returns `{:ok, token, secret}`; the secret is not stored and cannot be shown again."
+  def issue_token(%Scope{} = scope, attrs) do
+    AccessToken
+    |> Ash.Changeset.for_create(:issue, attrs, Scope.ash_opts(scope))
+    |> Ash.create()
+    |> case do
+      {:ok, token} -> {:ok, token, token.__metadata__.secret}
+      error -> error
+    end
+  end
+
+  def list_tokens(%Scope{} = scope),
+    do: AccessToken |> Ash.Query.for_read(:mine, %{}, Scope.ash_opts(scope)) |> Ash.read()
+
+  def revoke_token(%Scope{} = scope, %AccessToken{} = token) do
+    token |> Ash.Changeset.for_update(:revoke, %{}, Scope.ash_opts(scope)) |> Ash.update()
+  end
+
+  @doc """
+  Resolves a bearer secret to `{user, token}` when the token exists, is not revoked or expired,
+  and its user is active (threat model T6, T10). Records when the token was last used.
+  """
+  def authenticate_token("idv_" <> _ = secret) do
+    now = DateTime.utc_now()
+    hash = Idavoll.Accounts.Changes.GenerateTokenSecret.hash(secret)
+
+    query =
+      from t in "access_tokens",
+        join: u in User,
+        on: u.id == t.user_id,
+        where:
+          t.token_hash == ^hash and is_nil(t.revoked_at) and t.expires_at > ^now and
+            u.status == :active,
+        select: {u, %{id: type(t.id, :binary_id), scopes: t.scopes}}
+
+    case Repo.one(query) do
+      {user, token} ->
+        # Bookkeeping, not an audited change: skip the paper trail.
+        Repo.query!("UPDATE access_tokens SET last_used_at = $1 WHERE id = $2", [
+          now,
+          Ecto.UUID.dump!(token.id)
+        ])
+
+        {:ok, user, %{token | scopes: Enum.map(token.scopes, &String.to_existing_atom/1)}}
+
+      nil ->
+        {:error, :invalid_token}
+    end
+  end
+
+  def authenticate_token(_), do: {:error, :invalid_token}
 
   @doc "Whether the scope's user may manage membership of `team` (UI hint; policies decide)."
   def can_manage_team?(%Scope{user: %User{role: :governance_admin}}, _team), do: true

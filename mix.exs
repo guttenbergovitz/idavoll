@@ -83,6 +83,10 @@ defmodule Idavoll.MixProject do
       {:ash_phoenix, "~> 2.3"},
       {:ash_paper_trail, "~> 0.8.1"},
       {:picosat_elixir, "~> 0.2.3"},
+      # MCP server over Ash actions (ADR 0004, ADR 0008), as in Ravner but on a current release.
+      {:ash_ai, "~> 1.5"},
+      # Declared explicitly: tidewave (dev only) and ash_json_api (all envs) both pull it in.
+      {:plug, "~> 1.18"},
       # Quality gates & agentic DX (no runtime footprint)
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false},
