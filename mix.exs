@@ -58,7 +58,7 @@ defmodule Idavoll.MixProject do
       # Lucide line icons (ISC), consumed as SVG files by assets/vendor/lucide.js
       {:lucide,
        github: "lucide-icons/lucide",
-       tag: "1.89.0",
+       tag: "1.88.0",
        sparse: "icons",
        app: false,
        compile: false,
