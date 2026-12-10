@@ -1,0 +1,188 @@
+defmodule Idavoll.Catalogue.Asset do
+  @moduledoc """
+  The canonical registered thing (domain model, section 3). Asset type, registration method,
+  source representation and execution environment are independent attributes (ADR 0005).
+  """
+  use Ash.Resource,
+    domain: Idavoll.Catalogue.AshDomain,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer],
+    extensions: [AshPaperTrail.Resource]
+
+  use Idavoll.Audit.Paper
+
+  @asset_types [
+    :web_app,
+    :script,
+    :snippet,
+    :prompt,
+    :llm_artifact,
+    :bot,
+    :mcp_server,
+    :automation,
+    :internal_api,
+    :browser_extension,
+    :dataset,
+    :document,
+    :other
+  ]
+  @registration_methods [:web_form, :snippet, :external_reference, :mcp]
+  @execution_environments [
+    :none,
+    :external_web,
+    :chat_platform,
+    :workflow_platform,
+    :user_machine,
+    :other
+  ]
+
+  def asset_types, do: @asset_types
+  def execution_environments, do: @execution_environments
+
+  postgres do
+    table("assets")
+    repo(Idavoll.Repo)
+  end
+
+  attributes do
+    uuid_v7_primary_key(:id)
+
+    attribute :title, :string do
+      allow_nil?(false)
+      public?(true)
+      constraints(min_length: 3, max_length: 120, trim?: true)
+    end
+
+    attribute :summary, :string do
+      allow_nil?(false)
+      public?(true)
+      constraints(min_length: 3, max_length: 500, trim?: true)
+    end
+
+    attribute :asset_type, :atom do
+      allow_nil?(false)
+      public?(true)
+      constraints(one_of: @asset_types)
+    end
+
+    attribute :registered_via, :atom do
+      allow_nil?(false)
+      public?(true)
+      constraints(one_of: @registration_methods)
+    end
+
+    attribute :source_kind, :atom do
+      allow_nil?(false)
+      public?(true)
+      constraints(one_of: [:none, :inline_text, :external_url])
+    end
+
+    attribute :external_url, :string do
+      public?(true)
+      constraints(max_length: 2048, trim?: true)
+    end
+
+    attribute :execution_environment, :atom do
+      allow_nil?(false)
+      public?(true)
+      default(:none)
+      constraints(one_of: @execution_environments)
+    end
+
+    attribute :execution_notes, :string do
+      public?(true)
+      constraints(max_length: 1000, trim?: true)
+    end
+
+    attribute :usage_notes, :string do
+      public?(true)
+      constraints(max_length: 4000, trim?: true)
+    end
+
+    attribute :owner_id, :uuid do
+      allow_nil?(false)
+      public?(true)
+    end
+
+    attribute :visibility, :atom do
+      allow_nil?(false)
+      public?(true)
+      default(:private)
+      constraints(one_of: [:private, :teams])
+    end
+
+    attribute :lifecycle, :atom do
+      allow_nil?(false)
+      public?(true)
+      default(:experimental)
+      constraints(one_of: [:experimental, :retired])
+    end
+
+    attribute(:retired_at, :utc_datetime_usec, public?: true)
+
+    timestamps()
+  end
+
+  relationships do
+    has_many :revisions, Idavoll.Catalogue.AssetRevision do
+      public?(true)
+      sort(number: :desc)
+    end
+
+    has_many :access_methods, Idavoll.Catalogue.AccessMethod do
+      public?(true)
+      sort(position: :asc)
+    end
+
+    has_many :prerequisites, Idavoll.Catalogue.Prerequisite do
+      public?(true)
+    end
+  end
+
+  actions do
+    read :read do
+      primary?(true)
+    end
+
+    create :register do
+      accept([
+        :title,
+        :summary,
+        :asset_type,
+        :registered_via,
+        :external_url,
+        :execution_environment,
+        :execution_notes,
+        :usage_notes
+      ])
+
+      argument :content, :string do
+        allow_nil?(true)
+        sensitive?(true)
+        constraints(trim?: false, allow_empty?: true)
+      end
+
+      argument(:access_methods, {:array, :map}, default: [])
+      argument(:prerequisites, {:array, :map}, default: [])
+
+      change(set_attribute(:owner_id, actor(:id)))
+      validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
+      change(Idavoll.Catalogue.Changes.DeriveSource)
+      change(manage_relationship(:access_methods, type: :create))
+      change(manage_relationship(:prerequisites, type: :create))
+      change(Idavoll.Catalogue.Changes.CreateFirstRevision)
+    end
+  end
+
+  policies do
+    # First slice: only the owner reads. Team sharing (step 4) and governance metadata (step 7)
+    # widen this; private content never becomes readable to administrators here (I3).
+    policy action_type(:read) do
+      authorize_if(expr(owner_id == ^actor(:id)))
+    end
+
+    policy action(:register) do
+      authorize_if(actor_attribute_equals(:status, :active))
+    end
+  end
+end
