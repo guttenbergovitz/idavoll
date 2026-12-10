@@ -15,7 +15,7 @@ Menagerai is the only project found that targets the same problem statement (gov
 | VibeStack | Not found as one product | Various | Ignore | Several unrelated projects share the name. None does registry or governance. |
 | ToolHive Registry Server | Open-source MCP and skills registry | Apache-2.0 | Integrate or borrow | Governed catalogues, audit log and access control for MCP servers. Idavoll registers apps, not MCP servers. |
 | Official MCP Registry | Community MCP server registry | MIT to Apache-2.0 transition | Borrow | Defines the registry API and metadata shape that MCP clients already speak. |
-| Power Platform CoE Starter Kit | Microsoft governance templates for Power Platform | Not established (see entry) | Borrow ideas, otherwise ignore | Closest prior art for citizen-development governance. Archived in effect and tied to Power Platform. |
+| Power Platform CoE Starter Kit | Microsoft governance templates for Power Platform | Not established (see entry) | Borrow ideas, otherwise ignore | Closest prior art for citizen-development governance. Archived and tied to Power Platform. |
 | DronaHQ (commercial) | Commercial low-code platform with a vibe-coding governance offer | Proprietary (assumption) | Ignore as a product, read as market evidence | States the discover, classify, migrate model. Source is a vendor article. |
 
 ## Backstage
@@ -214,10 +214,14 @@ Port, OpsLevel, Cortex and Roadie (commercial developer portals) were named in t
 - Use CoE-style owner attestation and periodic review as a governance pattern, since the Microsoft kit is no longer evolving.
 - Revisit the charter's competitive claims in light of Menagerai, which launched in July 2026 on the same problem statement.
 
+## Verification log
+
+Checked directly by the maintainer session on 2026-12-10: Menagerai licence (LGPL-3.0), creation date, stars and last push; CoE Starter Kit `archived: true`, licence reported as NOASSERTION, last push 2026-05-15; Backstage latest release v1.57.4; ToolHive Registry Server Apache-2.0, v1.5.4; MCP Registry v1.8.23 with licence reported as NOASSERTION (mixed or in transition). All other claims rely on the cited sources and were not re-read.
+
 ## Open questions
 
 - Which "VibeStack" did the requester mean? A URL would settle it.
-- Does Menagerai model ownership or lifecycle in code, beyond what its README states? Read its schema before finalising positioning.
+- Resolved 2026-12-10: Menagerai's data model has no owner, lifecycle or risk fields. An app has `key`, `name`, `url`, `repo_url`, `auth_mode`, `status` (active, disabled or planned) and `description`. Source: https://raw.githubusercontent.com/menagerai/menagerai/main/design/rbac-and-data-model.md. Still open: whether newer commits add them.
 - Is Menagerai's LGPL-3.0 licence compatible with the integration style Idavoll wants?
 - What is the CoE Starter Kit licence? Resolve before borrowing any wording or data model.
 - Should Idavoll register MCP servers and agent skills as first-class assets, or only apps that use them?
