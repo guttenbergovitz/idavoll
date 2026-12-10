@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Domain model for the first vertical slice and ADRs 0002 to 0005 (deployment and tenancy, authentication, clients and domain services, asset concepts and storage).
+
 ### Changed
 - `dns_cluster` upgraded from 0.2.0 to 0.3.1.
 - Core components (flash, button, inputs, table, list, header) restyled with plain Tailwind in the hairline style.
