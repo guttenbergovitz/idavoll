@@ -17,5 +17,6 @@ defmodule Idavoll.Catalogue.AshDomain do
     resource(Idavoll.Catalogue.Prerequisite)
     resource(Idavoll.Catalogue.AssetShare)
     resource(Idavoll.Catalogue.PendingAction)
+    resource(Idavoll.Catalogue.GovernanceAccess)
   end
 end

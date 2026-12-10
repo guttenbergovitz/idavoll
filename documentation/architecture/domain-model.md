@@ -106,7 +106,7 @@ Append-only history must not trap a secret pasted by mistake.
 | --- | --- | --- |
 | I1 | Every asset has exactly one owner, and the owner is an active user at registration | DB: `owner_id NOT NULL` with FK. Ash: `register` sets owner from the actor and validates status |
 | I2 | `visibility = teams` has at least one share. `private` has none | Ash: `share_with_teams` and `make_private` change both in one transaction |
-| I3 | A person can read an asset only if they own it or belong to a team it is shared with. Governance administrators read **metadata** of every asset (title, type, owner, visibility, lifecycle, history). They read the **content** of a private asset (revisions, access URLs, notes) only through `Asset.view_content_as_governance`, which requires a reason and writes a version row. Retired assets are hidden from the marketplace but stay readable to owner and administrators | Ash read policies with field-level restrictions on content attributes. Tests cover a non-member for every read action and every MCP read tool, and an administrator reading private content without the governance action |
+| I3 | A person can read an asset only if they own it or belong to a team it is shared with. Governance administrators read **metadata** of every asset (title, type, owner, visibility, lifecycle, history). They read the **content** of a private asset (revisions, access URLs, notes) only through `Asset.view_content_as_governance` while holding an active, reasoned `GovernanceAccess` grant. The append-only grant is the audit record. An open governance LiveView clears content and rechecks access at expiry. Retired assets are hidden from the marketplace but stay readable to owners and administrators with an active grant for content | Ash read policies and the active-grant action filter; LiveView expiry recheck |
 | I4 | Only the owner or a governance administrator can change, share or retire an asset | Ash policies on each action |
 | I5 | Every successful audited action writes exactly one version row in the same transaction. A failed action writes none | AshPaperTrail. Test asserts both cases |
 | I6 | Version rows are never updated or deleted, except by the audited `redact` operation (section 4.1) | DB: trigger rejecting `UPDATE` and `DELETE` on every `*_versions` table unless the transaction runs `redact` through a dedicated database function. The redaction itself writes a version row |
@@ -120,7 +120,7 @@ Append-only history must not trap a secret pasted by mistake.
 
 ## 6. Actions in the first slice
 
-Facade functions take the actor scope first and call the Ash action with that actor.
+Facade functions take the actor scope first and call the Ash action with that actor. Governance routes are gated by LiveView role checks and Ash policies, not a dedicated router pipeline. Governance history exposes changed field names only. `redact` remains deferred and is tracked separately.
 
 | Facade function | Ash action | Slice step | MCP tool |
 | --- | --- | --- | --- |
@@ -132,11 +132,13 @@ Facade functions take the actor scope first and call the Ash action with that ac
 | `Catalogue.get_revision/3` | `Asset.get` with revisions | 6 | `get_asset_content` |
 | `Catalogue.search_marketplace/3` | `Asset.marketplace` | 5 | `search_assets` |
 | `Catalogue.get_asset/2` | `Asset.get` | 5, 6 | `get_asset` |
-| `Catalogue.list_all_assets/2` | `Asset.all_for_governance` | 7 | |
+| `Catalogue.list_governance_assets/2` | `Asset.governance_index` | 7 | |
+| `Catalogue.get_governance_asset/2` | `Asset.governance_show` | 7 | |
 | `Catalogue.retire_asset/2` | `Asset.retire` | 3 | |
-| `Catalogue.history/2` | paper trail versions read | 8 | |
-| `Catalogue.view_content_as_governance/3` | `Asset.view_content_as_governance` | 7 | |
-| `Catalogue.redact/3` | `AssetRevision.redact` and version redaction | 8 | |
+| `Catalogue.asset_history/2` | paper trail versions read (changed field names only) | 7 | |
+| `Catalogue.open_governance_access/3`, `list_governance_accesses/2` | `GovernanceAccess.open`, `GovernanceAccess.for_asset` | 7 | |
+| `Catalogue.governance_content/2` | `Asset.view_content_as_governance` | 7 | |
+| Redaction (deferred; separate follow-up) | Planned `AssetRevision.redact` and version redaction | Deferred | |
 | `Accounts.create_team/2`, `add_member/3`, `issue_token/2`, `revoke_token/2` | Team, TeamMembership, AccessToken actions | 2, 4 | |
 
 `register` returns duplicate candidates by title alongside the result. MCP tools are declared on the catalogue domain with explicit descriptions. Only the actions in the MCP column are exposed (Ravner's curated-tools rule).

@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Governance admins get a metadata-only overview of all assets, asset history, and audited, 15-minute content access with a reason (spec 0006, ADR 0010).
+
 ### Changed
 - Every signed-in screen now shares one page frame and width (title, lede, actions), with a clearer header: Register as a primary action, an active-page indicator and icon buttons for account, sign out and theme.
 - Icons are Lucide throughout, replacing the Heroicons on the landing page.

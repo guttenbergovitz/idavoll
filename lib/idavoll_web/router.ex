@@ -80,6 +80,8 @@ defmodule IdavollWeb.Router do
       live "/tokens", TokensLive, :index
       live "/discover", DiscoverLive, :index
       live "/my-apps", MyAppsLive, :index
+      live "/governance", GovernanceLive, :index
+      live "/governance/assets/:id", GovernanceAssetLive, :show
       live "/assets/new", RegisterLive, :new
       live "/assets/:id", AssetLive, :show
       live "/assets/:id/edit", EditAssetLive, :edit

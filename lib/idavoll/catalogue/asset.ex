@@ -145,6 +145,10 @@ defmodule Idavoll.Catalogue.Asset do
     has_many :pending_actions, Idavoll.Catalogue.PendingAction do
       public?(true)
     end
+
+    has_many :governance_accesses, Idavoll.Catalogue.GovernanceAccess do
+      public?(false)
+    end
   end
 
   actions do
@@ -185,6 +189,62 @@ defmodule Idavoll.Catalogue.Asset do
     read :my_assets do
       filter(expr(owner_id == ^actor(:id)))
       prepare(build(sort: [inserted_at: :desc]))
+    end
+
+    read :governance_index do
+      prepare(
+        build(
+          select: [
+            :id,
+            :title,
+            :asset_type,
+            :owner_id,
+            :visibility,
+            :lifecycle,
+            :inserted_at,
+            :updated_at,
+            :retired_at
+          ],
+          sort: [inserted_at: :desc]
+        )
+      )
+    end
+
+    read :governance_show do
+      argument(:id, :uuid, allow_nil?: false)
+      get?(true)
+      filter(expr(id == ^arg(:id)))
+
+      prepare(
+        build(
+          select: [
+            :id,
+            :title,
+            :asset_type,
+            :owner_id,
+            :visibility,
+            :lifecycle,
+            :inserted_at,
+            :updated_at,
+            :retired_at
+          ]
+        )
+      )
+    end
+
+    read :view_content_as_governance do
+      argument(:id, :uuid, allow_nil?: false)
+      get?(true)
+
+      filter(
+        expr(
+          id == ^arg(:id) and
+            exists(
+              governance_accesses,
+              admin_id == ^actor(:id) and expires_at > now()
+            )
+        )
+      )
     end
 
     update :update_details do
@@ -270,15 +330,18 @@ defmodule Idavoll.Catalogue.Asset do
   end
 
   policies do
-    # First slice: only the owner reads. Team sharing (step 4) and governance metadata (step 7)
-    # widen this; private content never becomes readable to administrators here (I3).
+    # Ordinary reads are owner and share based; governance reads have a separate admin policy.
     # Owner, or a member of a team the asset is shared with (spec 0003, invariant I3).
-    policy action_type(:read) do
+    policy action([:read, :my_assets, :marketplace]) do
       authorize_if(expr(owner_id == ^actor(:id)))
       # Retired assets are only for their owner (invariant I3, spec 0005).
       authorize_if(
         expr(lifecycle != :retired and exists(shares.team.memberships, user_id == ^actor(:id)))
       )
+    end
+
+    policy action([:governance_index, :governance_show, :view_content_as_governance]) do
+      authorize_if(actor_attribute_equals(:role, :governance_admin))
     end
 
     policy action(:register) do

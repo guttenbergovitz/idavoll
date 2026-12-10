@@ -7,7 +7,7 @@ defmodule Idavoll.Catalogue do
   require Ash.Query
 
   alias Idavoll.Accounts.Scope
-  alias Idavoll.Catalogue.{Asset, IdempotencyKey, PendingAction}
+  alias Idavoll.Catalogue.{Asset, GovernanceAccess, IdempotencyKey, PendingAction}
   alias Idavoll.Repo
 
   @detail_loads [
@@ -95,6 +95,101 @@ defmodule Idavoll.Catalogue do
     else
       {:error, error} -> Repo.rollback(error)
     end
+  end
+
+  @doc "Opens a time-boxed content grant for a governance admin; the reason is required (ADR 0010)."
+  def open_governance_access(%Scope{} = scope, asset_id, reason) do
+    GovernanceAccess
+    |> Ash.Changeset.for_create(
+      :open,
+      %{asset_id: asset_id, reason: reason, channel: to_string(scope.channel)},
+      actor: scope.user
+    )
+    |> Ash.create()
+  end
+
+  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`."
+  def list_governance_assets(%Scope{} = scope, filters \\ %{}) do
+    Asset
+    |> Ash.Query.for_read(:governance_index, %{}, Scope.ash_opts(scope))
+    |> filter_visibility(filters[:visibility])
+    |> filter_lifecycle(filters[:lifecycle])
+    |> Ash.read()
+  end
+
+  defp filter_visibility(query, nil), do: query
+
+  defp filter_visibility(query, visibility),
+    do: Ash.Query.filter(query, visibility == ^visibility)
+
+  defp filter_lifecycle(query, nil), do: query
+  defp filter_lifecycle(query, lifecycle), do: Ash.Query.filter(query, lifecycle == ^lifecycle)
+
+  @doc "One asset's metadata for governance admins; never loads content."
+  def get_governance_asset(%Scope{} = scope, id) do
+    with {:ok, _} <- Ecto.UUID.cast(id),
+         {:ok, %Asset{} = asset} <-
+           Asset
+           |> Ash.Query.for_read(:governance_show, %{id: id}, Scope.ash_opts(scope))
+           |> Ash.read_one() do
+      {:ok, asset}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Full asset content for an admin with an active grant; anything else is not found (S22)."
+  def governance_content(%Scope{} = scope, id) do
+    with {:ok, _} <- Ecto.UUID.cast(id),
+         {:ok, %Asset{} = asset} <-
+           Asset
+           |> Ash.Query.for_read(:view_content_as_governance, %{id: id}, Scope.ash_opts(scope))
+           |> Ash.Query.load(@detail_loads)
+           |> Ash.read_one() do
+      {:ok, asset}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Paper trail of an asset for governance admins: metadata only (spec 0006, section 2)."
+  def asset_history(%Scope{user: user}, asset_id) do
+    if Idavoll.Accounts.User.governance_admin?(user) do
+      history =
+        Repo.all(
+          from v in "assets_versions",
+            where: v.version_source_id == type(^asset_id, :binary_id),
+            order_by: [desc: v.version_inserted_at],
+            select: %{
+              action: v.version_action_name,
+              actor_id: type(v.actor_id, :binary_id),
+              channel: v.channel,
+              changes: v.changes,
+              at: v.version_inserted_at
+            }
+        )
+        |> Enum.map(fn entry ->
+          entry
+          |> Map.delete(:changes)
+          |> Map.put(:changed_fields, changed_field_names(entry.changes))
+        end)
+
+      {:ok, history}
+    else
+      {:error, :forbidden}
+    end
+  end
+
+  defp changed_field_names(changes) when is_map(changes),
+    do: changes |> Map.keys() |> Enum.map(&to_string/1) |> Enum.sort()
+
+  defp changed_field_names(_), do: []
+
+  @doc "Who opened which grant and why, for governance admins only."
+  def list_governance_accesses(%Scope{} = scope, asset_id) do
+    GovernanceAccess
+    |> Ash.Query.for_read(:for_asset, %{asset_id: asset_id}, Scope.ash_opts(scope))
+    |> Ash.read()
   end
 
   @doc "The scope user's own assets, newest first, including retired ones (spec 0002)."

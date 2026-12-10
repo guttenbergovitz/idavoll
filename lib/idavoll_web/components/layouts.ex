@@ -65,6 +65,11 @@ defmodule IdavollWeb.Layouts do
                 My Team
               </.nav_link>
             </li>
+            <li :if={governance_admin?(@current_scope)}>
+              <.nav_link id="nav-governance" to={~p"/governance"} active={@active == :governance}>
+                <.icon name="lucide-shield-check" class="size-4" /> Governance
+              </.nav_link>
+            </li>
             <li>
               <.nav_link
                 id="nav-how-it-works"
@@ -228,4 +233,9 @@ defmodule IdavollWeb.Layouts do
 
   defp signed_in?(%{user: %{}}), do: true
   defp signed_in?(_), do: false
+
+  defp governance_admin?(%{user: %Idavoll.Accounts.User{} = user}),
+    do: Idavoll.Accounts.User.governance_admin?(user)
+
+  defp governance_admin?(_), do: false
 end

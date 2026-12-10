@@ -1,0 +1,367 @@
+defmodule IdavollWeb.GovernanceAssetLive do
+  @moduledoc "Governance metadata, history and reasoned content access for one asset (spec 0006)."
+  use IdavollWeb, :live_view
+
+  alias Idavoll.{Accounts, Catalogue}
+  alias Idavoll.Accounts.User
+  alias IdavollWeb.AssetLabels
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    if User.governance_admin?(socket.assigns.current_scope.user) do
+      case Catalogue.get_governance_asset(socket.assigns.current_scope, id) do
+        {:ok, asset} ->
+          {:ok,
+           socket
+           |> assign(:page_title, asset.title)
+           |> assign(:asset, asset)
+           |> assign(:owner, Accounts.get_user(asset.owner_id))
+           |> assign(:form, to_form(%{"reason" => ""}, as: :access))
+           |> load_audit_data()}
+
+        {:error, :not_found} ->
+          {:ok,
+           socket
+           |> put_flash(:error, "That asset does not exist.")
+           |> push_navigate(to: ~p"/governance")}
+      end
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "That page does not exist.")
+       |> push_navigate(to: ~p"/")}
+    end
+  end
+
+  @impl true
+  def handle_event("open", %{"access" => params}, socket) do
+    socket = load_audit_data(socket)
+    reason = Map.get(params, "reason", "")
+
+    case Catalogue.open_governance_access(
+           socket.assigns.current_scope,
+           socket.assigns.asset.id,
+           reason
+         ) do
+      {:ok, _grant} ->
+        {:noreply, load_audit_data(socket)}
+
+      {:error, _error} ->
+        {:noreply,
+         socket
+         |> assign(:form, to_form(%{"reason" => reason}, as: :access))
+         |> put_flash(:error, "Give a reason of at least 10 characters.")}
+    end
+  end
+
+  @impl true
+  def handle_info(:governance_access_expired, socket) do
+    {:noreply, load_audit_data(socket)}
+  end
+
+  defp load_audit_data(socket) do
+    scope = socket.assigns.current_scope
+    asset_id = socket.assigns.asset.id
+    {:ok, history} = Catalogue.asset_history(scope, asset_id)
+    {:ok, accesses} = Catalogue.list_governance_accesses(scope, asset_id)
+
+    active_access =
+      Enum.find(accesses, fn access ->
+        access.admin_id == scope.user.id and
+          DateTime.compare(access.expires_at, DateTime.utc_now()) == :gt
+      end)
+
+    content =
+      case Catalogue.governance_content(scope, asset_id) do
+        {:ok, asset} when not is_nil(active_access) -> asset
+        _ -> nil
+      end
+
+    history =
+      Enum.map(history, fn entry ->
+        Map.put(entry, :actor_name, user_name(entry.actor_id))
+      end)
+
+    accesses =
+      Enum.map(accesses, fn access ->
+        Map.put(access, :admin_name, user_name(access.admin_id))
+      end)
+
+    socket
+    |> assign(
+      history: history,
+      accesses: accesses,
+      active_access: active_access,
+      content: content
+    )
+    |> schedule_expiry(active_access)
+  end
+
+  defp schedule_expiry(socket, nil), do: socket
+
+  defp schedule_expiry(socket, active_access) do
+    if connected?(socket) do
+      delay = max(DateTime.diff(active_access.expires_at, DateTime.utc_now(), :millisecond), 0)
+      Process.send_after(self(), :governance_access_expired, delay)
+    end
+
+    socket
+  end
+
+  defp user_name(id) when is_binary(id) do
+    case Accounts.get_user(id) do
+      %User{display_name: name} -> name
+      _ -> "Unknown user"
+    end
+  end
+
+  defp user_name(_), do: "Unknown user"
+
+  defp changed_fields(%{changed_fields: fields}) when is_list(fields), do: fields
+  defp changed_fields(_), do: []
+
+  defp format_datetime(datetime),
+    do: Calendar.strftime(datetime, "%d %b %Y, %H:%M UTC")
+
+  defp iso_datetime(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
+  defp iso_datetime(%NaiveDateTime{} = datetime), do: NaiveDateTime.to_iso8601(datetime) <> "Z"
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app flash={@flash} current_scope={@current_scope} active={:governance}>
+      <.page
+        id="governance-asset-page"
+        back={~p"/governance"}
+        back_label="Governance"
+        eyebrow={"Governance · " <> AssetLabels.asset_type(@asset.asset_type)}
+        title={@asset.title}
+      >
+        <:meta>
+          <span id="governance-owner">Owner: {@owner && @owner.display_name}</span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="governance-visibility">{if @asset.visibility == :private,
+            do: "Private",
+            else: "Shared"}</span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="governance-lifecycle" class="capitalize">{@asset.lifecycle}</span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="governance-created">Created {Calendar.strftime(@asset.inserted_at, "%d %b %Y")}</span>
+        </:meta>
+
+        <div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div class="min-w-0 space-y-12">
+            <section id="governance-history" aria-labelledby="governance-history-title">
+              <div class="mb-5 flex items-center gap-2">
+                <.icon name="lucide-shield-check" class="size-4 text-neutral-500" />
+                <h2
+                  id="governance-history-title"
+                  class="text-2xs uppercase tracking-[0.25em] text-neutral-500"
+                >
+                  Asset history
+                </h2>
+              </div>
+              <p :if={@history == []} class="py-4 text-sm font-light text-neutral-500">
+                No history recorded.
+              </p>
+              <ol
+                :if={@history != []}
+                class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+              >
+                <li
+                  :for={{entry, index} <- Enum.with_index(@history)}
+                  id={"governance-history-#{index}"}
+                  class="py-4"
+                >
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <p class="text-sm">{entry.action}</p>
+                    <time datetime={iso_datetime(entry.at)} class="text-2xs text-neutral-500">
+                      {format_datetime(entry.at)}
+                    </time>
+                  </div>
+                  <p class="mt-1 text-xs font-light text-neutral-500">
+                    {entry.actor_name} · {entry.channel || "Unknown channel"}
+                  </p>
+                  <ul :if={changed_fields(entry) != []} class="mt-2 flex flex-wrap gap-2">
+                    <li
+                      :for={field <- changed_fields(entry)}
+                      class="border border-neutral-200 px-2 py-1 text-2xs text-neutral-500 dark:border-neutral-800"
+                    >
+                      {field}
+                    </li>
+                  </ul>
+                </li>
+              </ol>
+            </section>
+
+            <%= if @content do %>
+              <section
+                id="governance-content"
+                aria-labelledby="governance-content-title"
+                class="border border-neutral-200 p-6 dark:border-neutral-800"
+              >
+                <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2
+                      id="governance-content-title"
+                      class="flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500"
+                    >
+                      <.icon name="lucide-lock" class="size-4" /> Asset content
+                    </h2>
+                    <p class="mt-2 text-xs font-light text-neutral-500">
+                      Access is logged and expires at <time datetime={
+                        DateTime.to_iso8601(@active_access.expires_at)
+                      }>{format_datetime(@active_access.expires_at)}</time>.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="space-y-8">
+                  <section>
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">Summary</h3>
+                    <p class="text-sm font-light leading-relaxed">{@content.summary}</p>
+                  </section>
+
+                  <section :if={@content.usage_notes}>
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                      Usage notes
+                    </h3>
+                    <p class="whitespace-pre-wrap text-sm font-light leading-relaxed">
+                      {@content.usage_notes}
+                    </p>
+                  </section>
+
+                  <section :if={@content.external_url}>
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                      External URL
+                    </h3>
+                    <p class="break-all text-sm font-light">{@content.external_url}</p>
+                  </section>
+
+                  <section :if={@content.execution_notes}>
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                      Execution notes
+                    </h3>
+                    <p class="whitespace-pre-wrap text-sm font-light leading-relaxed">
+                      {@content.execution_notes}
+                    </p>
+                  </section>
+
+                  <section :if={@content.access_methods != []}>
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                      Access methods
+                    </h3>
+                    <ul class="space-y-3">
+                      <li
+                        :for={method <- @content.access_methods}
+                        class="border-l border-neutral-300 pl-4 dark:border-neutral-700"
+                      >
+                        <p class="text-sm">{method.label || "Access method"}</p>
+                        <p :if={method.url} class="mt-1 break-all text-xs font-light text-neutral-500">
+                          {method.url}
+                        </p>
+                        <p
+                          :if={method.instructions}
+                          class="mt-1 whitespace-pre-wrap text-xs font-light text-neutral-500"
+                        >
+                          {method.instructions}
+                        </p>
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section :if={@content.prerequisites != []}>
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                      Prerequisites
+                    </h3>
+                    <ul class="list-disc space-y-2 pl-5 text-sm font-light">
+                      <li :for={prerequisite <- @content.prerequisites}>
+                        {prerequisite.description}
+                      </li>
+                    </ul>
+                  </section>
+
+                  <section :if={@content.revisions != []}>
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                      Revisions
+                    </h3>
+                    <ol class="space-y-5">
+                      <li
+                        :for={revision <- @content.revisions}
+                        class="border-t border-neutral-200 pt-4 dark:border-neutral-800"
+                      >
+                        <p class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                          Revision {revision.number} · {format_datetime(revision.inserted_at)}
+                        </p>
+                        <pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-none bg-neutral-50 p-4 text-xs leading-relaxed dark:bg-neutral-900">{revision.content}</pre>
+                      </li>
+                    </ol>
+                  </section>
+                </div>
+              </section>
+            <% else %>
+              <section class="border border-neutral-200 p-6 dark:border-neutral-800">
+                <div class="mb-5 flex items-center gap-2">
+                  <.icon name="lucide-lock" class="size-4 text-neutral-500" />
+                  <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                    Private content
+                  </h2>
+                </div>
+                <p class="mb-6 max-w-xl text-sm font-light leading-relaxed text-neutral-500">
+                  Open a time-limited, audited grant with a reason to view this asset's content.
+                </p>
+                <.form for={@form} id="governance-open-form" phx-submit="open" class="max-w-xl">
+                  <.input
+                    field={@form[:reason]}
+                    id="governance-open-reason"
+                    type="textarea"
+                    rows="3"
+                    label="Reason for access"
+                    placeholder="e.g. Security review ticket 123"
+                    required
+                  />
+                  <div class="mt-5 flex flex-wrap items-center gap-3">
+                    <.button id="governance-open-button" variant="primary">
+                      Open content for 15 minutes
+                    </.button>
+                    <span class="text-2xs font-light text-neutral-500">The reason is retained in the access log.</span>
+                  </div>
+                </.form>
+              </section>
+            <% end %>
+          </div>
+
+          <aside
+            id="governance-accesses"
+            class="h-fit border-t border-neutral-200 pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 dark:border-neutral-800"
+          >
+            <h2 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <.icon name="lucide-lock" class="size-4" /> Content access log
+            </h2>
+            <p :if={@accesses == []} class="text-sm font-light text-neutral-500">
+              No content access grants recorded.
+            </p>
+            <ol :if={@accesses != []} class="space-y-4">
+              <li
+                :for={access <- @accesses}
+                id={"governance-access-#{access.id}"}
+                class="border-b border-neutral-200 pb-4 dark:border-neutral-800"
+              >
+                <p class="text-sm">{access.admin_name}</p>
+                <p class="mt-1 text-xs font-light text-neutral-600 dark:text-neutral-400">
+                  {access.reason}
+                </p>
+                <p class="mt-2 text-2xs text-neutral-500">
+                  Opened {format_datetime(access.inserted_at)} · expires {format_datetime(
+                    access.expires_at
+                  )}
+                </p>
+              </li>
+            </ol>
+          </aside>
+        </div>
+      </.page>
+    </Layouts.app>
+    """
+  end
+end
