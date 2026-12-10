@@ -17,6 +17,7 @@ defmodule IdavollWeb.AssetLive do
          |> assign(:page_title, asset.title)
          |> assign(:asset, asset)
          |> assign(:owner, Accounts.get_user(asset.owner_id))
+         |> assign(:owner?, Catalogue.owner?(socket.assigns.current_scope, asset))
          |> assign(:revision, List.first(asset.revisions))}
 
       {:error, :not_found} ->
@@ -26,6 +27,21 @@ defmodule IdavollWeb.AssetLive do
          |> push_navigate(to: ~p"/")}
     end
   end
+
+  @impl true
+  # Owners can open earlier revisions (spec 0002). Others always see the current one.
+  def handle_params(
+        %{"revision" => number},
+        _uri,
+        %{assigns: %{asset: asset, owner?: true}} = socket
+      ) do
+    revision =
+      Enum.find(asset.revisions, &(to_string(&1.number) == number)) || List.first(asset.revisions)
+
+    {:noreply, assign(socket, :revision, revision)}
+  end
+
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
   @impl true
   def render(assigns) do
@@ -48,6 +64,14 @@ defmodule IdavollWeb.AssetLive do
         </p>
         <p class="mb-12 flex flex-wrap items-center gap-3 text-xs font-light text-neutral-500">
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>
+          <.link
+            :if={@owner? and @asset.lifecycle != :retired}
+            id="edit-asset"
+            navigate={~p"/assets/#{@asset.id}/edit"}
+            class="inline-flex items-center gap-1 border border-neutral-900 px-2 py-0.5 text-2xs uppercase tracking-widest text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+          >
+            <.icon name="lucide-pencil" class="size-3" /> Edit
+          </.link>
           <span
             id="asset-not-reviewed"
             class="border border-dashed border-neutral-300 px-2 py-0.5 text-2xs uppercase tracking-widest dark:border-neutral-700"
@@ -126,6 +150,27 @@ defmodule IdavollWeb.AssetLive do
               <p class="text-sm font-light">
                 {AssetLabels.environment(@asset.execution_environment)}
               </p>
+            </div>
+            <div :if={@owner? and length(@asset.revisions) > 1} id="asset-revisions">
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Revisions</h2>
+              <ul class="space-y-1 text-sm font-light">
+                <li :for={r <- @asset.revisions}>
+                  <.link
+                    id={"revision-#{r.number}"}
+                    patch={~p"/assets/#{@asset.id}?revision=#{r.number}"}
+                    aria-current={@revision && @revision.number == r.number && "true"}
+                    class={[
+                      "flex justify-between gap-4 hover:underline",
+                      @revision && @revision.number == r.number &&
+                        "text-neutral-900 dark:text-neutral-100",
+                      !(@revision && @revision.number == r.number) && "text-neutral-500"
+                    ]}
+                  >
+                    <span>Revision {r.number}</span>
+                    <span>{Calendar.strftime(r.inserted_at, "%d %b %Y")}</span>
+                  </.link>
+                </li>
+              </ul>
             </div>
             <div id="asset-prerequisites">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">

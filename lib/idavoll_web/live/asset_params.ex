@@ -1,0 +1,56 @@
+defmodule IdavollWeb.AssetParams do
+  @moduledoc """
+  Turns the asset form fields shared by registration and editing into action input.
+
+  ponytail: one access method per asset and prerequisites as plain lines. Ceiling: no ordering
+  or kinds in the UI. Upgrade path: an editable list once owners ask for more than one way in.
+  """
+
+  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes)
+
+  @doc "Common descriptive fields plus access methods and prerequisites for `source_kind`."
+  def details(params, source_kind) do
+    url = blank_to_nil(params["external_url"])
+
+    params
+    |> Map.take(@fields)
+    |> Map.merge(unused_markers(params))
+    |> Map.put("external_url", url)
+    |> Map.put("access_methods", access_methods(source_kind, url))
+    |> Map.put("prerequisites", prerequisites(params["prerequisites_text"]))
+  end
+
+  @doc "Source representation chosen by the registration mode; the domain validates it (ADR 0007)."
+  def source_kind("snippet", _url), do: "inline_text"
+  def source_kind(_mode, url) when is_binary(url), do: "external_url"
+  def source_kind("external_reference", _url), do: "external_url"
+  def source_kind(_mode, _url), do: "none"
+
+  @doc "Prerequisites as text, one per line, for prefilling the edit form."
+  def prerequisites_text(prerequisites), do: Enum.map_join(prerequisites, "\n", & &1.description)
+
+  def blank_to_nil(value) when is_binary(value),
+    do: if(String.trim(value) == "", do: nil, else: String.trim(value))
+
+  def blank_to_nil(_), do: nil
+
+  defp access_methods(kind, _url) when kind in ["inline_text", :inline_text],
+    do: [%{"kind" => "copy_content", "label" => "Copy", "position" => 0}]
+
+  defp access_methods(_kind, url) when is_binary(url),
+    do: [%{"kind" => "open_link", "label" => "Open", "url" => url, "position" => 0}]
+
+  defp access_methods(_kind, _url), do: []
+
+  defp prerequisites(text) do
+    (text || "")
+    |> String.split("\n", trim: true)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.take(10)
+    |> Enum.map(&%{"kind" => "other", "description" => &1})
+  end
+
+  # LiveView's "_unused_*" markers keep errors hidden on fields the user has not touched.
+  defp unused_markers(params), do: for({"_unused_" <> _ = k, v} <- params, into: %{}, do: {k, v})
+end

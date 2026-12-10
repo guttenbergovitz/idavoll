@@ -1,6 +1,6 @@
 # Spec 0002: My Apps
 
-- Status: planned
+- Status: done
 - Bead: idavoll-2be.3
 - Slice step 3 (`../product/charter-review.md`, section 5)
 
