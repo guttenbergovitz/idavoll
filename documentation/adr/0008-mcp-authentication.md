@@ -1,6 +1,6 @@
 # ADR 0008: MCP authentication in two steps
 
-- Status: proposed
+- Status: accepted (owner, 2026-12-10)
 - Date: 2026-12-10
 - Evidence: `../research/0001-mcp-client-compatibility.md`
 - Amends: ADR 0003, point 3

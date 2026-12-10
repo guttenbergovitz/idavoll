@@ -114,9 +114,18 @@ defmodule IdavollWeb.Layouts do
             How it works
           </.link>
           <%= if signed_in?(@current_scope) do %>
-            <span id="nav-user" class="hidden text-neutral-500 sm:inline">
+            <.link
+              id="nav-user"
+              navigate={~p"/tokens"}
+              title="AI assistants and access tokens"
+              class={[
+                "hidden transition-colors hover:text-neutral-900 sm:inline dark:hover:text-neutral-100",
+                @active == :tokens && "text-neutral-900 dark:text-neutral-100",
+                @active != :tokens && "text-neutral-500"
+              ]}
+            >
               {@current_scope.user.display_name}
-            </span>
+            </.link>
             <.link
               id="nav-sign-out"
               href={~p"/sign-out"}
