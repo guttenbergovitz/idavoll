@@ -137,7 +137,7 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | TM-D3 | Rate limiting | A small in-memory limiter per token and per IP, without new infrastructure (ADR 0002). Library or hand-written to be decided in implementation. Ceiling: per-node only |
 | TM-D4 | Secret detection in snippets | Warn, never block, on a short list of common key patterns. Defer if it delays the slice |
 | TM-D5 | Governance administrators and private content | Proposed after owner feedback: metadata of all assets is visible to administrators, private content only through `view_content_as_governance` with a reason, recorded in history. Disclosed in the product |
-| TM-D6 | MCP client compatibility | Personal access tokens may not work with every assistant. Before the MCP feature, test the real clients the organisation uses (for example Claude Desktop, Claude Code, Cursor) against the endpoint, including how each one authenticates. If a client requires OAuth for remote MCP servers, ADR 0003 gets an amendment |
+| TM-D6 | MCP client compatibility (investigated: research 0001, ADR 0008 proposed) | Personal access tokens may not work with every assistant. Before the MCP feature, test the real clients the organisation uses (for example Claude Desktop, Claude Code, Cursor) against the endpoint, including how each one authenticates. If a client requires OAuth for remote MCP servers, ADR 0003 gets an amendment |
 
 ## 7. Residual risks
 
