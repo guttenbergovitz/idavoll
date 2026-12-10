@@ -7,6 +7,8 @@ defmodule IdavollWeb.AssetLive do
 
   alias Idavoll.{Accounts, Catalogue}
   alias IdavollWeb.AssetLabels
+  alias IdavollWeb.RedactionComponents, as: Redaction
+  import Redaction, only: [redact_form: 1, redaction_history: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -19,7 +21,10 @@ defmodule IdavollWeb.AssetLive do
          |> assign(:owner, Accounts.get_user(asset.owner_id))
          |> assign(:owner?, Catalogue.owner?(socket.assigns.current_scope, asset))
          |> assign(:revision, List.first(asset.revisions))
-         |> assign_teams()}
+         |> assign(:redact_form, Redaction.empty_form())
+         |> assign(:redact_nonce, 0)
+         |> assign_teams()
+         |> assign_redactions()}
 
       {:error, :not_found} ->
         {:ok,
@@ -45,6 +50,15 @@ defmodule IdavollWeb.AssetLive do
 
   defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [], pending: [])
 
+  defp assign_redactions(%{assigns: %{owner?: true}} = socket) do
+    {:ok, redactions} =
+      Catalogue.list_redactions(socket.assigns.current_scope, socket.assigns.asset)
+
+    assign(socket, :redactions, redactions)
+  end
+
+  defp assign_redactions(socket), do: assign(socket, :redactions, [])
+
   defp describe(%{action: :retire}, _teams), do: "Retire this asset"
   defp describe(%{params: %{"team_ids" => []}}, _teams), do: "Make this asset private"
 
@@ -64,9 +78,26 @@ defmodule IdavollWeb.AssetLive do
         socket
     end
     |> assign_teams()
+    |> assign_redactions()
   end
 
   @impl true
+  def handle_event("redact", %{"redact" => params}, %{assigns: %{owner?: true}} = socket) do
+    secret = Map.get(params, "secret", "")
+    reason = params |> Map.get("redaction_reason", "") |> blank_to_nil()
+
+    socket =
+      case Catalogue.redact(socket.assigns.current_scope, socket.assigns.asset.id, secret, reason) do
+        {:ok, result} ->
+          socket |> reload() |> put_flash(:info, Redaction.count_message(result))
+
+        {:error, error} ->
+          put_flash(socket, :error, Redaction.error_message(error))
+      end
+
+    {:noreply, reset_redact_form(socket)}
+  end
+
   def handle_event("share", params, socket) do
     scope = socket.assigns.current_scope
     team_ids = params |> Map.get("team_ids", []) |> List.wrap()
@@ -111,6 +142,18 @@ defmodule IdavollWeb.AssetLive do
         {:noreply, socket |> reload() |> put_flash(:error, "That request is no longer open.")}
     end
   end
+
+  defp reset_redact_form(socket) do
+    socket
+    |> assign(:redact_form, Redaction.empty_form())
+    |> assign(:redact_nonce, socket.assigns.redact_nonce + 1)
+  end
+
+  defp blank_to_nil(value) when is_binary(value) do
+    if String.trim(value) == "", do: nil, else: value
+  end
+
+  defp blank_to_nil(_), do: nil
 
   @impl true
   # Owners can open earlier revisions (spec 0002). Others always see the current one.
@@ -339,6 +382,16 @@ defmodule IdavollWeb.AssetLive do
                   </.link>
                 </li>
               </ul>
+            </div>
+            <div :if={@owner?} id="asset-redaction">
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                Redact a secret
+              </h2>
+              <.redact_form id="redact-form" form={@redact_form} nonce={@redact_nonce} />
+              <h3 class="mt-6 mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                Redaction history
+              </h3>
+              <.redaction_history id="redaction-history" redactions={@redactions} />
             </div>
             <div id="asset-prerequisites">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">

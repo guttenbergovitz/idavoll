@@ -29,6 +29,7 @@ defmodule Idavoll.Catalogue.AssetRevision do
     )
 
     attribute(:content_sha256, :string, allow_nil?: false, public?: true)
+    attribute(:original_sha256, :string, public?: false)
     attribute(:declared_version, :string, public?: true, constraints: [max_length: 100])
     attribute(:created_by_id, :uuid, allow_nil?: false, public?: true)
     create_timestamp(:inserted_at)

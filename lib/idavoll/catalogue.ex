@@ -7,7 +7,7 @@ defmodule Idavoll.Catalogue do
   require Ash.Query
 
   alias Idavoll.Accounts.Scope
-  alias Idavoll.Catalogue.{Asset, GovernanceAccess, IdempotencyKey, PendingAction}
+  alias Idavoll.Catalogue.{Asset, AssetRedaction, GovernanceAccess, IdempotencyKey, PendingAction}
   alias Idavoll.Repo
 
   @detail_loads [
@@ -184,6 +184,55 @@ defmodule Idavoll.Catalogue do
     do: changes |> Map.keys() |> Enum.map(&to_string/1) |> Enum.sort()
 
   defp changed_field_names(_), do: []
+
+  @doc "Redacts one exact secret from an asset and records an append-only audit row (spec 0007)."
+  def redact(scope, asset_id, secret, reason \\ nil)
+
+  def redact(%Scope{} = scope, asset_id, secret, reason) when is_binary(secret) do
+    Repo.transaction(fn ->
+      with {:ok, asset} <- redaction_asset(scope, asset_id),
+           {:ok, redacted} <-
+             asset
+             |> Ash.Changeset.for_update(
+               :redact,
+               %{secret: secret, reason: reason},
+               Scope.ash_opts(scope)
+             )
+             |> Ash.update() do
+        %{replacements: Ash.Resource.get_metadata(redacted, :redaction_replacements)}
+      else
+        {:error, error} -> Repo.rollback(error)
+      end
+    end)
+    |> case do
+      {:ok, result} -> {:ok, result}
+      {:error, :no_match} -> {:error, :no_match}
+      {:error, :not_found} -> {:error, :not_found}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  def redact(%Scope{}, _asset_id, _secret, _reason), do: {:error, :invalid_secret}
+
+  defp redaction_asset(%Scope{user: %{role: :governance_admin, id: user_id}} = scope, asset_id) do
+    case get_governance_asset(scope, asset_id) do
+      {:ok, metadata} when metadata.owner_id == user_id -> get_asset(scope, asset_id)
+      {:ok, _metadata} -> governance_content(scope, asset_id)
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp redaction_asset(%Scope{} = scope, asset_id), do: get_asset(scope, asset_id)
+
+  @doc "Lists append-only redaction records visible to the asset owner or governance admins."
+  def list_redactions(%Scope{} = scope, %Asset{id: asset_id}),
+    do: list_redactions(scope, asset_id)
+
+  def list_redactions(%Scope{} = scope, asset_id) when is_binary(asset_id) do
+    AssetRedaction
+    |> Ash.Query.for_read(:for_asset, %{asset_id: asset_id}, Scope.ash_opts(scope))
+    |> Ash.read()
+  end
 
   @doc "Who opened which grant and why, for governance admins only."
   def list_governance_accesses(%Scope{} = scope, asset_id) do

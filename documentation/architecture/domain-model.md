@@ -95,7 +95,7 @@ Sign-in events are not resource changes. In the first slice they go to the log w
 
 Append-only history must not trap a secret pasted by mistake.
 
-- `redact` replaces chosen values in an asset revision or in version rows with a marker and keeps the SHA-256 of the original, so the change stays provable without keeping the secret. The owner can redact their own asset. A governance administrator can redact any asset and must give a reason. Every redaction writes its own version row naming who, when and why.
+- `Asset.redact` replaces every exact occurrence of a secret in the asset's revisions, notes, external URL, access methods, prerequisites and version `changes` with a marker, and keeps the SHA-256 of each original revision, so the change stays provable without keeping the secret. The owner can redact their own asset. A governance administrator can redact any asset only while holding an active content grant, and must give a reason of at least 10 characters. Each redaction writes an append-only `AssetRedaction` record (who, when, why, secret hash, counts per location, never the secret) in the same transaction. Spec 0007.
 - Retention of version history is configurable. Default is to keep everything. A purge job for history older than a configured period is added when an organisation needs it.
 
 ## 5. Invariants
@@ -109,7 +109,7 @@ Append-only history must not trap a secret pasted by mistake.
 | I3 | A person can read an asset only if they own it or belong to a team it is shared with. Governance administrators read **metadata** of every asset (title, type, owner, visibility, lifecycle, history). They read the **content** of a private asset (revisions, access URLs, notes) only through `Asset.view_content_as_governance` while holding an active, reasoned `GovernanceAccess` grant. The append-only grant is the audit record. An open governance LiveView clears content and rechecks access at expiry. Retired assets are hidden from the marketplace but stay readable to owners and administrators with an active grant for content | Ash read policies and the active-grant action filter; LiveView expiry recheck |
 | I4 | Only the owner or a governance administrator can change, share or retire an asset | Ash policies on each action |
 | I5 | Every successful audited action writes exactly one version row in the same transaction. A failed action writes none | AshPaperTrail. Test asserts both cases |
-| I6 | Version rows are never updated or deleted, except by the audited `redact` operation (section 4.1) | DB: trigger rejecting `UPDATE` and `DELETE` on every `*_versions` table unless the transaction runs `redact` through a dedicated database function. The redaction itself writes a version row |
+| I6 | Version rows are never updated or deleted, except by the audited `redact` operation (section 4.1) | DB: trigger rejecting `UPDATE` and `DELETE` on every `*_versions` table unless the transaction sets the `idavoll.redaction` flag, which only `Asset.redact` does (a restricted role or function is the upgrade path, spec 0007). The redaction is recorded in `asset_redactions` |
 | I7 | Asset revisions are immutable and numbered without gaps per asset, except that `redact` may replace a revision's content | DB: unique `(asset_id, number)`, trigger rejecting `UPDATE` outside `redact`. Ash: create-only, next number computed under a lock on the asset |
 | I8 | Inline content is at most 64 KiB and its hash matches | DB: `CHECK (octet_length(content) <= 65536)`. Ash change computes SHA-256 |
 | I9 | URLs on assets and access methods use `http` or `https` only | DB: `CHECK (url ~ '^https?://')`. Ash validation of the full URI |
@@ -120,7 +120,7 @@ Append-only history must not trap a secret pasted by mistake.
 
 ## 6. Actions in the first slice
 
-Facade functions take the actor scope first and call the Ash action with that actor. Governance routes are gated by LiveView role checks and Ash policies, not a dedicated router pipeline. Governance history exposes changed field names only. `redact` remains deferred and is tracked separately.
+Facade functions take the actor scope first and call the Ash action with that actor. Governance routes are gated by LiveView role checks and Ash policies, not a dedicated router pipeline. Governance history exposes changed field names only. `redact` is implemented (spec 0007).
 
 | Facade function | Ash action | Slice step | MCP tool |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ Facade functions take the actor scope first and call the Ash action with that ac
 | `Catalogue.asset_history/2` | paper trail versions read (changed field names only) | 7 | |
 | `Catalogue.open_governance_access/3`, `list_governance_accesses/2` | `GovernanceAccess.open`, `GovernanceAccess.for_asset` | 7 | |
 | `Catalogue.governance_content/2` | `Asset.view_content_as_governance` | 7 | |
-| Redaction (deferred; separate follow-up) | Planned `AssetRevision.redact` and version redaction | Deferred | |
+| `Catalogue.redact/4`, `list_redactions/2` | `Asset.redact`, `AssetRedaction.for_asset` | 7 | |
 | `Accounts.create_team/2`, `add_member/3`, `issue_token/2`, `revoke_token/2` | Team, TeamMembership, AccessToken actions | 2, 4 | |
 
 `register` returns duplicate candidates by title alongside the result. MCP tools are declared on the catalogue domain with explicit descriptions. Only the actions in the MCP column are exposed (Ravner's curated-tools rule).

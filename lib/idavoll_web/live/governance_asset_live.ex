@@ -5,6 +5,8 @@ defmodule IdavollWeb.GovernanceAssetLive do
   alias Idavoll.{Accounts, Catalogue}
   alias Idavoll.Accounts.User
   alias IdavollWeb.AssetLabels
+  alias IdavollWeb.RedactionComponents, as: Redaction
+  import Redaction, only: [redact_form: 1, redaction_history: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -17,6 +19,8 @@ defmodule IdavollWeb.GovernanceAssetLive do
            |> assign(:asset, asset)
            |> assign(:owner, Accounts.get_user(asset.owner_id))
            |> assign(:form, to_form(%{"reason" => ""}, as: :access))
+           |> assign(:redact_form, Redaction.empty_form())
+           |> assign(:redact_nonce, 0)
            |> load_audit_data()}
 
         {:error, :not_found} ->
@@ -54,6 +58,32 @@ defmodule IdavollWeb.GovernanceAssetLive do
     end
   end
 
+  def handle_event("redact", %{"redact" => params}, socket) do
+    socket = load_audit_data(socket)
+    secret = Map.get(params, "secret", "")
+    reason = Map.get(params, "redaction_reason", "")
+
+    socket =
+      with %{} <- socket.assigns.content,
+           {:ok, result} <-
+             Catalogue.redact(
+               socket.assigns.current_scope,
+               socket.assigns.asset.id,
+               secret,
+               reason
+             ) do
+        socket |> load_audit_data() |> put_flash(:info, Redaction.count_message(result))
+      else
+        {:error, error} -> put_flash(socket, :error, Redaction.error_message(error))
+        _ -> put_flash(socket, :error, "Open a content grant before redacting.")
+      end
+
+    {:noreply,
+     socket
+     |> assign(:redact_form, Redaction.empty_form())
+     |> assign(:redact_nonce, socket.assigns.redact_nonce + 1)}
+  end
+
   @impl true
   def handle_info(:governance_access_expired, socket) do
     {:noreply, load_audit_data(socket)}
@@ -64,6 +94,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
     asset_id = socket.assigns.asset.id
     {:ok, history} = Catalogue.asset_history(scope, asset_id)
     {:ok, accesses} = Catalogue.list_governance_accesses(scope, asset_id)
+    {:ok, redactions} = Catalogue.list_redactions(scope, asset_id)
 
     active_access =
       Enum.find(accesses, fn access ->
@@ -91,6 +122,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
     |> assign(
       history: history,
       accesses: accesses,
+      redactions: redactions,
       active_access: active_access,
       content: content
     )
@@ -298,6 +330,21 @@ defmodule IdavollWeb.GovernanceAssetLive do
                     </ol>
                   </section>
                 </div>
+
+                <div
+                  id="governance-redaction"
+                  class="mt-10 border-t border-neutral-200 pt-6 dark:border-neutral-800"
+                >
+                  <h3 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-widest text-neutral-500">
+                    <.icon name="lucide-eraser" class="size-4" /> Redact a secret
+                  </h3>
+                  <.redact_form
+                    id="governance-redact-form"
+                    form={@redact_form}
+                    nonce={@redact_nonce}
+                    reason_required
+                  />
+                </div>
               </section>
             <% else %>
               <section class="border border-neutral-200 p-6 dark:border-neutral-800">
@@ -336,6 +383,10 @@ defmodule IdavollWeb.GovernanceAssetLive do
             class="h-fit border-t border-neutral-200 pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 dark:border-neutral-800"
           >
             <h2 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <.icon name="lucide-eraser" class="size-4" /> Redactions
+            </h2>
+            <.redaction_history id="governance-redactions" redactions={@redactions} />
+            <h2 class="mt-10 mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
               <.icon name="lucide-lock" class="size-4" /> Content access log
             </h2>
             <p :if={@accesses == []} class="text-sm font-light text-neutral-500">

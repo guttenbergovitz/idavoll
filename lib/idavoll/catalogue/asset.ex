@@ -320,6 +320,26 @@ defmodule Idavoll.Catalogue.Asset do
       prepare(Idavoll.Catalogue.Preparations.MarketplaceSearch)
     end
 
+    update :redact do
+      require_atomic?(false)
+      accept([])
+
+      argument :secret, :string do
+        allow_nil?(false)
+        sensitive?(true)
+        constraints(trim?: false, allow_empty?: false)
+      end
+
+      argument :reason, :string do
+        allow_nil?(true)
+        sensitive?(true)
+        constraints(max_length: 500, trim?: false)
+      end
+
+      validate(Idavoll.Catalogue.Validations.RedactionReason)
+      change(Idavoll.Catalogue.Changes.RedactSecret)
+    end
+
     update :retire do
       require_atomic?(false)
       accept([])
@@ -349,6 +369,20 @@ defmodule Idavoll.Catalogue.Asset do
     end
 
     # Only the owner changes an asset (spec 0002, security test S2). Governance actions come later.
+    policy action(:redact) do
+      authorize_if(expr(owner_id == ^actor(:id)))
+
+      authorize_if(
+        expr(
+          ^actor(:role) == :governance_admin and
+            exists(
+              governance_accesses,
+              admin_id == ^actor(:id) and expires_at > now()
+            )
+        )
+      )
+    end
+
     policy action([:update_details, :replace_content, :retire, :share_with_teams, :make_private]) do
       authorize_if(expr(owner_id == ^actor(:id)))
     end
