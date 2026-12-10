@@ -91,6 +91,13 @@ Audit is the paper trail, as in Ravner, with these settings on every audited res
 
 Sign-in events are not resource changes. In the first slice they go to the log with the request id. A dedicated sign-in history is deferred.
 
+### 4.1 Redaction and retention
+
+Append-only history must not trap a secret pasted by mistake.
+
+- `redact` replaces chosen values in an asset revision or in version rows with a marker and keeps the SHA-256 of the original, so the change stays provable without keeping the secret. The owner can redact their own asset. A governance administrator can redact any asset and must give a reason. Every redaction writes its own version row naming who, when and why.
+- Retention of version history is configurable. Default is to keep everything. A purge job for history older than a configured period is added when an organisation needs it.
+
 ## 5. Invariants
 
 "DB" means a constraint or trigger in a migration, so the invariant holds even if an action is wrong (ADR 0006).
@@ -99,11 +106,11 @@ Sign-in events are not resource changes. In the first slice they go to the log w
 | --- | --- | --- |
 | I1 | Every asset has exactly one owner, and the owner is an active user at registration | DB: `owner_id NOT NULL` with FK. Ash: `register` sets owner from the actor and validates status |
 | I2 | `visibility = teams` has at least one share. `private` has none | Ash: `share_with_teams` and `make_private` change both in one transaction |
-| I3 | A person can read an asset only if they own it, belong to a team it is shared with, or are a governance administrator. Retired assets are hidden from the marketplace but stay readable to owner and administrators | Ash read policy with a filter expression on every read action. A test covers a non-member for every read action and every MCP read tool |
+| I3 | A person can read an asset only if they own it or belong to a team it is shared with. Governance administrators read **metadata** of every asset (title, type, owner, visibility, lifecycle, history). They read the **content** of a private asset (revisions, access URLs, notes) only through `Asset.view_content_as_governance`, which requires a reason and writes a version row. Retired assets are hidden from the marketplace but stay readable to owner and administrators | Ash read policies with field-level restrictions on content attributes. Tests cover a non-member for every read action and every MCP read tool, and an administrator reading private content without the governance action |
 | I4 | Only the owner or a governance administrator can change, share or retire an asset | Ash policies on each action |
 | I5 | Every successful audited action writes exactly one version row in the same transaction. A failed action writes none | AshPaperTrail. Test asserts both cases |
-| I6 | Version rows are never updated or deleted | DB: trigger rejecting `UPDATE` and `DELETE` on every `*_versions` table |
-| I7 | Asset revisions are immutable and numbered without gaps per asset | DB: unique `(asset_id, number)`, trigger rejecting `UPDATE`. Ash: create-only, next number computed under a lock on the asset |
+| I6 | Version rows are never updated or deleted, except by the audited `redact` operation (section 4.1) | DB: trigger rejecting `UPDATE` and `DELETE` on every `*_versions` table unless the transaction runs `redact` through a dedicated database function. The redaction itself writes a version row |
+| I7 | Asset revisions are immutable and numbered without gaps per asset, except that `redact` may replace a revision's content | DB: unique `(asset_id, number)`, trigger rejecting `UPDATE` outside `redact`. Ash: create-only, next number computed under a lock on the asset |
 | I8 | Inline content is at most 64 KiB and its hash matches | DB: `CHECK (octet_length(content) <= 65536)`. Ash change computes SHA-256 |
 | I9 | URLs on assets and access methods use `http` or `https` only | DB: `CHECK (url ~ '^https?://')`. Ash validation of the full URI |
 | I10 | `source_kind` and its data agree | Ash validations, plus DB `CHECK` for the URL case |
@@ -126,6 +133,8 @@ Facade functions take the actor scope first and call the Ash action with that ac
 | `Catalogue.list_all_assets/2` | `Asset.all_for_governance` | 7 | |
 | `Catalogue.retire_asset/2` | `Asset.retire` | 3 | `retire_asset` |
 | `Catalogue.history/2` | paper trail versions read | 8 | |
+| `Catalogue.view_content_as_governance/3` | `Asset.view_content_as_governance` | 7 | |
+| `Catalogue.redact/3` | `AssetRevision.redact` and version redaction | 8 | |
 | `Accounts.create_team/2`, `add_member/3`, `issue_token/2`, `revoke_token/2` | Team, TeamMembership, AccessToken actions | 2, 4 | |
 
 `register` returns duplicate candidates by title alongside the result. MCP tools are declared on the catalogue domain with explicit descriptions. Only the actions in the MCP column are exposed (Ravner's curated-tools rule).

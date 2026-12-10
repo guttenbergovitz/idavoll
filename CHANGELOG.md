@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Domain model for the first vertical slice and ADRs 0002 to 0006 (deployment and tenancy, authentication, clients and domain services, asset concepts and storage, Ash for governance domains as in Ravner).
 - Threat model for the first vertical slice with security regression tests.
+- Design for audited governance access to private content and for redacting secrets from history.
 
 ### Changed
 - `dns_cluster` upgraded from 0.2.0 to 0.3.1.
