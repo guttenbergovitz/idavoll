@@ -47,6 +47,12 @@ defmodule Idavoll.Catalogue do
     hash = IdempotencyKey.request_hash(params)
 
     fn ->
+      # A row lock cannot protect a key that does not exist yet, so serialise on (user, key)
+      # with a transaction-scoped advisory lock first (spec 0001, section 2).
+      Repo.query!("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+        "idempotency:#{user_id}:#{key}"
+      ])
+
       existing =
         Repo.one(
           from k in IdempotencyKey,
