@@ -1,0 +1,396 @@
+<Layouts.app flash={@flash} active={:how_it_works}>
+  <section id="how-hero" class="mx-auto max-w-6xl px-6 py-24">
+    <div class="max-w-2xl">
+      <.eyebrow>How it works</.eyebrow>
+      <h1 class="text-5xl font-thin leading-tight tracking-tight">
+        From one laptop <br /> <span class="font-normal">to a colleague who can use it.</span>
+      </h1>
+      <p class="mt-8 max-w-lg text-lg font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+        People build useful things with AI tools every day. Idavoll gives each of them a place to be found, shared and used, with just enough structure to keep track of who is responsible.
+      </p>
+      <p class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-light text-neutral-500">
+        <.status_pill /> in the first release <span class="text-neutral-300">/</span>
+        <.status_pill planned /> comes later
+      </p>
+    </div>
+  </section>
+
+  <section id="how-compare" class="border-t border-neutral-200 dark:border-neutral-800">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <.section_intro title="The problem">
+        Useful tools exist, but nobody can find them, nobody knows who owns them, and a colleague who finds one often cannot tell how to use it.
+      </.section_intro>
+
+      <div class="mb-6 flex gap-3">
+        <.choice group="compare" id="before" selected={@compare}>Without Idavoll</.choice>
+        <.choice group="compare" id="after" selected={@compare}>With Idavoll</.choice>
+      </div>
+
+      <div
+        id="compare-panel"
+        aria-live="polite"
+        class="flex min-h-72 items-center border border-neutral-200 p-6 dark:border-neutral-800"
+      >
+        <%= if @compare == "before" do %>
+          <p class="sr-only">
+            Illustration: tools scattered across laptops, chat threads and spreadsheets, each with an unknown owner.
+          </p>
+          <div aria-hidden="true" class="flex w-full flex-wrap justify-center gap-3 md:gap-4">
+            <div
+              :for={
+                {icon, label, tilt} <- [
+                  {"lucide-laptop", "A script on someone's laptop", "md:-rotate-2"},
+                  {"lucide-messages-square", "A prompt in a chat thread", "md:rotate-1"},
+                  {"lucide-bot", "A bot nobody owns", "md:-rotate-1 md:translate-y-3"},
+                  {"lucide-sheet", "A spreadsheet macro", "md:rotate-2"},
+                  {"lucide-link-2-off", "A link with no instructions",
+                   "md:-rotate-2 md:translate-y-2"},
+                  {"lucide-copy", "The fifth expense bot", "md:rotate-1"}
+                ]
+              }
+              class={[
+                "flex items-center gap-3 border border-dashed border-neutral-300 px-4 py-3 text-xs font-light text-neutral-500 dark:border-neutral-700",
+                tilt
+              ]}
+            >
+              <.icon name={icon} class="size-4 shrink-0 text-neutral-400" />
+              <span>{label}</span>
+              <span class="text-2xs uppercase tracking-widest text-neutral-400">owner?</span>
+            </div>
+          </div>
+        <% else %>
+          <p class="sr-only">
+            Illustration: the same tools as ordered cards, each with an owner, a team and a way in.
+          </p>
+          <div aria-hidden="true" class="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+            <.mini_card
+              :for={
+                {icon, name, purpose, team} <- [
+                  {"lucide-app-window", "Expense checker", "Checks receipts against policy",
+                   "Finance"},
+                  {"lucide-square-terminal", "Weekly report script", "Builds the Monday numbers",
+                   "Operations"},
+                  {"lucide-message-square-text", "Contract summary prompt",
+                   "Summarises a contract in plain words", "Legal"}
+                ]
+              }
+              icon={icon}
+              name={name}
+              detail={purpose}
+              meta={"Shared with #{team}"}
+            />
+          </div>
+        <% end %>
+      </div>
+
+      <.tile_grid class="mt-10 sm:grid-cols-2 lg:grid-cols-4">
+        <.tile
+          :for={
+            {icon, q, a, planned} <- [
+              {"lucide-search", "Where is it?",
+               "One searchable marketplace instead of chat threads.", false},
+              {"lucide-user-check", "Who is responsible?",
+               "Every asset has an authenticated owner.", false},
+              {"lucide-key-round", "Can I use it?",
+               "Each asset documents how to get in and what you need first.", false},
+              {"lucide-copy-check", "Does it exist already?",
+               "Similar assets are suggested before you build another.", true}
+            ]
+          }
+          icon={icon}
+          title={q}
+          planned={planned}
+        >
+          {a}
+        </.tile>
+      </.tile_grid>
+    </div>
+  </section>
+
+  <section id="how-journey" class="border-t border-neutral-200 dark:border-neutral-800">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <.section_intro title="One journey, five steps">
+        Select a step to see what you do and what Idavoll does.
+      </.section_intro>
+
+      <div class="mb-6 grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-5 dark:border-neutral-800 dark:bg-neutral-800">
+        <.tab_tile
+          :for={{s, i} <- Enum.with_index(@journey_steps, 1)}
+          group="journey"
+          item={s}
+          index={i}
+          selected={@journey}
+          class={i == length(@journey_steps) && "col-span-2 sm:col-span-1"}
+        />
+      </div>
+
+      <% step = find(@journey_steps, @journey) %>
+      <div
+        id="journey-panel"
+        aria-live="polite"
+        class="grid grid-cols-1 gap-10 border border-neutral-200 p-6 md:grid-cols-2 md:p-10 dark:border-neutral-800"
+      >
+        <div aria-hidden="true" class="select-none">
+          <.mock_frame>
+            <%= case @journey do %>
+              <% "register" -> %>
+                <.mock_label>Register an asset</.mock_label>
+                <div
+                  :for={f <- ["Name", "What is it for?", "How do people use it?"]}
+                  class="border border-neutral-200 px-3 py-2 text-xs font-light text-neutral-400 dark:border-neutral-700"
+                >
+                  {f}
+                </div>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <.mock_chip
+                    :for={
+                      {icon, m} <- [
+                        {"lucide-file-pen-line", "Form"},
+                        {"lucide-code-xml", "Snippet"},
+                        {"lucide-link", "Link"},
+                        {"lucide-bot", "Assistant"}
+                      ]
+                    }
+                    icon={icon}
+                  >
+                    {m}
+                  </.mock_chip>
+                </div>
+              <% "share" -> %>
+                <.mock_label>Who can see it?</.mock_label>
+                <div
+                  :for={
+                    {opt, on} <- [
+                      {"Only me", false},
+                      {"Finance team", true},
+                      {"Operations team", false}
+                    ]
+                  }
+                  class="flex items-center gap-3 py-1 text-sm font-light"
+                >
+                  <span class={[
+                    "size-3 rounded-full border",
+                    on &&
+                      "border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100",
+                    !on && "border-neutral-400"
+                  ]}></span>
+                  {opt}
+                </div>
+              <% "discover" -> %>
+                <div class="flex items-center gap-2 border border-neutral-200 px-3 py-2 text-xs font-light text-neutral-400 dark:border-neutral-700">
+                  <.icon name="lucide-search" class="size-4" /> receipts
+                </div>
+                <div
+                  :for={
+                    {n, t} <- [
+                      {"Expense checker", "Finance"},
+                      {"Receipt scanner prompt", "Operations"}
+                    ]
+                  }
+                  class="flex items-center justify-between border border-neutral-200 px-3 py-3 dark:border-neutral-700"
+                >
+                  <span class="text-sm font-normal">{n}</span>
+                  <span class="text-2xs uppercase tracking-widest text-neutral-400">{t}</span>
+                </div>
+              <% "use" -> %>
+                <span class="text-sm font-normal">Expense checker</span>
+                <div class="flex flex-wrap gap-2">
+                  <.mock_chip icon="lucide-external-link" strong>Open</.mock_chip>
+                  <.mock_chip icon="lucide-hand">Request access</.mock_chip>
+                </div>
+                <.mock_label>You will need</.mock_label>
+                <ul class="space-y-1 text-xs font-light text-neutral-500">
+                  <li>— Single sign-on account</li>
+                  <li>— Member of the Finance group</li>
+                </ul>
+              <% "oversee" -> %>
+                <.mock_label>History</.mock_label>
+                <div
+                  :for={
+                    {when_, what} <- [
+                      {"Mon 09:12", "Registered by a Finance user, web form"},
+                      {"Mon 09:20", "Shared with Finance"},
+                      {"Tue 14:05", "Description edited"}
+                    ]
+                  }
+                  class="flex gap-4 border-t border-neutral-100 pt-2 text-xs font-light dark:border-neutral-800"
+                >
+                  <span class="w-20 shrink-0 text-neutral-400">{when_}</span>
+                  <span class="text-neutral-600 dark:text-neutral-300">{what}</span>
+                </div>
+            <% end %>
+          </.mock_frame>
+        </div>
+
+        <div class="flex flex-col">
+          <div class="mb-6 flex items-center gap-4">
+            <.icon name={step.icon} class="size-6 text-neutral-400" />
+            <h3 class="text-3xl font-thin tracking-tight">{step.title}</h3>
+          </div>
+          <.eyebrow class="mb-2">You</.eyebrow>
+          <p class="mb-6 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+            {step.you}
+          </p>
+          <.eyebrow class="mb-2">Idavoll</.eyebrow>
+          <p class="mb-6 flex-1 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+            {step.idavoll}
+          </p>
+          <div><.status_pill /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-ways" class="border-t border-neutral-200 dark:border-neutral-800">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <.section_intro title="Share it the way it already exists">
+        A form, a pasted snippet, a link to something that runs elsewhere, or your AI assistant. Choose one to see what it asks of you.
+      </.section_intro>
+
+      <% way = find(@ways, @way) %>
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2.5rem_15rem] lg:items-stretch">
+        <div class="grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-800">
+          <.tab_tile :for={w <- @ways} group="way" item={w} selected={@way} planned={w.later} />
+          <div class="flex flex-col justify-end bg-white p-5 dark:bg-neutral-900">
+            <span class="text-xs font-light leading-relaxed text-neutral-400">
+              Every way in ends in the same entry, with an owner and a history.
+            </span>
+          </div>
+        </div>
+
+        <div aria-hidden="true" class="hidden items-center justify-center lg:flex">
+          <span class="h-px w-full bg-neutral-300 dark:bg-neutral-700"></span>
+          <.icon name="lucide-chevron-right" class="-ml-2 size-4 shrink-0 text-neutral-400" />
+        </div>
+
+        <div
+          aria-hidden="true"
+          class="hidden flex-col justify-center gap-5 border border-neutral-200 p-6 lg:flex dark:border-neutral-800"
+        >
+          <div class="flex items-center gap-3">
+            <.icon name="lucide-library" class="size-5 text-neutral-400" />
+            <span class="text-xs uppercase tracking-[0.2em]">Registry</span>
+          </div>
+          <span class="h-px bg-neutral-200 dark:bg-neutral-800"></span>
+          <div class="flex items-center gap-3">
+            <.icon name="lucide-users" class="size-5 text-neutral-400" />
+            <span class="text-xs font-light text-neutral-500">Colleagues find and use it</span>
+          </div>
+        </div>
+      </div>
+
+      <div
+        id="way-panel"
+        aria-live="polite"
+        class="mt-6 grid grid-cols-1 gap-8 border border-neutral-200 p-6 md:grid-cols-[auto_1fr_1fr] md:p-10 dark:border-neutral-800"
+      >
+        <div class="flex items-start gap-4 md:flex-col">
+          <.icon name={way.icon} class="size-6 text-neutral-400" />
+          <div class="space-y-3">
+            <h3 class="text-xl font-thin tracking-tight">{way.label}</h3>
+            <.status_pill planned={way.later} />
+          </div>
+        </div>
+        <div>
+          <.eyebrow class="mb-2">You provide</.eyebrow>
+          <p class="text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+            {way.provide}
+          </p>
+        </div>
+        <div>
+          <.eyebrow class="mb-2">You need</.eyebrow>
+          <p class="text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+            {way.needs}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-access" class="border-t border-neutral-200 dark:border-neutral-800">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <.section_intro title="A listing is not enough">
+        Finding something only helps if you can use it. Each asset documents how to get in and what you need first. Choose a kind of asset to see an example.
+      </.section_intro>
+
+      <div class="mb-6 grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3 lg:grid-cols-6 dark:border-neutral-800 dark:bg-neutral-800">
+        <.tab_tile :for={k <- @kinds} group="kind" item={k} selected={@kind} />
+      </div>
+
+      <% kind = find(@kinds, @kind) %>
+      <div
+        id="access-panel"
+        aria-live="polite"
+        class="grid grid-cols-1 gap-10 border border-neutral-200 p-6 md:grid-cols-2 md:p-10 dark:border-neutral-800"
+      >
+        <div aria-hidden="true" class="select-none">
+          <.mock_frame>
+            <div class="flex items-center gap-3">
+              <.icon name={kind.icon} class="size-5 text-neutral-400" />
+              <span class="text-sm font-normal">{kind.name}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <.mock_chip :for={m <- kind.methods} strong>{m}</.mock_chip>
+              <.mock_chip icon="lucide-hand">Request access</.mock_chip>
+            </div>
+            <.mock_label>You will need</.mock_label>
+            <ul class="space-y-1 text-xs font-light text-neutral-500">
+              <li :for={p <- kind.prerequisites}>— {p}</li>
+            </ul>
+          </.mock_frame>
+        </div>
+        <div class="flex flex-col gap-4 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+          <p>
+            Idavoll shows <span class="font-normal">how</span>
+            to get in: {Enum.join(kind.methods, ", ")}. It also lists what the platform behind it requires.
+          </p>
+          <p>
+            Idavoll does not run, host or install the asset, and it cannot grant access to the platform behind it. "Request access" notifies the owner.
+          </p>
+          <p class="flex-1 text-xs text-neutral-500">
+            Examples are illustrative. Platform rules differ and are being checked one by one.
+          </p>
+          <div><.status_pill /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-governance" class="bg-neutral-900 text-white dark:bg-neutral-950">
+    <div class="mx-auto max-w-6xl px-6 py-20">
+      <.eyebrow>Governance grows later</.eyebrow>
+      <h2 class="mb-12 max-w-xl text-3xl font-thin tracking-tight">
+        Start light. Add controls when the software has earned them.
+      </h2>
+      <div class="grid grid-cols-1 gap-12 border-t border-neutral-800 pt-12 md:grid-cols-3">
+        <div
+          :for={
+            {icon, t, d} <- [
+              {"lucide-user-round-check", "Ownership checks",
+               "Confirm owners are still around and still responsible."},
+              {"lucide-scale", "Risk-based rules",
+               "Stricter requirements for software that handles sensitive data."},
+              {"lucide-radar", "Comparison with reality",
+               "Spot software that runs but was never registered, using other tools."}
+            ]
+          }
+          class="flex flex-col"
+        >
+          <.icon name={icon} class="mb-5 size-5 text-neutral-500" />
+          <h3 class="mb-3 text-xl font-thin">{t}</h3>
+          <p class="mb-5 flex-1 text-sm font-light leading-relaxed text-neutral-400">{d}</p>
+          <div><.status_pill planned /></div>
+        </div>
+      </div>
+      <div class="mt-16">
+        <.link
+          id="how-back"
+          navigate={~p"/"}
+          class="inline-flex items-center gap-2 border border-neutral-600 px-5 py-2.5 text-xs uppercase tracking-wide text-neutral-300 transition-colors hover:border-white hover:text-white"
+        >
+          <.icon name="lucide-arrow-left" class="size-4" /> Back to overview
+        </.link>
+      </div>
+    </div>
+  </section>
+</Layouts.app>

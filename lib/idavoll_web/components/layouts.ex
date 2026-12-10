@@ -31,6 +31,8 @@ defmodule IdavollWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom, default: nil, doc: "the active navigation item"
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -46,30 +48,44 @@ defmodule IdavollWeb.Layouts do
         <.link navigate={~p"/"} class="shrink-0 text-lg font-light uppercase tracking-[0.2em]">
           idavoll
         </.link>
-        <%!-- Both buttons always render; the dark variant hides one. --%>
-        <div class="text-neutral-400">
-          <button
-            id="theme-to-dark"
-            type="button"
-            title="Switch to dark theme"
-            aria-label="Switch to dark theme"
-            phx-click={JS.dispatch("phx:set-theme")}
-            data-phx-theme="dark"
-            class="block cursor-pointer transition-colors hover:text-neutral-700 dark:hidden"
+        <div class="flex items-center gap-6 text-sm font-light tracking-wide">
+          <.link
+            id="nav-how-it-works"
+            navigate={~p"/how-it-works"}
+            aria-current={@active == :how_it_works && "page"}
+            class={[
+              "transition-colors hover:text-neutral-900 dark:hover:text-neutral-100",
+              @active == :how_it_works && "text-neutral-900 dark:text-neutral-100",
+              @active != :how_it_works && "text-neutral-500"
+            ]}
           >
-            <.icon name="hero-moon" class="block size-4" />
-          </button>
-          <button
-            id="theme-to-light"
-            type="button"
-            title="Switch to light theme"
-            aria-label="Switch to light theme"
-            phx-click={JS.dispatch("phx:set-theme")}
-            data-phx-theme="light"
-            class="hidden cursor-pointer transition-colors hover:text-neutral-200 dark:block"
-          >
-            <.icon name="hero-sun" class="block size-4" />
-          </button>
+            How it works
+          </.link>
+          <%!-- Both buttons always render; the dark variant hides one. --%>
+          <div class="text-neutral-400">
+            <button
+              id="theme-to-dark"
+              type="button"
+              title="Switch to dark theme"
+              aria-label="Switch to dark theme"
+              phx-click={JS.dispatch("phx:set-theme")}
+              data-phx-theme="dark"
+              class="block cursor-pointer transition-colors hover:text-neutral-700 dark:hidden"
+            >
+              <.icon name="hero-moon" class="block size-4" />
+            </button>
+            <button
+              id="theme-to-light"
+              type="button"
+              title="Switch to light theme"
+              aria-label="Switch to light theme"
+              phx-click={JS.dispatch("phx:set-theme")}
+              data-phx-theme="light"
+              class="hidden cursor-pointer transition-colors hover:text-neutral-200 dark:block"
+            >
+              <.icon name="hero-sun" class="block size-4" />
+            </button>
+          </div>
         </div>
       </nav>
     </header>

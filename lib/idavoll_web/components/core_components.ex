@@ -451,6 +451,12 @@ defmodule IdavollWeb.CoreComponents do
     """
   end
 
+  def icon(%{name: "lucide-" <> _} = assigns) do
+    ~H"""
+    <span class={[@name, @class]} aria-hidden="true" />
+    """
+  end
+
   ## JS Commands
 
   def show(js \\ %JS{}, selector) do
