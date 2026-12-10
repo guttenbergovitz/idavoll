@@ -4,7 +4,7 @@ Open-source, self-hosted Citizen Software Asset Management (CSAM) control plane:
 
 ## Status: Phase 0 (foundations)
 
-No domain code yet. Do **not** begin bulk implementation. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
+Product stance (charter Amendment 1): enablement-first. Registration, sharing, discovery and actual access are the core journey, MCP is one interface among several, governance is progressive and mostly deferred. No domain code yet. Do **not** begin bulk implementation. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
 
 ## Workflow & DX
 
