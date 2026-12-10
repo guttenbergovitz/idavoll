@@ -107,7 +107,12 @@
     </div>
   </section>
 
-  <section id="how-journey" class="border-t border-neutral-200 dark:border-neutral-800">
+  <%!-- data-theme="dark" applies the dark: variants inside this band only. --%>
+  <section
+    id="how-journey"
+    data-theme="dark"
+    class="bg-neutral-900 text-neutral-100 dark:bg-neutral-950"
+  >
     <div class="mx-auto max-w-6xl px-6 py-20">
       <.section_intro title="One journey, five steps">
         Select a step to see what you do and what Idavoll does.
@@ -241,7 +246,7 @@
     </div>
   </section>
 
-  <section id="how-ways" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="how-ways">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <.section_intro title="Share it the way it already exists">
         A form, a pasted snippet, a link to something that runs elsewhere, or your AI assistant. Choose one to see what it asks of you.
@@ -356,14 +361,14 @@
     </div>
   </section>
 
-  <section id="how-governance" class="bg-neutral-900 text-white dark:bg-neutral-950">
+  <section id="how-governance" class="border-t border-neutral-200 dark:border-neutral-800">
     <div class="mx-auto max-w-6xl px-6 py-20">
-      <.eyebrow>Governance grows later</.eyebrow>
-      <h2 class="mb-12 max-w-xl text-3xl font-thin tracking-tight">
-        Start light. Add controls when the software has earned them.
-      </h2>
-      <div class="grid grid-cols-1 gap-12 border-t border-neutral-800 pt-12 md:grid-cols-3">
-        <div
+      <.section_intro title="Governance grows later">
+        Start light. Controls are added when the software has earned them, in proportion to what it touches.
+      </.section_intro>
+
+      <.tile_grid class="md:grid-cols-3">
+        <.tile
           :for={
             {icon, t, d} <- [
               {"lucide-user-round-check", "Ownership checks",
@@ -374,19 +379,19 @@
                "Spot software that runs but was never registered, using other tools."}
             ]
           }
-          class="flex flex-col"
+          icon={icon}
+          title={t}
+          planned
         >
-          <.icon name={icon} class="mb-5 size-5 text-neutral-500" />
-          <h3 class="mb-3 text-xl font-thin">{t}</h3>
-          <p class="mb-5 flex-1 text-sm font-light leading-relaxed text-neutral-400">{d}</p>
-          <div><.status_pill planned /></div>
-        </div>
-      </div>
+          {d}
+        </.tile>
+      </.tile_grid>
+
       <div class="mt-16">
         <.link
           id="how-back"
           navigate={~p"/"}
-          class="inline-flex items-center gap-2 border border-neutral-600 px-5 py-2.5 text-xs uppercase tracking-wide text-neutral-300 transition-colors hover:border-white hover:text-white"
+          class="inline-flex items-center gap-2 border border-neutral-900 px-5 py-2.5 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
         >
           <.icon name="lucide-arrow-left" class="size-4" /> Back to overview
         </.link>
