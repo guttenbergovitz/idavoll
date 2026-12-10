@@ -1,6 +1,9 @@
 defmodule IdavollWeb.Router do
   use IdavollWeb, :router
 
+  import IdavollWeb.UserAuth,
+    only: [fetch_current_scope: 2, require_authenticated_user: 2, redirect_if_signed_in: 2]
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -14,17 +17,43 @@ defmodule IdavollWeb.Router do
       "content-security-policy" =>
         "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
     }
+
+    plug :fetch_current_scope
   end
 
   pipeline :api do
     plug :accepts, ["json"]
   end
 
+  # Public pages. The scope is mounted so the header can show the signed-in user.
   scope "/", IdavollWeb do
     pipe_through :browser
 
-    live "/", LandingLive, :index
-    live "/how-it-works", HowItWorksLive, :index
+    live_session :public, on_mount: [{IdavollWeb.UserAuth, :mount_current_scope}] do
+      live "/", LandingLive, :index
+      live "/how-it-works", HowItWorksLive, :index
+    end
+
+    delete "/sign-out", SessionController, :delete
+    get "/auth/oidc/callback", OidcController, :callback
+  end
+
+  # Sign-in entry points, only for visitors who are not signed in yet.
+  scope "/", IdavollWeb do
+    pipe_through [:browser, :redirect_if_signed_in]
+
+    get "/sign-in", SessionController, :new
+    post "/dev/sign-in", SessionController, :create_dev
+    get "/auth/oidc/login", OidcController, :login
+  end
+
+  # Signed-in members. Ash policies enforce the same model inside each action (ADR 0006).
+  scope "/", IdavollWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :authenticated, on_mount: [{IdavollWeb.UserAuth, :require_authenticated}] do
+      live "/teams", TeamsLive, :index
+    end
   end
 
   # Other scopes may use custom stacks.

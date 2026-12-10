@@ -8,7 +8,9 @@ defmodule IdavollWeb.Endpoint do
     store: :cookie,
     key: "_idavoll_key",
     signing_salt: "KCRLJepz",
-    same_site: "Lax"
+    same_site: "Lax",
+    # Secure cookies in production (threat model T9). force_ssl in prod.exs adds HSTS.
+    secure: Application.compile_env(:idavoll, :secure_cookies, false)
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

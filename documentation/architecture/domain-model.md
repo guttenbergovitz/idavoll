@@ -41,13 +41,13 @@ Primary keys are UUID version 7 (`uuid_v7_primary_key :id` in Ash, UUIDv7 from E
 
 ### Accounts
 
-**User** (plain Ecto, `phx.gen.auth` base): `email` (citext, unique), `display_name`, `oidc_subject` (unique, null only for dev and test sign-in), `role` (`member` or `governance_admin`), `status` (`active` or `disabled`). No passwords in production (ADR 0003).
+**User** (plain Ecto; session handling written by hand on the `phx.gen.auth` pattern, without passwords or magic links): `email` (citext, unique), `display_name`, `oidc_subject` (unique, null only for dev and test sign-in), `role` (`member` or `governance_admin`), `status` (`active` or `disabled`). No passwords in production (ADR 0003).
 
 **Team** (Ash): `name` (unique), `slug` (unique, URL-safe). Actions: `create`, `rename`. Paper trail.
 
 **TeamMembership** (Ash): `team_id`, `user_id`, `role` (`member` or `maintainer`). Unique on the pair. Actions: `add_member`, `change_role`, `remove_member`. Only maintainers and governance administrators. Paper trail.
 
-**AccessToken** (Ash): `user_id`, `name`, `token_hash` (SHA-256, unique; the secret is shown once), `scopes`, `expires_at`, `last_used_at`, `revoked_at`. Actions: `issue`, `revoke`, `touch`. Only the owner sees their tokens. Paper trail, never recording the secret.
+**AccessToken** (Ash, arrives with the MCP feature, bead idavoll-2be.6): `user_id`, `name`, `token_hash` (SHA-256, unique; the secret is shown once), `scopes`, `expires_at`, `last_used_at`, `revoked_at`. Actions: `issue`, `revoke`, `touch`. Only the owner sees their tokens. Paper trail, never recording the secret.
 
 ### Catalogue
 

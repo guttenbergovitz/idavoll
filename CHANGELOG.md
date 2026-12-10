@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Sign-in with OpenID Connect (authorisation code flow with PKCE, ID token signature verified against the provider JWKS) and a development-only local sign-in that blocks a production boot when enabled.
+- Users, browser sessions (token hashes only in the database) and governance administrators bootstrapped from configuration.
+- Teams and memberships on Ash with policies: administrators create teams, maintainers manage their team. Every change is recorded with actor, channel and request id in append-only history.
+- "My Team" page (`/teams`) and account controls in the header.
+
 ### Security
 - Strict Content-Security-Policy on all browser pages, without `unsafe-inline` or `unsafe-eval`. The theme bootstrap script moved from an inline `<script>` to `assets/js/theme.js`.
 
