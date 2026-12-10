@@ -7,6 +7,11 @@ defmodule Idavoll.Application do
 
   @impl true
   def start(_type, _args) do
+    Idavoll.Accounts.check_dev_sign_in!(
+      Application.get_env(:idavoll, :env),
+      Application.get_env(:idavoll, :dev_sign_in, false)
+    )
+
     children = [
       IdavollWeb.Telemetry,
       Idavoll.Repo,
