@@ -47,6 +47,15 @@ defmodule Idavoll.Catalogue.Prerequisite do
       primary?(true)
       accept([:kind, :description])
     end
+
+    update :update do
+      primary?(true)
+      accept([:kind, :description])
+    end
+
+    destroy :destroy do
+      primary?(true)
+    end
   end
 
   policies do

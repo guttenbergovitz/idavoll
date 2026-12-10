@@ -173,6 +173,67 @@ defmodule Idavoll.Catalogue.Asset do
       change(manage_relationship(:prerequisites, type: :create))
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
+
+    read :my_assets do
+      filter(expr(owner_id == ^actor(:id)))
+      prepare(build(sort: [inserted_at: :desc]))
+    end
+
+    update :update_details do
+      require_atomic?(false)
+
+      accept([
+        :title,
+        :summary,
+        :asset_type,
+        :external_url,
+        :execution_environment,
+        :execution_notes,
+        :usage_notes
+      ])
+
+      argument(:access_methods, {:array, :map})
+      argument(:prerequisites, {:array, :map})
+
+      validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
+      validate(present(:external_url), where: [attribute_equals(:source_kind, :external_url)])
+
+      validate(attribute_does_not_equal(:lifecycle, :retired),
+        message: "retired assets cannot be edited"
+      )
+
+      change(manage_relationship(:access_methods, type: :direct_control))
+      change(manage_relationship(:prerequisites, type: :direct_control))
+    end
+
+    update :replace_content do
+      require_atomic?(false)
+      accept([])
+
+      argument :content, :string do
+        allow_nil?(false)
+        sensitive?(true)
+        constraints(trim?: false, allow_empty?: false, max_length: 65_536)
+      end
+
+      validate(attribute_equals(:source_kind, :inline_text),
+        message: "only pasted content has revisions"
+      )
+
+      validate(attribute_does_not_equal(:lifecycle, :retired),
+        message: "retired assets cannot be edited"
+      )
+
+      change(Idavoll.Catalogue.Changes.CreateNextRevision)
+    end
+
+    update :retire do
+      require_atomic?(false)
+      accept([])
+      validate(attribute_does_not_equal(:lifecycle, :retired), message: "is already retired")
+      change(set_attribute(:lifecycle, :retired))
+      change(set_attribute(:retired_at, &DateTime.utc_now/0))
+    end
   end
 
   policies do
@@ -184,6 +245,11 @@ defmodule Idavoll.Catalogue.Asset do
 
     policy action(:register) do
       authorize_if(actor_attribute_equals(:status, :active))
+    end
+
+    # Only the owner changes an asset (spec 0002, security test S2). Governance actions come later.
+    policy action([:update_details, :replace_content, :retire]) do
+      authorize_if(expr(owner_id == ^actor(:id)))
     end
   end
 end
