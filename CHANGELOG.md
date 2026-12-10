@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - My Apps (`/my-apps`): your own assets, newest first, with retired ones marked. Signing in now lands here.
+- Sharing with teams from the asset page, and making an asset private again. History records which teams (spec 0003).
+- Discover (`/discover`): shared, non-retired assets the user can see, with search, a kind filter and cards showing owner, date and how to use it.
 - Editing assets: details and prerequisites, new pasted content saved as the next revision, earlier revisions viewable by the owner, and retiring without deleting (spec 0002).
 
 ### Fixed

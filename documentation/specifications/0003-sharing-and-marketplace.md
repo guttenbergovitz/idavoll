@@ -1,6 +1,6 @@
 # Spec 0003: Sharing and marketplace
 
-- Status: planned
+- Status: done. Discover lists shared assets only; your own private ones stay in My Apps.
 - Bead: idavoll-2be.4
 - Slice steps 4 to 6. Milestone: one employee publishes a snippet, another finds it and uses it.
 
