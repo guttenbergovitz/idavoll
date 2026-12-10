@@ -13,5 +13,6 @@ defmodule Idavoll.Accounts.AshDomain do
   resources do
     resource(Idavoll.Accounts.Team)
     resource(Idavoll.Accounts.TeamMembership)
+    resource(Idavoll.Accounts.AccessToken)
   end
 end

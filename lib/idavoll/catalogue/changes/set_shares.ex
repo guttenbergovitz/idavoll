@@ -41,7 +41,13 @@ defmodule Idavoll.Catalogue.Changes.SetShares do
         )
         |> Ash.Changeset.force_change_attribute(:updated_at, DateTime.utc_now())
         |> Ash.Changeset.set_context(%{
-          paper_trail_metadata: Map.put(metadata, :details, %{"team_ids" => team_ids})
+          paper_trail_metadata:
+            Map.update(
+              metadata,
+              :details,
+              %{"team_ids" => team_ids},
+              &Map.put(&1, "team_ids", team_ids)
+            )
         })
         |> Ash.Changeset.after_action(fn _changeset, asset ->
           replace_shares(asset, team_ids, actor_id)

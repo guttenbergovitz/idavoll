@@ -10,7 +10,7 @@ import Config
 config :idavoll,
   ecto_repos: [Idavoll.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Idavoll.Accounts.AshDomain, Idavoll.Catalogue.AshDomain],
+  ash_domains: [Idavoll.Accounts.AshDomain, Idavoll.Catalogue.AshDomain, Idavoll.Mcp.AshDomain],
   env: config_env(),
   # Local "sign in as" form. Only dev.exs and test.exs turn it on; the application
   # refuses to boot in :prod when it is enabled (ADR 0003, threat model T8).
