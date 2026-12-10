@@ -14,3 +14,7 @@ task precommit  # full quality gate
 ```
 
 `task --list` shows all commands. Contributor and agent conventions are in `AGENTS.md`.
+
+## License
+
+No license file yet, same as Ravner: all rights reserved until the project owner decides (see `documentation/adr/` and beads).
