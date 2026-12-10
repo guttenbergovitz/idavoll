@@ -13,6 +13,7 @@ defmodule Idavoll.Catalogue do
   @detail_loads [
     :access_methods,
     :prerequisites,
+    :shares,
     revisions: Ash.Query.sort(Idavoll.Catalogue.AssetRevision, number: :desc)
   ]
 
@@ -126,6 +127,43 @@ defmodule Idavoll.Catalogue do
     |> Ash.Changeset.for_update(:retire, %{}, Scope.ash_opts(scope))
     |> Ash.update()
   end
+
+  @doc "Shares the asset with the given teams (replacing earlier shares). Owner only, own teams only."
+  def share(%Scope{} = scope, %Asset{} = asset, team_ids) do
+    asset
+    |> Ash.Changeset.for_update(:share_with_teams, %{team_ids: team_ids}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  def make_private(%Scope{} = scope, %Asset{} = asset) do
+    asset
+    |> Ash.Changeset.for_update(:make_private, %{}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  @doc "Team ids the asset is shared with."
+  def shared_team_ids(%Asset{shares: shares}) when is_list(shares),
+    do: Enum.map(shares, & &1.team_id)
+
+  def shared_team_ids(_asset), do: []
+
+  @doc """
+  The marketplace: shared, non-retired assets the scope can see, newest first (spec 0003).
+  `filters` accepts `:query` (words in title or summary) and `:asset_type`.
+  """
+  def search_marketplace(%Scope{} = scope, filters \\ %{}) do
+    args = %{query: blank_to_nil(filters[:query]), asset_type: filters[:asset_type]}
+
+    Asset
+    |> Ash.Query.for_read(:marketplace, args, Scope.ash_opts(scope))
+    |> Ash.Query.load(:access_methods)
+    |> Ash.read()
+  end
+
+  defp blank_to_nil(value) when is_binary(value),
+    do: if(String.trim(value) == "", do: nil, else: String.trim(value))
+
+  defp blank_to_nil(value), do: value
 
   def owner?(%Scope{user: %{id: id}}, %Asset{owner_id: id}), do: true
   def owner?(_scope, _asset), do: false
