@@ -17,7 +17,7 @@ defmodule IdavollWeb.Router do
   scope "/", IdavollWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", LandingLive, :index
   end
 
   # Other scopes may use custom stacks.
