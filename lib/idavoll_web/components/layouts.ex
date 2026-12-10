@@ -35,14 +35,46 @@ defmodule IdavollWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="border-b border-neutral-200 dark:border-neutral-800">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-        <a href={~p"/"} class="text-lg font-light tracking-tight">idavoll</a>
-        <.theme_toggle />
-      </div>
+    <header
+      id="app-header"
+      class="border-b border-neutral-200 dark:border-neutral-700 dark:bg-neutral-900"
+    >
+      <nav
+        aria-label="Main navigation"
+        class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"
+      >
+        <.link navigate={~p"/"} class="shrink-0 text-lg font-light uppercase tracking-[0.2em]">
+          idavoll
+        </.link>
+        <%!-- Both buttons always render; the dark variant hides one. --%>
+        <div class="text-neutral-400">
+          <button
+            id="theme-to-dark"
+            type="button"
+            title="Switch to dark theme"
+            aria-label="Switch to dark theme"
+            phx-click={JS.dispatch("phx:set-theme")}
+            data-phx-theme="dark"
+            class="block cursor-pointer transition-colors hover:text-neutral-700 dark:hidden"
+          >
+            <.icon name="hero-moon" class="block size-4" />
+          </button>
+          <button
+            id="theme-to-light"
+            type="button"
+            title="Switch to light theme"
+            aria-label="Switch to light theme"
+            phx-click={JS.dispatch("phx:set-theme")}
+            data-phx-theme="light"
+            class="hidden cursor-pointer transition-colors hover:text-neutral-200 dark:block"
+          >
+            <.icon name="hero-sun" class="block size-4" />
+          </button>
+        </div>
+      </nav>
     </header>
 
-    <main>
+    <main class="flex-1">
       {render_slot(@inner_block)}
     </main>
 

@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content={get_csrf_token()} />
     <.live_title default="Idavoll" suffix=" · Idavoll" phx-no-format>{assigns[:page_title]}</.live_title>
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={~p"/fonts/lato-400-latin.woff2"}
+      crossorigin
+    />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>
     </script>
@@ -37,7 +44,14 @@
       })();
     </script>
   </head>
-  <body>
+  <body class="flex h-full flex-col bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
     {@inner_content}
+
+    <footer class="bg-neutral-900 text-white dark:bg-neutral-950">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-xs font-light tracking-wide text-neutral-500">
+        <span class="uppercase tracking-[0.2em] text-neutral-400">idavoll</span>
+        <span>v{Application.spec(:idavoll, :vsn)}</span>
+      </div>
+    </footer>
   </body>
 </html>
