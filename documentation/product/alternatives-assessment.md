@@ -11,7 +11,7 @@ Menagerai is the only project found that targets the same problem statement (gov
 | Project | Type | Licence | Verdict | One-line reason |
 | --- | --- | --- | --- | --- |
 | Backstage | Open-source developer portal (CNCF incubating) | Apache-2.0 | Integrate (export) and borrow | Entity model and entity-provider pattern are the de facto exchange format. Too heavy and developer-centred to be the citizen-developer front door. |
-| Menagerai | Open-source access and catalogue layer for vibe-coded apps | LGPL-3.0 | Competitor, with possible integration | Closest overlap. Complementary on runtime SSO and usage, thin on lifecycle and governance. |
+| Menagerai | Open-source access and catalogue layer for vibe-coded apps | LGPL-3.0 | Adjacent competitor, link rather than rebuild | Closest overlap. Complementary on runtime SSO and usage, thin on lifecycle and governance. |
 | VibeStack | Not found as one product | Various | Ignore | Several unrelated projects share the name. None does registry or governance. |
 | ToolHive Registry Server | Open-source MCP and skills registry | Apache-2.0 | Integrate or borrow | Governed catalogues, audit log and access control for MCP servers. Idavoll registers apps, not MCP servers. |
 | Official MCP Registry | Community MCP server registry | MIT to Apache-2.0 transition | Borrow | Defines the registry API and metadata shape that MCP clients already speak. |
@@ -203,16 +203,84 @@ Ignore as a product. Useful as evidence that "discover, classify by risk, migrat
 
 Port, OpsLevel, Cortex and Roadie (commercial developer portals) were named in the brief and not researched, to keep the scope to registry and governance of citizen-built software. Kratix and Skilly (https://github.com/scalefocus/skilly, an Apache-2.0 registry for agent skills, v3.0.5 on 2026-12-03 per the GitHub API) appeared in results or the brief and were not assessed beyond that.
 
+## Fit against Idavoll's goals
+
+The sections above record what other tools do. This section starts from what Idavoll must achieve and uses the tools only as evidence. Nothing here is a plan to copy a tool.
+
+### Goals used as criteria
+
+Derived from `charter.md`. Items marked (assumption) are not stated by the owner yet, see "Questions for the owner".
+
+| ID | Goal | Charter source |
+| --- | --- | --- |
+| B1 | Reduce the amount of uncontrolled software an organisation lives with | sec. 1, 20 |
+| B2 | Make responsible creation easier than Shadow IT: registering takes minutes, by assistant or web | sec. 1, 10, 16 |
+| B3 | Give governance teams evidence, and report coverage limits honestly instead of inventing percentages | sec. 12, 16 |
+| B4 | Open source, self-hosted, vendor-neutral, no proprietary prerequisite | sec. 2, 19 |
+| B5 | Acceptable to an enterprise adopter: licence, security posture, audit trail (assumption) | sec. 15, 19 |
+| O1 | Small operational footprint: one deployable plus PostgreSQL | sec. 2, 7 |
+| O2 | Fully useful with no integration configured | sec. 11, 13 |
+| O3 | Idavoll is a control plane. An Idavoll outage must never stop the software it governs | derived, proposed ADR |
+| O4 | Integrate with existing tools instead of reimplementing them | sec. 3 |
+| O5 | Small team, so scope discipline matters (assumption) | sec. 18 |
+
+### What the evidence says about each goal
+
+| Goal | Evidence from the tools reviewed | Consequence for Idavoll |
+| --- | --- | --- |
+| B1, B3 ownership and lifecycle | Backstage requires an owner and a lifecycle, but accepts any lifecycle string and says owner is not for authorisation. Menagerai's data model has no owner, lifecycle or risk fields. No reviewed tool documents verified ownership with expiry. | This is the open ground. Ownership attestation, a multi-dimension lifecycle and risk-proportionate controls are Idavoll's core and must not be delegated. |
+| B2 low-friction registration | Backstage registration is a YAML file in a repository (inferred). Menagerai registers apps in an admin UI or API aimed at IT. The MCP Registry and ToolHive describe MCP servers, not employee apps. | Registration through an AI assistant and a plain web form, with no repository required, is a requirement of ours, not a feature to borrow. Measure time to register from the first release. |
+| O3 not in the request path | Menagerai's value comes from a ForwardAuth gateway that sits in front of every protected app. | A gateway makes the registry a production dependency and a single point of failure. Idavoll stays out of the request path. Runtime access control stays with the identity provider or a tool such as Menagerai. |
+| O1, O2 footprint | Menagerai needs Node.js and MongoDB plus an OIDC provider and a gateway. Backstage is a Node application that organisations build and host themselves. | Elixir and PostgreSQL alone must be enough to run Idavoll. Every integration is optional and off by default. |
+| O4 integrate, do not reimplement | Backstage is the established catalogue many engineering organisations already run. | Export to Backstage as a one-way projection. Do not adopt its entity model as our internal model. |
+| B4, B5 licence | Backstage Apache-2.0, ToolHive Apache-2.0, Menagerai LGPL-3.0, CoE kit unspecified. | Licence stays an owner decision (bead idavoll-6ka). Avoid copying text or schemas from the CoE kit while its licence is unknown. |
+
+### What to build, integrate, or leave out, decided by goal
+
+| Capability | Decision | Reason |
+| --- | --- | --- |
+| Ownership, attestation, lifecycle, risk tiering, audit trail | Build. Core. | B1, B3. Uncovered by every reviewed tool. |
+| Registration by AI assistant and plain web form | Build. Core. | B2. |
+| Duplicate and reuse discovery | Build, simple first. | B1, B2. Reuse is a measurable outcome. |
+| Backstage export | Build, first integration. | O4. Cheap, stateless, and Backstage is likely already present in the target organisation (assumption). |
+| Runtime SSO, gateway, per-app RBAC, usage analytics | Leave out. Offer a link or optional sync to whatever the organisation uses. | O3, O1, O4. |
+| MCP servers and agent skills as asset types | Support as an asset type. Do not become a registry or gateway. | Charter sec. 5 lists MCP servers as assets. Use MCP Registry metadata only to describe them. |
+| Policy engine | Build small and deterministic, in code, versioned. | B3, O5. No general policy language. |
+| Deployment, scanning, monitoring | Leave out. Consume evidence from Ravner or others. | O4. |
+
+### Do not copy
+
+- Menagerai's gateway-centred architecture and its usage analytics, which depend on being in the request path.
+- Backstage's rule that registration means committing a descriptor to a repository.
+- Backstage's free-text lifecycle as our model. Ours has independent dimensions, and the export is deliberately lossy.
+- The CoE Starter Kit's data model, because its licence is unspecified and it is tied to Power Platform.
+- The MCP Registry's `server.json` as the model for employee apps. It describes MCP servers.
+
+### Where this analysis could be wrong
+
+- Menagerai is young and moving (last push 2026-12-09). If it adds owners, lifecycle and attestation, the open ground narrows. Tripwire: re-read its data model every quarter, and before the first public release.
+- Backstage plugins or commercial layers may already cover governance for engineers. Not assessed.
+- The big platform vendors can fold citizen-software governance into their suites, as the CoE kit's own README says it is doing. Our edge would then be vendor neutrality and self-hosting only.
+- The central bet, that people register voluntarily when it is easy, is untested. Mitigation: measure time to register and reuse rates from the first slice.
+
+### Questions for the owner
+
+1. Which organisation is the first deployment, and what pressure drives it (audit, an incident, AI policy)? This decides B5.
+2. Rough scale: number of employees and expected number of citizen-built assets in year one.
+3. Who operates Idavoll, and is "Elixir plus PostgreSQL only" an acceptable ceiling for operations?
+4. Does the target organisation already run Backstage, Menagerai, an IdP with OIDC, a Power Platform CoE? This decides integration order.
+5. What would count as success after six months (assets registered, owners verified, duplicates avoided)?
+6. Is the team size in O5 right, and what is the target date for a first usable slice?
+
 ## Implications for Idavoll
 
-- Differentiation holds on ownership, lifecycle and risk-proportionate governance. No project reviewed documents all three for citizen-built software.
-- Menagerai covers runtime access and usage. Do not build a gateway or usage analytics. Offer a link and optional sync instead.
-- Ship a Backstage export (`catalog-info.yaml` or an entity provider endpoint) before any other integration, with a documented lifecycle mapping.
-- Keep the Idavoll lifecycle taxonomy explicit. Backstage accepts any value and tells adopters to define one, so a mapping is expected.
-- Model the registration payload on the MCP Registry and ToolHive conventions to ease MCP-first registration.
-- Copy ToolHive's audit field discipline (structured, SIEM-friendly) for the audit trail.
-- Use CoE-style owner attestation and periodic review as a governance pattern, since the Microsoft kit is no longer evolving.
-- Revisit the charter's competitive claims in light of Menagerai, which launched in July 2026 on the same problem statement.
+- Differentiation is ownership with expiry, multi-dimension lifecycle and risk-proportionate governance, delivered through low-friction registration. Nothing reviewed documents all of these for citizen-built software.
+- Proposed ADR: Idavoll is never in the request path of governed software.
+- Proposed ADR: the internal model is independent of Backstage, and the Backstage export is a documented lossy mapping.
+- Do not build a gateway or usage analytics. Link to them.
+- Keep MCP registration payloads simple and versioned. Compare with the MCP Registry schema only when modelling MCP-server assets.
+- Use owner attestation and periodic review as governance patterns, designed against our own risk model.
+- Revisit the charter's competitive claims in light of Menagerai, and set a re-check tripwire.
 
 ## Verification log
 
