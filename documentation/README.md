@@ -1,7 +1,11 @@
 # Documentation
 
-- `product/charter.md`: foundational product and engineering mandate.
-- `architecture/`: overview, domain model, integration contracts, threat model (to be written, Phase 0).
-- `adr/`: architecture decision records.
+- `product/charter.md`: foundational mandate, with Amendment 1 on top.
+- `product/charter-review.md`: decisions D1 to D11 and the first vertical slice.
+- `product/alternatives-assessment.md`: alternatives judged against Idavoll's goals.
+- `architecture/domain-model.md`: contexts, entities, invariants and operations for the first slice.
+- `architecture/asset-access-and-contribution.md`: contribution methods, access methods, storage and untrusted content.
+- `architecture/`: threat model and integration contracts still to be written (Phase 0).
+- `adr/`: architecture decision records. 0001 process, 0002 deployment and tenancy, 0003 authentication, 0004 clients and domain services, 0005 asset concepts and storage.
 - `specifications/`: feature specs with acceptance criteria.
 - `roadmap.md`: phase intent. Tracked work lives in beads.

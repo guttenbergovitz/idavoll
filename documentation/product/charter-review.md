@@ -48,20 +48,22 @@ Written before Amendment 1. Item 3 (three clients) is superseded by D2. Items 9 
 
 ## 4. Decisions (all Proposed unless stated)
 
+Owner accepted D2, D6, D7 and D10 on 2026-12-10. They are recorded as ADRs 0002 to 0005.
+
 Revised after Amendment 1 of the charter (2026-12-10). The owner has settled direction (enablement-first, several contribution methods, single organisation, deferrals). The rest below is **Proposed**, not decided.
 
 | ID | Question | Proposal | Status |
 | --- | --- | --- | --- |
 | D1 | Lifecycle, publication, governance, runtime status | Independent fields. Start with lifecycle and visibility only. Governance and runtime status are added when the deferred capabilities arrive. Reconcile the charter diagram in the domain model. | Proposed |
-| D2 | Clients in the first slice | Web (LiveView) and MCP, both calling the same domain services. REST is added when a client needs it. | Proposed |
+| D2 | Clients in the first slice | Web (LiveView) and MCP, both calling the same domain services. REST is added when a client needs it. | Accepted 2026-12-10, ADR 0004 |
 | D3 | Confirmation for consequential MCP operations | Registration and edits need no extra step. Destructive or visibility-widening operations get a confirm step by a human session. | Proposed |
 | D4 | Provenance of facts | Needed before deferred policy and reconciliation work, not for the first slice. Record registration method on every audit event now. Full declared, observed and inferred records come with evidence. | Proposed |
 | D5 | Ownership verification and expiry | Deferred by the owner. First slice has an authenticated owner and an audit trail only. | Deferred |
-| D6 | Authentication | OIDC for the production path with a dev-only local login. Service tokens for MCP and API. | Proposed |
-| D7 | Tenancy | Single organisation per deployment. One organisation record, no `organisation_id` on every table. Adding multi-tenancy later is a migration, accepted as a cost. | Proposed |
+| D6 | Authentication | OIDC for the production path with a dev-only local login. Service tokens for MCP and API. | Accepted 2026-12-10, ADR 0003 |
+| D7 | Tenancy | Single organisation per deployment. One organisation record, no `organisation_id` on every table. Adding multi-tenancy later is a migration, accepted as a cost. | Accepted 2026-12-10, ADR 0002 |
 | D8 | UI design system | Tracked in bead `idavoll-261`. | Open |
 | D9 | Licence | Tracked in bead `idavoll-6ka`. Unlicensed until the owner decides. | Open |
-| D10 | Concept separation and storage | Asset type, registration method, source representation, storage mechanism and execution environment are independent. PostgreSQL-only storage with a storage behaviour. See `../architecture/asset-access-and-contribution.md`. | Proposed |
+| D10 | Concept separation and storage | Asset type, registration method, source representation, storage mechanism and execution environment are independent. PostgreSQL-only storage with a storage behaviour. See `../architecture/asset-access-and-contribution.md`. | Accepted 2026-12-10, ADR 0005 |
 | D11 | Access methods and prerequisites as data | Owners document how to use an asset. Idavoll displays it and never executes or grants access. | Proposed |
 
 ## 5. First vertical slice
