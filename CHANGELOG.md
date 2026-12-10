@@ -5,15 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
+AI assistants: use Idavoll from Claude Code, Codex and other MCP clients, with the owner confirming anything that changes who can see an asset.
+
 ### Added
-- MCP endpoint (`/mcp`) for AI assistants: search, read, register, update, share and retire assets with the same rules as the web. Verified with Claude Code and Codex (spec 0004, ADR 0008).
+- MCP endpoint (`/mcp`) for AI assistants: search, read, register and update assets (details and content together, all or nothing), and ask to share or retire them, with the same rules as the web. Verified with Claude Code and Codex (spec 0004, ADR 0008).
 - Personal access tokens (`/tokens`, linked from your name in the header) with `read`, `write` and `manage` scopes, expiry and revocation. Only a hash is stored.
 - Assistants ask before sharing or retiring: the request appears on the asset page and nothing changes until the owner confirms it. Requests expire after 24 hours (spec 0005).
 - Exact snippet text for assistants (`get_asset_content`, in chunks with a SHA-256) and a Download button for each revision.
 
 ### Fixed
 - Retired assets are readable only by their owner, also by direct link.
-- Updating details and content through MCP is all or nothing.
 
 ### Security
 - MCP responses mark text written by people as data, bound its length and strip control and bidirectional characters.
@@ -70,6 +73,7 @@ First working slice: one employee registers and shares something, a colleague fi
 ### Security
 - Phoenix upgraded from 1.8.17 to 1.8.18 for EEF-CVE-2026-121807 (excessive memory use when decoding socket messages).
 
-[Unreleased]: https://github.com/guttenbergovitz/idavoll/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/guttenbergovitz/idavoll/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/guttenbergovitz/idavoll/releases/tag/v0.1.0
