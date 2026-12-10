@@ -5,6 +5,9 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Git tag dependency: Dependabot misorders its tags and proposed a downgrade (PR #1). Update by hand.
+      - dependency-name: lucide
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
