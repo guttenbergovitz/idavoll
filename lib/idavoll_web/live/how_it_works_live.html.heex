@@ -114,9 +114,19 @@
     class="bg-neutral-900 text-neutral-100 dark:bg-neutral-950"
   >
     <div class="mx-auto max-w-6xl px-6 py-20">
-      <.section_intro title="One journey, five steps">
-        Select a step to see what you do and what Idavoll does.
-      </.section_intro>
+      <div class="mb-12 grid grid-cols-1 gap-8 md:grid-cols-[1fr_20rem] md:items-end">
+        <div>
+          <.eyebrow>The journey</.eyebrow>
+          <h2 class="text-5xl font-thin leading-[1.05] tracking-tight md:text-6xl">
+            One journey. <br />
+            <span class="font-normal">Five steps.</span>
+          </h2>
+        </div>
+        <p class="flex items-center gap-3 text-sm font-light leading-relaxed text-neutral-400">
+          <.icon name="lucide-mouse-pointer-click" class="size-5 shrink-0 text-neutral-500" />
+          Select a step to see what you do and what Idavoll does.
+        </p>
+      </div>
 
       <div class="mb-6 grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-5 dark:border-neutral-800 dark:bg-neutral-800">
         <.tab_tile
