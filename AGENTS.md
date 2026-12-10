@@ -4,7 +4,7 @@ Open-source, self-hosted Citizen Software Asset Management (CSAM) control plane:
 
 ## Status: Phase 0 (foundations)
 
-No domain code yet. Do **not** begin bulk implementation. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
+Product stance (charter Amendment 1): enablement-first. Registration, sharing, discovery and actual access are the core journey, MCP is one interface among several, governance is progressive and mostly deferred. No domain code yet. Do **not** begin bulk implementation. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
 
 ## Workflow & DX
 
@@ -13,9 +13,13 @@ No domain code yet. Do **not** begin bulk implementation. Product mandate lives 
 - Finish every change with `mix precommit` (= `task precommit`): compile `--warnings-as-errors`, format check, `credo --strict`, `sobelow --config`, tests, dialyzer.
 - Dependency audits: `task audit`. Add dependencies only with a documented requirement.
 - **Conventional Commits**: `feat|fix|refactor|perf|test|docs|chore|ci|build(scope): imperative summary` (<72 chars). Topic branches `feature|fix|chore|docs/<slug>` into `main`.
+- **Versioning**: Semantic Versioning, version in `mix.exs`. Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog sections: Added, Changed, Deprecated, Removed, Fixed, Security) in the same branch. Releases use `git flow release start X.Y.Z`: bump `mix.exs`, move Unreleased to `## [X.Y.Z] - YYYY-MM-DD`, tag `vX.Y.Z`.
 - **Issues**: track all work in beads (`bd`, prefix `idavoll`). `bd ready` first, `bd update <id> --claim`, `bd close <id>`. No markdown TODO lists.
+- **Token-optimised CLI (`rtk`)**: prefix high-output shell commands with `rtk` (`rtk git status`, `rtk grep`, `rtk ls`, `rtk test mix test`, `rtk docker ps`). Bypass it (or use `rtk proxy <cmd>`) for `find` with compound predicates (`-o`, `-exec`), interactive or long-running processes (`mix phx.server`, `iex -S mix`), and when exact machine-readable stdout is needed. `rtk gain` shows savings.
+- **Icons**: `<.icon name="lucide-...">` (Lucide, ISC, preferred for the line-art style) or `hero-...`. Lucide SVGs come from the `:lucide` git dep via `assets/vendor/lucide.js`; never add an icon npm package.
 - **Live runtime**: in `:dev`, Tidewave MCP is served at `/tidewave/mcp`.
 - **Ponytail**: YAGNI, stdlib, existing dep, minimum code. Mark deliberate shortcuts `# ponytail: <ceiling>, <upgrade path>`.
+- **Language**: everything in the repository is English (en-GB): UI copy, documentation, code comments, commit messages, beads issues. Use British spelling (organisation, authorise, behaviour, licence). Chat with the owner may be Polish. Established product and API terms keep their own spelling (for example Backstage "catalog", CSS `color`).
 - Never embed employer-specific credentials, data, or internal URLs. Treat submitted metadata/URLs/artifacts as untrusted.
 - Documentation must reflect actual implementation status. Do not mark features done without acceptance criteria and evidence.
 

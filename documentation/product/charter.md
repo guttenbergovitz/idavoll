@@ -2,6 +2,29 @@
 
 > Source of truth for product intent. Status: **accepted as the starting point, open to challenge** (see `../roadmap.md`, Phase 0). Deviations require an ADR.
 
+## Amendment 1 (2026-12-10, owner direction)
+
+The sections below are the original mandate. Where this amendment conflicts with them, the amendment wins. Items marked *Proposed* in other documents are not decisions.
+
+**Positioning.** Idavoll is an enablement-first platform with progressive governance capabilities, not a governance platform that tolerates citizen developers. It combines an internal application marketplace, a software catalogue and a reusable artifact library.
+
+**Primary hypothesis.** Employees will voluntarily register and share software and other digital assets because Idavoll gives them immediate value. Everything in the first release serves testing this hypothesis.
+
+**Fundamental journey.** Register, share, discover, and actually access or use the asset. A catalogue entry alone is not enough. See `../architecture/asset-access-and-contribution.md`.
+
+Changes to the original text:
+
+- **Sec. 2 and 10, MCP.** MCP is one registration interface, not the defining abstraction of the product. Web, MCP and REST are equal clients of the same domain services.
+- **Registration and contribution.** Support several methods: manual web registration, direct code and snippet submission, file and artifact upload, external URL registration, repository references and imports, MCP-assisted registration, REST API registration, external discovery integrations. Contributors need no Git repository, deployed application, AI assistant or engineering knowledge. The first MVP supports manual registration, direct snippet submission, external references and MCP registration. The rest are designed for, not built.
+- **Independent concepts.** Asset type, registration method, source representation, storage mechanism and execution environment are separate domain concepts. Internally stored artifacts and externally referenced assets are both supported, with versioning, ownership, access control, search and sharing.
+- **Execution and untrusted content.** No mandatory execution environment. Uploaded code and artifacts are untrusted content.
+- **Independence.** Idavoll stays independent of Claude, Ravner, Git providers and runtime providers. No target organisation is assumed to use Backstage, and the Backstage export does not take priority over the citizen developer experience.
+- **Request path and analytics.** Idavoll stays outside the request path of the software it catalogues. Optional usage analytics through external integrations are allowed.
+- **Deferred.** Ownership expiration and attestation, advanced reconciliation, and sophisticated policy evaluation. The first release keeps ownership, visibility to governance administrators and an auditable history.
+- **Deployment assumption (sec. 7).** Self-hosted, single organisation, on Phoenix, LiveView, PostgreSQL and Oban. No additional infrastructure without demonstrated necessity.
+- **Sec. 17, Phase 1.** Replaced by the first vertical slice in `charter-review.md`, section 5.
+- **Unvalidated assumptions, not blockers.** Organisation size, staffing, deadlines and expected asset counts.
+
 ## 1. Product identity
 
 **Name:** Idavoll. **Tagline:** Create. Share. Govern. **Category:** Citizen Software Asset Management (CSAM).

@@ -31,41 +31,67 @@ defmodule IdavollWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :active, :atom, default: nil, doc: "the active navigation item"
+
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex flex-column px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="btn btn-ghost">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="btn btn-ghost">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="btn btn-primary">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
+    <header
+      id="app-header"
+      class="border-b border-neutral-200 dark:border-neutral-700 dark:bg-neutral-900"
+    >
+      <nav
+        aria-label="Main navigation"
+        class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"
+      >
+        <.link navigate={~p"/"} class="shrink-0 text-lg font-light uppercase tracking-[0.2em]">
+          idavoll
+        </.link>
+        <div class="flex items-center gap-6 text-sm font-light tracking-wide">
+          <.link
+            id="nav-how-it-works"
+            navigate={~p"/how-it-works"}
+            aria-current={@active == :how_it_works && "page"}
+            class={[
+              "transition-colors hover:text-neutral-900 dark:hover:text-neutral-100",
+              @active == :how_it_works && "text-neutral-900 dark:text-neutral-100",
+              @active != :how_it_works && "text-neutral-500"
+            ]}
+          >
+            How it works
+          </.link>
+          <%!-- Both buttons always render; the dark variant hides one. --%>
+          <div class="text-neutral-400">
+            <button
+              id="theme-to-dark"
+              type="button"
+              title="Switch to dark theme"
+              aria-label="Switch to dark theme"
+              phx-click={JS.dispatch("phx:set-theme")}
+              data-phx-theme="dark"
+              class="block cursor-pointer transition-colors hover:text-neutral-700 dark:hidden"
+            >
+              <.icon name="hero-moon" class="block size-4" />
+            </button>
+            <button
+              id="theme-to-light"
+              type="button"
+              title="Switch to light theme"
+              aria-label="Switch to light theme"
+              phx-click={JS.dispatch("phx:set-theme")}
+              data-phx-theme="light"
+              class="hidden cursor-pointer transition-colors hover:text-neutral-200 dark:block"
+            >
+              <.icon name="hero-sun" class="block size-4" />
+            </button>
+          </div>
+        </div>
+      </nav>
     </header>
 
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
+    <main class="flex-1">
+      {render_slot(@inner_block)}
     </main>
 
     <.flash_group flash={@flash} />

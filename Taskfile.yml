@@ -75,7 +75,8 @@ tasks:
       - mix test
 
   precommit:
-    desc: Full local quality gate
+    desc: Full local quality gate, plus Hex advisory check
     cmds:
       - task: compose-up
       - mix precommit
+      - mix hex.audit
