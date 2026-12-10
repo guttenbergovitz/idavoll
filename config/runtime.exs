@@ -35,7 +35,10 @@ if issuer = System.get_env("OIDC_ISSUER") do
         System.get_env("OIDC_ALLOWED_DOMAINS", "")
         |> String.split(",", trim: true)
         |> Enum.map(&(&1 |> String.trim() |> String.downcase())),
-      auto_provision: System.get_env("OIDC_AUTO_PROVISION", "true") in ~w(true 1)
+      auto_provision: System.get_env("OIDC_AUTO_PROVISION", "true") in ~w(true 1),
+      # Only for providers that issue organisation-managed emails and omit email_verified
+      # (for example Microsoft Entra ID with tenant accounts). Security review 0001, F1.
+      trust_email: System.get_env("OIDC_TRUST_EMAIL", "false") in ~w(true 1)
     }
 end
 

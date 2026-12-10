@@ -13,6 +13,7 @@ defmodule Idavoll.CatalogueTest do
         summary: "Builds the Monday numbers from the shared sheet",
         asset_type: :script,
         registered_via: :snippet,
+        source_kind: :inline_text,
         content: "print('hello')\n",
         execution_environment: :user_machine,
         access_methods: [%{kind: :copy_content, label: "Copy the script", position: 0}],
@@ -29,6 +30,7 @@ defmodule Idavoll.CatalogueTest do
         summary: "Checks receipts against the travel policy",
         asset_type: :web_app,
         registered_via: :external_reference,
+        source_kind: :external_url,
         external_url: "https://expenses.example.com",
         execution_environment: :external_web,
         access_methods: [%{kind: :open_link, url: "https://expenses.example.com", position: 0}]
@@ -64,7 +66,8 @@ defmodule Idavoll.CatalogueTest do
         title: "Onboarding bot",
         summary: "Answers new-joiner questions",
         asset_type: :bot,
-        registered_via: :web_form
+        registered_via: :web_form,
+        source_kind: :none
       }
 
       assert {:ok, %{source_kind: :none}} = Catalogue.register_asset(scope, described)
@@ -94,6 +97,56 @@ defmodule Idavoll.CatalogueTest do
 
       assert {:error, %Ash.Error.Forbidden{}} =
                Catalogue.register_asset(scope_for(disabled), snippet_params())
+    end
+  end
+
+  describe "explicit source representation (ADR 0007)" do
+    test "a snippet registered through MCP keeps its content and is recorded as mcp" do
+      user = user_fixture()
+      params = snippet_params(%{registered_via: :web_form})
+
+      assert {:ok, asset} = Catalogue.register_asset(scope_for(user, :mcp), params)
+      assert asset.registered_via == :mcp
+
+      {:ok, asset} = Catalogue.get_asset(scope_for(user), asset.id)
+      assert [%{number: 1, content: "print('hello')\n"}] = asset.revisions
+    end
+
+    test "content with a source kind other than inline_text is rejected, never dropped" do
+      scope = scope_for(user_fixture())
+
+      for kind <- [:none, :external_url] do
+        assert {:error, %Ash.Error.Invalid{} = error} =
+                 Catalogue.register_asset(
+                   scope,
+                   link_params(%{source_kind: kind, content: "secret script"})
+                 )
+
+        assert Exception.message(error) =~ "only accepted with source kind inline_text"
+      end
+
+      assert Repo.aggregate("assets", :count) == 0
+    end
+
+    test "source_kind is required and must agree with the data" do
+      scope = scope_for(user_fixture())
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Catalogue.register_asset(scope, Map.delete(snippet_params(), :source_kind))
+
+      assert {:error, %Ash.Error.Invalid{}} =
+               Catalogue.register_asset(
+                 scope,
+                 link_params(%{external_url: nil, access_methods: []})
+               )
+    end
+
+    test "inline text may carry an optional link" do
+      assert {:ok, %{source_kind: :inline_text, external_url: "https://wiki.example.com/report"}} =
+               Catalogue.register_asset(
+                 scope_for(user_fixture()),
+                 snippet_params(%{external_url: "https://wiki.example.com/report"})
+               )
     end
   end
 

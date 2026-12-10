@@ -113,6 +113,7 @@ defmodule IdavollWeb.RegisterLiveTest do
       "execution_environment" => "user_machine",
       "usage_notes" => "Run it on Mondays.",
       "registered_via" => "snippet",
+      "source_kind" => "inline_text",
       "external_url" => nil,
       "access_methods" => [%{"kind" => "copy_content", "label" => "Copy", "position" => 0}],
       "prerequisites" => [
@@ -137,6 +138,7 @@ defmodule IdavollWeb.RegisterLiveTest do
         summary: payload,
         asset_type: :snippet,
         registered_via: :snippet,
+        source_kind: :inline_text,
         content: payload,
         usage_notes: payload
       })
@@ -154,7 +156,8 @@ defmodule IdavollWeb.RegisterLiveTest do
         title: "Private thing",
         summary: "Mine only",
         asset_type: :other,
-        registered_via: :web_form
+        registered_via: :web_form,
+        source_kind: :none
       })
 
     other = build_conn() |> log_in_user(user_fixture())

@@ -150,6 +150,7 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :registered_via,
+        :source_kind,
         :external_url,
         :execution_environment,
         :execution_notes,
@@ -167,7 +168,7 @@ defmodule Idavoll.Catalogue.Asset do
 
       change(set_attribute(:owner_id, actor(:id)))
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
-      change(Idavoll.Catalogue.Changes.DeriveSource)
+      validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)

@@ -15,6 +15,8 @@ defmodule Idavoll.Accounts.OidcClient do
   # Asymmetric algorithms only: "none" and HMAC (HS*) are rejected, since an HMAC key
   # would be the client secret and "none" carries no signature.
   @allowed_algs ["RS256", "ES256"]
+  # Tolerated clock difference between Idavoll and the provider (review 0001, F8).
+  @clock_skew_s 60
 
   @doc "The OIDC configuration map, or nil when OIDC is not configured."
   def config, do: Application.get_env(:idavoll, :oidc)
@@ -26,12 +28,12 @@ defmodule Idavoll.Accounts.OidcClient do
     url = String.trim_trailing(issuer, "/") <> "/.well-known/openid-configuration"
 
     req =
-      Req.new(url: url, receive_timeout: @timeout_ms, retry: false)
+      Req.new(url: url, receive_timeout: @timeout_ms, retry: false, redirect: false)
       |> Req.merge(Keyword.get(opts, :req_options, []))
 
     case Req.get(req) do
       {:ok, %Req.Response{status: 200, body: %{"authorization_endpoint" => _} = doc}} ->
-        {:ok, doc}
+        check_discovery(doc, issuer)
 
       {:ok, %Req.Response{status: status}} ->
         {:error, {:discovery_http_error, status}}
@@ -40,6 +42,33 @@ defmodule Idavoll.Accounts.OidcClient do
         {:error, reason}
     end
   end
+
+  # The document must describe the configured issuer and use secure endpoints (review 0001, F4).
+  defp check_discovery(doc, issuer) do
+    endpoints = [doc["authorization_endpoint"], doc["token_endpoint"], doc["jwks_uri"]]
+
+    cond do
+      String.trim_trailing(to_string(doc["issuer"]), "/") != String.trim_trailing(issuer, "/") ->
+        {:error, :discovery_issuer_mismatch}
+
+      not Enum.all?(endpoints, &secure_endpoint?/1) ->
+        {:error, :insecure_endpoint}
+
+      true ->
+        {:ok, doc}
+    end
+  end
+
+  @doc "https only; http is allowed for localhost so a local identity provider works in development."
+  def secure_endpoint?(url) when is_binary(url) do
+    case URI.parse(url) do
+      %URI{scheme: "https", host: host} when is_binary(host) and host != "" -> true
+      %URI{scheme: "http", host: host} when host in ["localhost", "127.0.0.1"] -> true
+      _ -> false
+    end
+  end
+
+  def secure_endpoint?(_), do: false
 
   @doc """
   Builds the authorisation redirect URL with fresh PKCE verifier, `state` and `nonce`.
@@ -137,7 +166,13 @@ defmodule Idavoll.Accounts.OidcClient do
 
   defp post_token_exchange(token_endpoint, form, opts) when is_binary(token_endpoint) do
     req =
-      Req.new(url: token_endpoint, form: form, receive_timeout: @timeout_ms, retry: false)
+      Req.new(
+        url: token_endpoint,
+        form: form,
+        receive_timeout: @timeout_ms,
+        retry: false,
+        redirect: false
+      )
       |> Req.merge(Keyword.get(opts, :req_options, []))
 
     case Req.post(req) do
@@ -168,10 +203,14 @@ defmodule Idavoll.Accounts.OidcClient do
   # ponytail: the JWKS is fetched on every login, like discovery. Ceiling: one extra HTTP
   # round trip per sign-in and no protection against a slow JWKS endpoint beyond the timeout.
   # Upgrade path: cache keys per issuer with a TTL and refetch on unknown `kid`.
+  # RFC 7515 4.1.11: no critical extensions are understood, so any "crit" header is rejected.
+  defp verify_signature(%{"crit" => _}, _input, _signature, _doc, _opts),
+    do: {:error, :unsupported_crit}
+
   defp verify_signature(%{"alg" => alg} = header, signing_input, signature, discovery_doc, opts)
        when alg in @allowed_algs do
     with {:ok, jwk} <- fetch_signing_key(discovery_doc["jwks_uri"], header, opts),
-         true <- verify_with_jwk(alg, jwk, signing_input, signature) do
+         true <- safe_verify(alg, jwk, signing_input, signature) do
       :ok
     else
       false -> {:error, :invalid_signature}
@@ -184,7 +223,7 @@ defmodule Idavoll.Accounts.OidcClient do
 
   defp fetch_signing_key(jwks_uri, header, opts) when is_binary(jwks_uri) do
     req =
-      Req.new(url: jwks_uri, receive_timeout: @timeout_ms, retry: false)
+      Req.new(url: jwks_uri, receive_timeout: @timeout_ms, retry: false, redirect: false)
       |> Req.merge(Keyword.get(opts, :req_options, []))
 
     case Req.get(req) do
@@ -222,6 +261,13 @@ defmodule Idavoll.Accounts.OidcClient do
     end
   end
 
+  # A malformed key from the provider must fail closed with an error, not a crash (review 0001, F7).
+  defp safe_verify(alg, jwk, input, signature) do
+    verify_with_jwk(alg, jwk, input, signature)
+  rescue
+    _ -> {:error, :invalid_signing_key}
+  end
+
   defp verify_with_jwk("RS256", %{"n" => n, "e" => e}, input, signature) do
     with {:ok, n} <- Base.url_decode64(n, padding: false),
          {:ok, e} <- Base.url_decode64(e, padding: false) do
@@ -250,6 +296,7 @@ defmodule Idavoll.Accounts.OidcClient do
   # skipping the check, so a caller bug cannot silently disable replay protection.
   defp validate_claims(claims, expected_iss, expected_aud, expected_nonce) do
     aud = claims["aud"]
+    now = System.system_time(:second)
 
     with :ok <- check(:issuer_mismatch, is_binary(expected_iss) and claims["iss"] == expected_iss),
          :ok <-
@@ -265,14 +312,21 @@ defmodule Idavoll.Accounts.OidcClient do
          :ok <-
            check(
              :token_expired,
-             is_integer(claims["exp"]) and claims["exp"] >= System.system_time(:second)
-           ) do
+             is_integer(claims["exp"]) and claims["exp"] + @clock_skew_s >= now
+           ),
+         :ok <- check(:token_not_yet_valid, optional_not_after?(claims["nbf"], now)),
+         :ok <- check(:issued_in_future, optional_not_after?(claims["iat"], now)) do
       check(:nonce_mismatch, is_binary(expected_nonce) and claims["nonce"] == expected_nonce)
     end
   end
 
   # OIDC Core 3.1.3.7: with several audiences, azp must be this client.
   defp single_audience?(aud), do: not is_list(aud) or length(aud) <= 1
+
+  # nbf and iat are optional; when present they must not lie in the future beyond the skew.
+  defp optional_not_after?(nil, _now), do: true
+  defp optional_not_after?(time, now) when is_integer(time), do: time - @clock_skew_s <= now
+  defp optional_not_after?(_other, _now), do: false
 
   defp check(_reason, true), do: :ok
   defp check(reason, _false), do: {:error, reason}

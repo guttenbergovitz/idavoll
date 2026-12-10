@@ -16,6 +16,7 @@ defmodule Idavoll.CatalogueNoNetworkTest do
                summary: "Looks like an internal address",
                asset_type: :internal_api,
                registered_via: :external_reference,
+               source_kind: :external_url,
                external_url: "http://169.254.169.254/latest/meta-data",
                access_methods: [%{kind: :connect, url: "http://169.254.169.254/latest/meta-data"}]
              })

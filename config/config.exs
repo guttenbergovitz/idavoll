@@ -20,6 +20,17 @@ config :idavoll,
   # OIDC is configured in runtime.exs. Nil means "not configured".
   oidc: nil
 
+# Never log secrets or OAuth values in request parameters (security review 0001, F10).
+config :phoenix, :filter_parameters, [
+  "password",
+  "secret",
+  "token",
+  "code",
+  "state",
+  "id_token",
+  "content"
+]
+
 config :ash,
   missed_notifications: :ignore,
   default_string_length_count: :codepoints

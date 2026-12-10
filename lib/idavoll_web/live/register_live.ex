@@ -135,11 +135,18 @@ defmodule IdavollWeb.RegisterLive do
     )
     |> Map.merge(unused)
     |> Map.put("registered_via", mode)
+    |> Map.put("source_kind", source_kind(mode, url))
     |> Map.put("external_url", url)
     |> then(&if(mode == "snippet", do: &1, else: Map.delete(&1, "content")))
     |> Map.put("access_methods", access_methods)
     |> Map.put("prerequisites", prerequisites)
   end
+
+  # The form decides the source representation from what the user chose; the domain validates it.
+  defp source_kind("snippet", _url), do: "inline_text"
+  defp source_kind(_mode, url) when is_binary(url), do: "external_url"
+  defp source_kind("external_reference", _url), do: "external_url"
+  defp source_kind(_mode, _url), do: "none"
 
   defp blank_to_nil(value) when is_binary(value),
     do: if(String.trim(value) == "", do: nil, else: String.trim(value))

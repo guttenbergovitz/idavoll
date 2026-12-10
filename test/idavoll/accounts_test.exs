@@ -76,8 +76,10 @@ defmodule Idavoll.AccountsTest do
     defp claims(extra),
       do: Map.merge(%{"sub" => "sub-1", "email" => "jan@corp.example", "name" => "Jan"}, extra)
 
-    test "provisions a new user with the subject" do
-      assert {:ok, user} = Accounts.authenticate_oidc_claims(claims(%{}), @config)
+    test "provisions a new user with the subject when the email is verified" do
+      assert {:ok, user} =
+               Accounts.authenticate_oidc_claims(claims(%{"email_verified" => true}), @config)
+
       assert user.oidc_subject == "sub-1"
       assert user.display_name == "Jan"
     end
@@ -117,17 +119,27 @@ defmodule Idavoll.AccountsTest do
     end
 
     test "enforces the domain allowlist, auto-provision setting and disabled accounts" do
+      verified = claims(%{"email_verified" => true})
+
       assert {:error, :domain_not_allowed} =
-               Accounts.authenticate_oidc_claims(claims(%{}), %{
+               Accounts.authenticate_oidc_claims(verified, %{
                  @config
                  | allowed_domains: ["other.example"]
                })
 
       assert {:error, :account_not_found} =
-               Accounts.authenticate_oidc_claims(claims(%{}), %{@config | auto_provision: false})
+               Accounts.authenticate_oidc_claims(verified, %{@config | auto_provision: false})
 
       user_fixture(oidc_subject: "sub-1", status: :disabled)
       assert {:error, :account_disabled} = Accounts.authenticate_oidc_claims(claims(%{}), @config)
+    end
+
+    test "trust_email accepts providers that omit email_verified" do
+      assert {:ok, %User{}} =
+               Accounts.authenticate_oidc_claims(
+                 claims(%{}),
+                 Map.put(@config, :trust_email, true)
+               )
     end
 
     test "requires a subject" do
