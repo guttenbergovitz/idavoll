@@ -85,6 +85,8 @@ defmodule Idavoll.MixProject do
       {:picosat_elixir, "~> 0.2.3"},
       # MCP server over Ash actions (ADR 0004, ADR 0008), as in Ravner but on a current release.
       {:ash_ai, "~> 1.5"},
+      # OAuth 2.1 authorisation server for MCP clients (ADR 0011). Pulls in ash_authentication.
+      {:ash_authentication_oauth2_server, "~> 0.5.0"},
       # Declared explicitly: tidewave (dev only) and ash_json_api (all envs) both pull it in.
       {:plug, "~> 1.18"},
       # Quality gates & agentic DX (no runtime footprint)

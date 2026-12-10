@@ -147,6 +147,30 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 - **Database operators can bypass every in-app control,** including append-only triggers. Covered by operational controls and backups, outside the application.
 - **Rate limiting is per node.** Acceptable for a single-organisation deployment (ADR 0002).
 
+## 7a. OAuth authorisation server (spec 0008, ADR 0011)
+
+| ID | Threat | Mitigation | Test |
+|---|---|---|---|
+| O1 | Redirect URI confusion sends a code to an attacker (`http://evil.example\@127.0.0.1/cb`, another loopback port) | URIs are validated at registration and compared by exact string at authorisation; backslash, userinfo, fragment, whitespace and control characters are refused | oauth_server_test |
+| O2 | Refresh token for a grant that did not ask for `offline_access` | The protocol wrapper revokes and strips it | oauth_server_test |
+| O3 | Code redeemed after the person disconnected the app | Disconnect deletes unexchanged codes; exchange re-checks consent | oauth_server_test |
+| O4 | Refresh rotation or reuse revocation races a disconnect or a replay | Token requests, revocation, consent and disconnect hold one advisory lock per person; rotation and successor creation share a transaction, and the response is sent after the commit | oauth_server_test (outcome); interleaving not testable deterministically |
+| O5 | Consent page used for framing or data exfiltration | Full browser CSP; only `form-action` also allows the validated redirect origin | oauth_server_test |
+| O6 | Expired access token accepted through clock skew | Skew is zero | mcp_test |
+| O7 | Open registration and token endpoints abused | Per-address rate limits | oauth_rate_limit_test |
+| O8 | Secrets in logs | Codes, refresh tokens and client secrets are not logged by the application; refresh tokens are stored hashed. Ecto logs query parameters at debug level, and an authorisation code id is its row id. Production logs at info (no queries). Dev and test log at debug and must not be shared | none |
+
+Residual risks:
+
+- An access token stays valid for up to 15 minutes after disconnect.
+- The consent redirect carrying a code is sent before its transaction commits (see ADR 0011); an early redemption fails safely.
+- Rate limits key on the connection address. Behind a reverse proxy all clients share the proxy's limit until trusted-proxy address resolution exists (bead idavoll-2be.32, same caveat as the MCP limiter).
+- OAuth data in Ecto debug query logs (bead idavoll-2be.31).
+- Authorisation codes are row ids (UUIDv7), single use, ten minutes, and bound to PKCE. They are not hashed.
+- Open dynamic registration lets anyone create client rows; the rate limit bounds it, consent per client is the control. Client names shown to people are untrusted and escaped.
+- Query debug logs in development contain OAuth parameters; do not run production at debug level.
+- If the deployment is exposed to the internet for hosted assistants, the OAuth endpoints are exposed with it (operator decision, ADR 0008).
+
 ## 8. Out of scope until the feature exists
 
 File uploads and downloads (malware, content-type confusion, `Content-Disposition`), repository import and any server-side fetch (SSRF, credential handling), discovery integrations and Ravner or Backstage adapters (integration credential isolation, ingestion abuse), multi-organisation isolation, data retention and deletion requests. Each adds its section here before it ships.

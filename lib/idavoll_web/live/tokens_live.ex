@@ -29,7 +29,10 @@ defmodule IdavollWeb.TokensLive do
 
   defp load_tokens(socket) do
     {:ok, tokens} = Accounts.list_tokens(socket.assigns.current_scope)
-    assign(socket, :tokens, tokens)
+
+    socket
+    |> assign(:tokens, tokens)
+    |> assign(:apps, Accounts.list_connected_apps(socket.assigns.current_scope))
   end
 
   @impl true
@@ -59,6 +62,13 @@ defmodule IdavollWeb.TokensLive do
       {:noreply, socket |> put_flash(:info, "Token revoked.") |> load_tokens()}
     else
       _ -> {:noreply, put_flash(socket, :error, "That token cannot be revoked.")}
+    end
+  end
+
+  def handle_event("disconnect", %{"id" => id}, socket) do
+    case Accounts.disconnect_app(socket.assigns.current_scope, id) do
+      :ok -> {:noreply, socket |> put_flash(:info, "App disconnected.") |> load_tokens()}
+      _ -> {:noreply, put_flash(socket, :error, "That app cannot be disconnected.")}
     end
   end
 
@@ -107,7 +117,7 @@ defmodule IdavollWeb.TokensLive do
           </p>
           <pre class="mb-4 overflow-x-auto bg-neutral-50 p-3 font-mono text-xs whitespace-pre-wrap dark:bg-neutral-950">codex mcp add idavoll --url {mcp_url()} --bearer-token-env-var IDAVOLL_TOKEN</pre>
           <p class="mb-4 text-xs font-light text-neutral-500">
-            Claude Desktop and claude.ai connectors are not supported yet: they need sign-in through OAuth.
+            Claude Desktop and claude.ai connect without a token: add {mcp_url()} as a custom connector and sign in to Idavoll.
           </p>
           <.button id="token-dismiss" phx-click="dismiss">I have copied it</.button>
         </div>
@@ -184,6 +194,46 @@ defmodule IdavollWeb.TokensLive do
                 Revoke
               </button>
             </div>
+          </li>
+        </ul>
+
+        <h2 class="mt-16 mb-4 text-xl font-thin tracking-tight">Connected apps</h2>
+        <p id="connected-apps-note" class="mb-4 text-sm font-light text-neutral-500">
+          Apps you signed in to with Idavoll, such as Claude Desktop. Disconnecting stops them from renewing their access at once. An access token they already hold works for up to 15 minutes more.
+        </p>
+        <p :if={@apps == []} id="connected-apps-empty" class="text-sm font-light text-neutral-500">
+          None yet.
+        </p>
+        <ul
+          :if={@apps != []}
+          id="connected-apps"
+          class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+        >
+          <li
+            :for={app <- @apps}
+            id={"connected-app-#{app.client_id}"}
+            class="flex flex-wrap items-center justify-between gap-4 py-4"
+          >
+            <div>
+              <p class="text-sm">{app.client_name}</p>
+              <p class="text-xs font-light text-neutral-500">
+                {app.scope} · connected {Calendar.strftime(app.granted_at, "%d %b %Y")}
+                <span :if={app.last_refreshed_at}> · last renewed {Calendar.strftime(
+                  app.last_refreshed_at,
+                  "%d %b %Y"
+                )}</span>
+              </p>
+            </div>
+            <button
+              id={"disconnect-#{app.client_id}"}
+              type="button"
+              phx-click="disconnect"
+              phx-value-id={app.client_id}
+              data-confirm="Disconnect this app? It can no longer renew its access."
+              class="cursor-pointer text-xs uppercase tracking-wide text-red-600 hover:underline"
+            >
+              Disconnect
+            </button>
           </li>
         </ul>
       </.page>

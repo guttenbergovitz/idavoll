@@ -19,6 +19,10 @@ To use Idavoll from an AI assistant (Claude Code, Codex), create a token under y
 
 `task --list` shows all commands. Contributor and agent conventions are in `AGENTS.md`.
 
+## Connecting assistants over OAuth
+
+Idavoll is an OAuth 2.1 authorisation server for `/mcp` (spec 0008): assistants register themselves, the person consents, and tokens expire after 15 minutes (refresh tokens after 30 days). Production needs `OAUTH2_SIGNING_SECRET` (at least 32 random bytes, for example `openssl rand -base64 48`); the application refuses to boot without it. Hosted assistants such as claude.ai must reach `PHX_HOST` from the internet, so exposing the deployment is your decision; desktop and CLI clients only need loopback access. Rate limits use the connection address, so behind a reverse proxy all clients share one limit until trusted-proxy resolution exists (the same caveat applies to the MCP limiter). Personal access tokens keep working.
+
 ## Licence
 
 No licence file yet, same as Ravner: all rights reserved until the project owner decides (see `documentation/adr/` and beads).

@@ -36,3 +36,8 @@ config :phoenix,
   sort_verified_routes_query_params: true
 
 config :idavoll, dev_sign_in: true
+
+config :idavoll, oauth2_signing_secret: "test-only-oauth-signing-secret-0123456789abcdef"
+
+# Flow tests share one address; the rate-limit tests set their own limits.
+config :idavoll, :oauth_rate_limits, register: 10_000, token: 10_000

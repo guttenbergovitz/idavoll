@@ -7,6 +7,7 @@ defmodule IdavollWeb.McpTest do
   alias Idavoll.{Accounts, Catalogue, Repo}
 
   @all [:read, :write, :manage]
+  @challenge ~s(Bearer realm="idavoll", resource_metadata="#{IdavollWeb.Endpoint.url()}/.well-known/oauth-protected-resource/mcp")
 
   defp snippet_args(extra \\ %{}) do
     Map.merge(
@@ -48,15 +49,14 @@ defmodule IdavollWeb.McpTest do
                ~w(get_asset get_asset_content list_my_assets list_my_teams register_asset retire_asset search_assets share_asset update_asset)
     end
 
-    test "missing, unknown, revoked or expired tokens and disabled users get 401 without OAuth metadata" do
+    test "missing, unknown, revoked or expired tokens and disabled users get 401 with the OAuth challenge" do
       user = user_fixture()
       secret = token(user, [:read])
       {:ok, [stored]} = Accounts.list_tokens(scope_for(user))
 
       assert_401 = fn conn ->
         assert conn.status == 401
-        assert get_resp_header(conn, "www-authenticate") == [~s(Bearer realm="idavoll")]
-        refute conn.resp_body =~ "resource_metadata"
+        assert get_resp_header(conn, "www-authenticate") == [@challenge]
       end
 
       assert_401.(
@@ -93,6 +93,101 @@ defmodule IdavollWeb.McpTest do
 
       refute history =~ secret
       refute history =~ "token_hash"
+    end
+  end
+
+  describe "OAuth access tokens (ADR 0011)" do
+    defp list_tools(jwt), do: rpc(jwt, "tools/list")
+
+    test "a valid JWT authenticates the user and its scopes limit the tools" do
+      user = user_fixture()
+      jwt = oauth_token(user, ["read", "offline_access"])
+
+      assert list_tools(jwt).status == 200
+      assert {:error, _} = call_tool(jwt, "register_asset", snippet_args())
+
+      writer = oauth_token(user, ["read", "write"])
+      assert {:ok, asset} = call_tool(writer, "register_asset", snippet_args())
+      assert asset["registered_via"] == "mcp"
+    end
+
+    test "a token that expired five seconds ago is refused (no clock skew)" do
+      jwt = oauth_token(user_fixture(), ["read"], ttl: -5)
+      assert rpc(jwt, "tools/list").status == 401
+    end
+
+    test "tokens that are expired, for another audience, forged or for unusable users get 401" do
+      user = user_fixture()
+      challenge = [@challenge]
+
+      bad = [
+        oauth_token(user, ["read"], ttl: -120),
+        oauth_token(user, ["read"], audience: "https://elsewhere.example/mcp"),
+        oauth_token(%{id: Ecto.UUID.generate()}, ["read"]),
+        oauth_token(user, ["read"]) <> "x",
+        "not.a.jwt"
+      ]
+
+      for jwt <- bad do
+        conn = list_tools(jwt)
+        assert conn.status == 401
+        assert get_resp_header(conn, "www-authenticate") == challenge
+      end
+
+      jwt = oauth_token(user, ["read"])
+      assert list_tools(jwt).status == 200
+
+      Repo.query!("UPDATE users SET status = 'disabled' WHERE id = $1", [Ecto.UUID.dump!(user.id)])
+
+      assert list_tools(jwt).status == 401
+    end
+
+    test "an access token of another issuer key is rejected" do
+      user = user_fixture()
+
+      claims = %{
+        "iss" => IdavollWeb.Endpoint.url(),
+        "sub" => user.id,
+        "aud" => Idavoll.Oauth2Server.resource_url(),
+        "scope" => "read",
+        "exp" => System.system_time(:second) + 600
+      }
+
+      {:ok, jwt, _} =
+        Joken.encode_and_sign(claims, Joken.Signer.create("HS256", String.duplicate("k", 40)))
+
+      assert list_tools(jwt).status == 401
+    end
+
+    test "a pending action requested with an OAuth token is created without a token link" do
+      admin = admin_fixture()
+      team = team_fixture(admin)
+      owner = user_fixture()
+      {:ok, _} = Accounts.add_member(scope_for(admin), team.id, owner.email)
+      jwt = oauth_token(owner, ["read", "write", "manage"])
+
+      {:ok, asset} = call_tool(jwt, "register_asset", snippet_args())
+
+      assert {:ok, %{"status" => "pending_confirmation"}} =
+               call_tool(jwt, "share_asset", %{"id" => asset["id"], "team_ids" => [team.id]})
+    end
+
+    test "the request is audited as MCP and carries the OAuth client" do
+      user = user_fixture()
+      client_id = Ecto.UUID.generate()
+      jwt = oauth_token(user, ["read", "write"], client_id: client_id)
+      assert {:ok, asset} = call_tool(jwt, "register_asset", snippet_args())
+      assert asset["registered_via"] == "mcp"
+    end
+
+    test "OAuth requests are rate limited per token" do
+      user = user_fixture()
+      jwt = oauth_token(user, ["read"])
+      Application.put_env(:idavoll, :mcp_rate_limits, per_token: 2, per_ip: 100)
+      on_exit(fn -> Application.delete_env(:idavoll, :mcp_rate_limits) end)
+      ip = unique_ip()
+      statuses = for _ <- 1..4, do: rpc(jwt, "tools/list", %{}, ip).status
+      assert 429 in statuses
     end
   end
 

@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- OAuth 2.1 sign-in for MCP clients (Claude Desktop, claude.ai, Claude Code, Codex): dynamic registration, consent per client, PKCE, short-lived access tokens and rotating refresh tokens, and a "Connected apps" list on the tokens page (spec 0008, ADR 0011). Production needs `OAUTH2_SIGNING_SECRET`.
 - Governance admins get a metadata-only overview of all assets, asset history, and audited, 15-minute content access with a reason (spec 0006, ADR 0010).
 - Owners, and governance admins holding an active content grant, can redact an accidentally stored secret everywhere in an asset, including revisions and history. Each redaction is recorded with counts only, never the secret (spec 0007).
 

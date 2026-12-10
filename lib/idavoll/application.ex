@@ -18,6 +18,7 @@ defmodule Idavoll.Application do
       {DNSCluster, query: Application.get_env(:idavoll, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Idavoll.PubSub},
       Idavoll.RateLimiter,
+      {AshAuthentication.Oauth2Server.Supervisor, otp_app: :idavoll},
       # Start a worker by calling: Idavoll.Worker.start_link(arg)
       # {Idavoll.Worker, arg},
       # Start to serve requests, typically the last entry

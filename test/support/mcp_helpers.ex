@@ -15,6 +15,17 @@ defmodule IdavollWeb.McpHelpers do
     secret
   end
 
+  @doc "A signed OAuth access token for `user`, as the authorisation server would issue it."
+  def oauth_token(user, scopes, opts \\ []) do
+    {:ok, jwt, _claims} =
+      AshAuthentication.Oauth2Server.Jwt.mint(
+        Idavoll.Oauth2Server,
+        [sub: user.id, client_id: Ecto.UUID.generate(), scope: Enum.join(scopes, " ")] ++ opts
+      )
+
+    jwt
+  end
+
   def rpc(secret, method, params \\ %{}, remote_ip \\ unique_ip()) do
     %{build_conn() | remote_ip: remote_ip}
     |> put_req_header("authorization", "Bearer " <> secret)
