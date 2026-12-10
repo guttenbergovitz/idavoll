@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- `dns_cluster` upgraded from 0.2.0 to 0.3.1.
+- Core components (flash, button, inputs, table, list, header) restyled with plain Tailwind in the hairline style.
+
+### Removed
+- daisyUI and its themes. The unused generated theme toggle component.
+
+### Fixed
+- Missing icons in error messages and on the How it works page, caused by Lucide names that do not exist. A test now checks every `lucide-*` name.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
