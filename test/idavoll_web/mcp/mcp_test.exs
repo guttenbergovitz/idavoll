@@ -45,7 +45,7 @@ defmodule IdavollWeb.McpTest do
         |> Enum.map(& &1["name"])
 
       assert Enum.sort(names) ==
-               ~w(get_asset list_my_assets list_my_teams register_asset retire_asset search_assets share_asset update_asset)
+               ~w(get_asset get_asset_content list_my_assets list_my_teams register_asset retire_asset search_assets share_asset update_asset)
     end
 
     test "missing, unknown, revoked or expired tokens and disabled users get 401 without OAuth metadata" do
@@ -140,13 +140,17 @@ defmodule IdavollWeb.McpTest do
       {:ok, asset} = call_tool(owner_secret, "register_asset", snippet_args())
       {:ok, [%{"id" => team_id}]} = call_tool(owner_secret, "list_my_teams")
 
-      assert {:ok, %{"visibility" => "teams"}} =
+      assert {:ok, %{"status" => "pending_confirmation", "pending_action_id" => pending_id}} =
                call_tool(owner_secret, "share_asset", %{
                  "id" => asset["id"],
                  "team_ids" => [team_id]
                })
 
+      # Nothing is shared until the owner confirms in a browser session (spec 0005, section 3).
       reader = token(member, [:read])
+      assert {:ok, []} = call_tool(reader, "search_assets", %{"query" => "receipt"})
+      assert {:ok, _} = Catalogue.confirm_pending(scope_for(owner), pending_id)
+
       assert {:ok, [%{"id" => id}]} = call_tool(reader, "search_assets", %{"query" => "receipt"})
       assert id == asset["id"]
 
@@ -170,8 +174,13 @@ defmodule IdavollWeb.McpTest do
       assert {:error, _} =
                call_tool(writer, "share_asset", %{"id" => asset["id"], "team_ids" => []})
 
-      assert {:ok, %{"lifecycle" => "retired"}} =
+      assert {:ok, %{"status" => "pending_confirmation", "confirm_url" => url}} =
                call_tool(manager, "retire_asset", %{"id" => asset["id"]})
+
+      assert url =~ "/assets/#{asset["id"]}#pending-actions"
+
+      assert {:ok, %{"lifecycle" => "experimental"}} =
+               call_tool(manager, "get_asset", %{"id" => asset["id"]})
     end
 
     test "user-authored text is returned as bounded data without control characters (S15)" do
@@ -214,5 +223,32 @@ defmodule IdavollWeb.McpTest do
       assert updated["revision"] == 2
       assert {:ok, [_]} = Catalogue.list_my_assets(scope_for(user))
     end
+  end
+
+  test "update_asset is all or nothing (spec 0005)" do
+    user = user_fixture()
+    secret = token(user, @all)
+
+    {:ok, link} =
+      call_tool(secret, "register_asset", %{
+        "title" => "Expense app",
+        "summary" => "Submit expenses",
+        "kind" => "web_app",
+        "source" => "external_url",
+        "url" => "https://expenses.example.com"
+      })
+
+    # Content is not allowed for a link, so the second half fails and the first must not stick.
+    assert {:error, _} =
+             call_tool(secret, "update_asset", %{
+               "id" => link["id"],
+               "title" => "Renamed",
+               "content" => "x"
+             })
+
+    assert {:ok, %{"user_content" => %{"title" => "Expense app"}}} =
+             call_tool(secret, "get_asset", %{"id" => link["id"]})
+
+    assert Repo.query!("SELECT count(*) FROM assets_versions").rows == [[1]]
   end
 end

@@ -16,12 +16,9 @@ defmodule Idavoll.Accounts.Scope do
   def anonymous(channel \\ :web), do: %__MODULE__{channel: channel}
 
   @doc "Ash options for this scope: the actor plus paper trail metadata (channel, request id)."
-  def ash_opts(%__MODULE__{} = scope) do
-    [
-      actor: scope.user,
-      context: %{
-        paper_trail_metadata: %{channel: to_string(scope.channel), request_id: scope.request_id}
-      }
-    ]
+  def ash_opts(%__MODULE__{} = scope, details \\ nil) do
+    metadata = %{channel: to_string(scope.channel), request_id: scope.request_id}
+    metadata = if details, do: Map.put(metadata, :details, details), else: metadata
+    [actor: scope.user, context: %{paper_trail_metadata: metadata}]
   end
 end

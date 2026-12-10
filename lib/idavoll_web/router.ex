@@ -39,6 +39,7 @@ defmodule IdavollWeb.Router do
         :search_assets,
         :list_my_assets,
         :get_asset,
+        :get_asset_content,
         :list_my_teams,
         :register_asset,
         :update_asset,
@@ -83,6 +84,8 @@ defmodule IdavollWeb.Router do
       live "/assets/:id", AssetLive, :show
       live "/assets/:id/edit", EditAssetLive, :edit
     end
+
+    get "/assets/:id/revisions/:number/download", DownloadController, :show
   end
 
   # Other scopes may use custom stacks.

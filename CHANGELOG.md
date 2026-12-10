@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - MCP endpoint (`/mcp`) for AI assistants: search, read, register, update, share and retire assets with the same rules as the web. Verified with Claude Code and Codex (spec 0004, ADR 0008).
 - Personal access tokens (`/tokens`, linked from your name in the header) with `read`, `write` and `manage` scopes, expiry and revocation. Only a hash is stored.
+- Assistants ask before sharing or retiring: the request appears on the asset page and nothing changes until the owner confirms it. Requests expire after 24 hours (spec 0005).
+- Exact snippet text for assistants (`get_asset_content`, in chunks with a SHA-256) and a Download button for each revision.
+
+### Fixed
+- Retired assets are readable only by their owner, also by direct link.
+- Updating details and content through MCP is all or nothing.
 
 ### Security
 - MCP responses mark text written by people as data, bound its length and strip control and bidirectional characters.

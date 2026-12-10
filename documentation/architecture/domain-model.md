@@ -127,11 +127,13 @@ Facade functions take the actor scope first and call the Ash action with that ac
 | `Catalogue.register_asset/3` | `Asset.register` | 1, 2 | `register_asset` |
 | `Catalogue.update_asset/3` | `Asset.update_details`, `Asset.replace_content` | 3 | `update_asset` |
 | `Catalogue.list_my_assets/1` | `Asset.my_assets` | 3 | |
-| `Catalogue.share/3`, `make_private/2` | `Asset.share_with_teams`, `Asset.make_private` | 4 | `share_asset` |
+| `Catalogue.share/3`, `make_private/2` | `Asset.share_with_teams`, `Asset.make_private` | 4 | |
+| `Catalogue.request_action/5`, `list_pending/2`, `confirm_pending/2`, `decline_pending/2` | `PendingAction.request`, `open_for_asset`, `decide` | 4 | `share_asset`, `retire_asset` |
+| `Catalogue.get_revision/3` | `Asset.get` with revisions | 6 | `get_asset_content` |
 | `Catalogue.search_marketplace/3` | `Asset.marketplace` | 5 | `search_assets` |
 | `Catalogue.get_asset/2` | `Asset.get` | 5, 6 | `get_asset` |
 | `Catalogue.list_all_assets/2` | `Asset.all_for_governance` | 7 | |
-| `Catalogue.retire_asset/2` | `Asset.retire` | 3 | `retire_asset` |
+| `Catalogue.retire_asset/2` | `Asset.retire` | 3 | |
 | `Catalogue.history/2` | paper trail versions read | 8 | |
 | `Catalogue.view_content_as_governance/3` | `Asset.view_content_as_governance` | 7 | |
 | `Catalogue.redact/3` | `AssetRevision.redact` and version redaction | 8 | |

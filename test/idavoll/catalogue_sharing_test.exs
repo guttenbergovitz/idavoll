@@ -161,4 +161,15 @@ defmodule Idavoll.CatalogueSharingTest do
 
     assert {:error, :not_found} = Catalogue.get_asset(scope_for(ctx.b), asset.id)
   end
+
+  test "retiring removes access for team members, not for the owner (spec 0005, I3)", ctx do
+    asset = snippet(ctx.a)
+    {:ok, asset} = Catalogue.share(scope_for(ctx.a), asset, [ctx.team.id])
+    assert {:ok, _} = Catalogue.get_asset(scope_for(ctx.b), asset.id)
+
+    {:ok, _} = Catalogue.retire_asset(scope_for(ctx.a), asset)
+
+    assert {:error, :not_found} = Catalogue.get_asset(scope_for(ctx.b), asset.id)
+    assert {:ok, %{lifecycle: :retired}} = Catalogue.get_asset(scope_for(ctx.a), asset.id)
+  end
 end

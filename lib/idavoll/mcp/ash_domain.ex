@@ -14,6 +14,11 @@ defmodule Idavoll.Mcp.AshDomain do
     tool(:search_assets, Idavoll.Mcp.Tools, :search_assets, annotations: [read_only_hint: true])
     tool(:list_my_assets, Idavoll.Mcp.Tools, :list_my_assets, annotations: [read_only_hint: true])
     tool(:get_asset, Idavoll.Mcp.Tools, :get_asset, annotations: [read_only_hint: true])
+
+    tool(:get_asset_content, Idavoll.Mcp.Tools, :get_asset_content,
+      annotations: [read_only_hint: true]
+    )
+
     tool(:list_my_teams, Idavoll.Mcp.Tools, :list_my_teams, annotations: [read_only_hint: true])
 
     tool(:register_asset, Idavoll.Mcp.Tools, :register_asset,
