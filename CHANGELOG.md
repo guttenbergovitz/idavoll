@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- Registration takes an explicit source representation (ADR 0007). Pasted content is never silently dropped, which would have happened for registrations through MCP. The registration method is set by the server.
+- Parallel registrations with the same idempotency key now return one asset instead of failing.
+- Open pages are signed out within a minute when a session expires, and immediately on sign-out or when a user is disabled.
+
+### Security
+- OIDC: an email claim is trusted only when the provider vouches for it (`email_verified`, or `OIDC_TRUST_EMAIL` for providers that omit the claim). An unverified email can no longer provision an account, pass the domain allowlist or receive bootstrap administrator rights.
+- OIDC: the discovery issuer must match the configuration, endpoints must use https, redirects are not followed, `nbf`, `iat` and `crit` are checked, and malformed provider keys fail closed.
+- Return paths with control characters are rejected. OAuth values and secrets are filtered from logs, and provider error text is not logged verbatim.
+
 ### Added
 - Sign-in with OpenID Connect (authorisation code flow with PKCE, ID token signature verified against the provider JWKS) and a development-only local sign-in that blocks a production boot when enabled.
 - Users, browser sessions (token hashes only in the database) and governance administrators bootstrapped from configuration.

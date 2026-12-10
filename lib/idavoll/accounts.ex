@@ -108,58 +108,68 @@ defmodule Idavoll.Accounts do
   Maps verified OIDC claims to a user (ADR 0003). Claims must already have passed signature
   and claim validation in `Idavoll.Accounts.OidcClient`.
 
-  Matching is by provider subject (`sub`). An existing account without a subject is linked by
-  email only when the provider says the email is verified (`email_verified: true`), so an
-  unverified email claim cannot take over an account.
+  Matching is by provider subject (`sub`). The email claim is only trusted when the provider
+  vouches for it: `email_verified: true`, or `trust_email: true` in the configuration for
+  providers that issue only organisation-managed addresses and omit the claim. An email that is
+  not vouched for cannot link an account, pass the domain allowlist, provision a new account or
+  grant bootstrap administrator rights (security review 0001, F1).
   """
   def authenticate_oidc_claims(claims, config) when is_map(claims) do
     email = claims["email"] |> to_string() |> User.normalize_email()
     subject = claims["sub"]
+    vouched? = claims["email_verified"] == true or Map.get(config, :trust_email, false) == true
 
     cond do
       not is_binary(subject) or subject == "" -> {:error, :missing_subject}
       email == "" -> {:error, :missing_email_claim}
+      config.allowed_domains != [] and not vouched? -> {:error, :email_not_verified}
       not domain_allowed?(email, config.allowed_domains) -> {:error, :domain_not_allowed}
-      true -> find_or_link_oidc_user(subject, email, claims, config)
+      true -> find_or_link_oidc_user(subject, email, claims, vouched?, config)
     end
   end
 
-  defp find_or_link_oidc_user(subject, email, claims, config) do
+  defp find_or_link_oidc_user(subject, email, claims, vouched?, config) do
     case Repo.get_by(User, oidc_subject: subject) do
-      %User{status: :active} = user ->
-        {:ok, user}
-
-      %User{} ->
-        {:error, :account_disabled}
-
-      nil ->
-        link_or_provision(get_user_by_email(email), subject, email, claims, config)
+      %User{status: :active} = user -> {:ok, user}
+      %User{} -> {:error, :account_disabled}
+      nil -> link_or_provision(get_user_by_email(email), subject, email, claims, vouched?, config)
     end
   end
 
-  defp link_or_provision(%User{status: :disabled}, _subject, _email, _claims, _config),
+  defp link_or_provision(%User{status: :disabled}, _subject, _email, _claims, _vouched?, _config),
     do: {:error, :account_disabled}
 
-  defp link_or_provision(%User{oidc_subject: nil} = user, subject, _email, claims, _config) do
-    if claims["email_verified"] == true do
-      user |> User.link_subject_changeset(subject) |> Repo.update()
-    else
-      {:error, :email_not_verified}
-    end
-  end
+  defp link_or_provision(_user, _subject, _email, _claims, false, _config),
+    do: {:error, :email_not_verified}
 
-  defp link_or_provision(%User{}, _subject, _email, _claims, _config),
+  defp link_or_provision(
+         %User{oidc_subject: nil} = user,
+         subject,
+         _email,
+         _claims,
+         true,
+         _config
+       ),
+       do: user |> User.link_subject_changeset(subject) |> Repo.update()
+
+  defp link_or_provision(%User{}, _subject, _email, _claims, true, _config),
     do: {:error, :email_linked_to_other_subject}
 
-  defp link_or_provision(nil, subject, email, claims, %{auto_provision: true}) do
-    create_user(%{
+  defp link_or_provision(nil, subject, email, claims, true, %{auto_provision: true}) do
+    %{
       email: email,
       display_name: claims["name"] || display_name_from_email(email),
       oidc_subject: subject
-    })
+    }
+    |> create_user()
+    |> case do
+      {:ok, user} -> {:ok, user}
+      # Do not hand a changeset (with personal data) to callers that log the reason (F10).
+      {:error, %Ecto.Changeset{}} -> {:error, :invalid_user_data}
+    end
   end
 
-  defp link_or_provision(nil, _subject, _email, _claims, _config),
+  defp link_or_provision(nil, _subject, _email, _claims, true, _config),
     do: {:error, :account_not_found}
 
   defp domain_allowed?(_email, []), do: true

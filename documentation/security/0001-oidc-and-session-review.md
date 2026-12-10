@@ -11,6 +11,10 @@
 
 Overall: the signature verification and the core flow (state, nonce, PKCE, session renewal, token hashing) are sound. There is no Critical finding and no way to forge a token or fix a session that I could find. The most important issue is that auto-provisioning and the domain allowlist trust the `email` claim without `email_verified`, which matters most for the bootstrap administrator list.
 
+## Status of findings (2026-12-10)
+
+Fixed in branch `fix/review-p1` (spec 0001): F1, F4, F5, F7, F8, F9, F10, each with a regression test. Deferred to bead idavoll-2be.14: F2, F3, F6, F11, F12, F13, F14.
+
 ## 2. Summary table
 
 | ID | Finding | Severity | Confidence | Location |

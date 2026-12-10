@@ -1,6 +1,6 @@
 # Spec 0001: Review fixes for registration and sign-in
 
-- Status: in progress
+- Status: done (branch fix/review-p1)
 - Beads: idavoll-2be.9, idavoll-2be.10, idavoll-2be.11, idavoll-2be.12
 - Sources: owner review of commit a098e2f; `../security/0001-oidc-and-session-review.md`
 

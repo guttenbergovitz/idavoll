@@ -58,13 +58,13 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T3 | Router and Ash policies drift, leaving a path unprotected | E | `authorize :by_default` on both domains. Tests go through the facades and MCP tools, not resources directly. Slice | S1, S2 |
 | T4 | Duplicate-candidate results on `register` leak titles of assets the actor cannot see | I | Candidates are computed with the same read policy as the marketplace. Slice | S3 |
 | T5 | A member adds themselves to a team to see its assets | E | Only maintainers and governance administrators can add members. Slice | S4 |
-| T6 | A disabled user or a revoked or expired token keeps working | S, E | Session and token checks load the user and token state on every request or LiveView mount. Slice | S5 |
+| T6 | A disabled user or a revoked or expired token keeps working | S, E | Session and token checks load the user and token state on every request and LiveView mount. Open LiveViews re-check every 60 seconds and are disconnected on sign-out and disabling (spec 0001). Slice | S5 |
 
 ### Sign-in, sessions and tokens
 
 | ID | Threat | STRIDE | Mitigation | Test |
 | --- | --- | --- | --- | --- |
-| T7 | OIDC flaws: missing state or nonce, accepted wrong issuer or audience, open redirect after sign-in | S | Authorisation code flow with PKCE, `state` and `nonce`, issuer and audience checks, exact redirect URI, only relative return paths. Library chosen in `feature/authentication` with its own justification. Slice | S6 |
+| T7 | OIDC flaws: missing state or nonce, accepted wrong issuer or audience, open redirect after sign-in, account takeover through unverified email | S | Authorisation code flow with PKCE, `state` and `nonce`, ID token signature against JWKS, issuer bound to configuration, audience, `azp`, `exp`, `nbf`, `iat` checks, only relative return paths, email trusted only when the provider vouches for it. Hand-written client reviewed in `../security/0001-oidc-and-session-review.md`. Slice | S6 |
 | T8 | Dev or test sign-in reachable in production | S | Disabled outside `:dev` and `:test`. The application refuses to boot in `:prod` if enabled (ADR 0003). Slice | S7 |
 | T9 | Session theft or CSRF | S, T | Phoenix defaults: `protect_from_forgery`, signed cookies, LiveView CSRF token. In production `secure` and `SameSite=Lax` cookies and HSTS. Slice | S8 |
 | T10 | Token theft and reuse | S, E | Only the SHA-256 hash is stored (I13). Secret shown once. Accepted only in the `Authorization` header, never in URLs. Expiry, revoke, `last_used_at`. Logger filters token parameters. Slice | S9 |

@@ -66,6 +66,7 @@ defmodule IdavollWeb.OidcControllerTest do
       "nonce" => nonce,
       "sub" => "subject-1",
       "email" => "jan@corp.example",
+      "email_verified" => true,
       "name" => "Jan Kowalski"
     }
     |> Map.merge(extra)
@@ -135,5 +136,21 @@ defmodule IdavollWeb.OidcControllerTest do
       |> get(~p"/auth/oidc/callback", %{"state" => "x", "code" => "c"})
 
     assert redirected_to(conn) == ~p"/sign-in"
+  end
+
+  test "a discovery document for another issuer is refused (review F4)", %{conn: conn} do
+    Application.put_env(:idavoll, :oidc, %{@config | issuer: "https://other-idp.example"})
+    conn = get(conn, ~p"/auth/oidc/login")
+    assert redirected_to(conn) == ~p"/sign-in"
+  end
+
+  test "provider error text is never logged verbatim (review F10)", %{conn: conn} do
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        get(conn, ~p"/auth/oidc/callback", %{"error" => String.duplicate("injected ", 2000)})
+      end)
+
+    refute log =~ "injected"
+    assert log =~ "{:provider_error, :other}"
   end
 end

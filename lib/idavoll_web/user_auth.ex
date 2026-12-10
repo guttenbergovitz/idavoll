@@ -86,9 +86,12 @@ defmodule IdavollWeb.UserAuth do
   send a freshly signed-in user to another site (threat model T7).
   """
   def safe_return_to("/" <> rest = path) do
-    if String.starts_with?(rest, ["/", "\\"]) or String.contains?(path, ["\\", "\n", "\r"]),
-      do: ~p"/teams",
-      else: path
+    # Control characters (tab, newline and others) are rejected: browsers strip some of them, which
+    # can turn "/\t/evil.example" into "//evil.example" (security review 0001, F9).
+    if String.starts_with?(rest, ["/", "\\"]) or String.contains?(path, "\\") or
+         path =~ ~r/[\x00-\x1f\x7f]/,
+       do: ~p"/teams",
+       else: path
   end
 
   def safe_return_to(_), do: ~p"/teams"

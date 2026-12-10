@@ -132,4 +132,55 @@ defmodule Idavoll.Accounts.OidcClientTest do
     assert {:error, :nonce_mismatch} =
              OidcClient.decode_and_validate_id_token(token, @doc_, @client_id, nil, opts)
   end
+
+  test "rejects nbf and iat in the future beyond the clock skew, accepts small skew (review F8)" do
+    {key, jwk} = OidcTestKeys.generate("RS256", "k1")
+    now = System.system_time(:second)
+
+    assert {:error, :token_not_yet_valid} =
+             validate(OidcTestKeys.sign(claims(%{"nbf" => now + 600}), "RS256", "k1", key), [jwk])
+
+    assert {:error, :issued_in_future} =
+             validate(OidcTestKeys.sign(claims(%{"iat" => now + 600}), "RS256", "k1", key), [jwk])
+
+    assert {:ok, _} =
+             validate(
+               OidcTestKeys.sign(
+                 claims(%{"nbf" => now + 30, "iat" => now + 30}),
+                 "RS256",
+                 "k1",
+                 key
+               ),
+               [jwk]
+             )
+  end
+
+  test "rejects tokens with a crit header (review F8)" do
+    {key, jwk} = OidcTestKeys.generate("RS256", "k1")
+
+    header =
+      Base.url_encode64(Jason.encode!(%{"alg" => "RS256", "kid" => "k1", "crit" => ["exp"]}),
+        padding: false
+      )
+
+    payload = Base.url_encode64(Jason.encode!(claims()), padding: false)
+    input = header <> "." <> payload
+    sig = Base.url_encode64(:public_key.sign(input, :sha256, key), padding: false)
+    assert {:error, :unsupported_crit} = validate(input <> "." <> sig, [jwk])
+  end
+
+  test "a malformed key fails closed with an error instead of raising (review F7)" do
+    {key, jwk} = OidcTestKeys.generate("ES256", "k1")
+    token = OidcTestKeys.sign(claims(), "ES256", "k1", key)
+    broken = Map.put(jwk, "x", Base.url_encode64("short", padding: false))
+    assert {:error, :invalid_signing_key} = validate(token, [broken])
+  end
+
+  test "only https endpoints, or http on localhost, are accepted (review F4)" do
+    assert OidcClient.secure_endpoint?("https://idp.example/token")
+    assert OidcClient.secure_endpoint?("http://localhost:8080/realms/dev")
+    refute OidcClient.secure_endpoint?("http://idp.example/token")
+    refute OidcClient.secure_endpoint?("file:///etc/passwd")
+    refute OidcClient.secure_endpoint?(nil)
+  end
 end

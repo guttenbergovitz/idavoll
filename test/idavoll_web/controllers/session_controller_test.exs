@@ -49,6 +49,7 @@ defmodule IdavollWeb.SessionControllerTest do
           "//evil.example",
           "/\\evil.example",
           "/ok\r\nLocation: x",
+          "/\t/evil.example",
           nil
         ] do
       assert UserAuth.safe_return_to(bad) == "/teams"
