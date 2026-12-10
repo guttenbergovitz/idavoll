@@ -30,6 +30,18 @@ This is a web application written using the Phoenix web framework.
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 
+## Ash governance architecture (same family rules as Ravner, ADR 0006)
+
+- Use Ash for governance resources: teams, memberships, access tokens and the catalogue (assets, revisions, access methods, prerequisites, shares). Keep the `phx.gen.auth` user record and future high-volume paths (usage events, discovery ingestion) on plain Ecto and Oban unless an ADR moves the stop line.
+- `use Ash.Resource` is foundation only. A resource is done when it has explicit business actions (`register`, `share_with_teams`, `retire`, never a generic `update` or `destroy`), `Ash.Policy.Authorizer` policies, an actor on every call where authorisation matters, and `AshPaperTrail` where audit is required.
+- Domains use `authorize :by_default`. Router pipelines and Ash policies express the same access model; document any intentional difference.
+- Context modules (`Idavoll.Accounts`, `Idavoll.Catalogue`) are stable facades over the Ash actions. Web, MCP and REST never call `Repo` directly.
+- Audit history is the paper trail with an actor and channel mixin (`:changes_only`, `store_action_name? true`, secrets and content bodies in `ignore_attributes`). Version tables are append-only by database trigger.
+- Keep database constraints from `documentation/architecture/domain-model.md` in migrations as well as Ash validations.
+- MCP is `AshAi.Mcp.Router` behind an authenticated pipeline. Expose only curated actions with explicit descriptions.
+- Use `AshPhoenix.Form` for forms over Ash resources.
+- Track Ravner's Ash dependency versions where compatible. Do not mark a resource complete while actions, policies, actor propagation or audit are partial.
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content

@@ -6,6 +6,6 @@
 - `architecture/domain-model.md`: contexts, entities, invariants and operations for the first slice.
 - `architecture/asset-access-and-contribution.md`: contribution methods, access methods, storage and untrusted content.
 - `architecture/`: threat model and integration contracts still to be written (Phase 0).
-- `adr/`: architecture decision records. 0001 process, 0002 deployment and tenancy, 0003 authentication, 0004 clients and domain services, 0005 asset concepts and storage.
+- `adr/`: architecture decision records. 0001 process, 0002 deployment and tenancy, 0003 authentication, 0004 clients and domain services, 0005 asset concepts and storage, 0006 Ash for governance domains.
 - `specifications/`: feature specs with acceptance criteria.
 - `roadmap.md`: phase intent. Tracked work lives in beads.
