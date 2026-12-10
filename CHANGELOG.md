@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Users, browser sessions (token hashes only in the database) and governance administrators bootstrapped from configuration.
 - Teams and memberships on Ash with policies: administrators create teams, maintainers manage their team. Every change is recorded with actor, channel and request id in append-only history.
 - "My Team" page (`/teams`) and account controls in the header.
+- Asset registration at `/assets/new`: describe something, paste a snippet or link something hosted elsewhere. Assets are private to their owner, snippets are stored as immutable revision 1 with a SHA-256 hash, and retries with the same form never create duplicates.
+- Asset page with escaped content, a copy button, the destination host next to external links, prerequisites and a "not reviewed" marker.
+- Hints about similar assets the user can already see while typing a name.
 
 ### Security
 - Strict Content-Security-Policy on all browser pages, without `unsafe-inline` or `unsafe-eval`. The theme bootstrap script moved from an inline `<script>` to `assets/js/theme.js`.
