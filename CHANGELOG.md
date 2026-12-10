@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- MCP endpoint (`/mcp`) for AI assistants: search, read, register, update, share and retire assets with the same rules as the web. Verified with Claude Code and Codex (spec 0004, ADR 0008).
+- Personal access tokens (`/tokens`, linked from your name in the header) with `read`, `write` and `manage` scopes, expiry and revocation. Only a hash is stored.
+
+### Security
+- MCP responses mark text written by people as data, bound its length and strip control and bidirectional characters.
+- MCP requests are rate limited per token and per client address.
+
 ## [0.2.0] - 2026-12-10
 
 First working slice: one employee registers and shares something, a colleague finds it and uses it.

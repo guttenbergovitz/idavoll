@@ -15,6 +15,8 @@ task precommit  # full quality gate
 
 Sign in at `/sign-in` with any email (development only). `admin@idavoll.local` is a governance administrator and can create teams. Production sign-in uses OpenID Connect, see `.env.example`.
 
+To use Idavoll from an AI assistant (Claude Code, Codex), create a token under your name in the header (`/tokens`) and run the command shown there.
+
 `task --list` shows all commands. Contributor and agent conventions are in `AGENTS.md`.
 
 ## Licence

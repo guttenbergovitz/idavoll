@@ -133,8 +133,8 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | ID | Question | Proposal |
 | --- | --- | --- |
 | TM-D1 | Human confirmation for consequential MCP operations (charter review D3) | First slice relies on token scopes (T18). A propose-and-confirm flow for sharing and retiring via MCP follows once real usage shows whether scopes are enough |
-| TM-D2 | Token defaults | Scopes `read`, `write`, `manage`; new tokens get `read` and `write`; expiry 90 days by default, maximum 1 year |
-| TM-D3 | Rate limiting | A small in-memory limiter per token and per IP, without new infrastructure (ADR 0002). Library or hand-written to be decided in implementation. Ceiling: per-node only |
+| TM-D2 | Token defaults | Implemented (spec 0004): scopes `read`, `write`, `manage`; the form preselects `read` and `write`; expiry 30, 90 (default) or 365 days |
+| TM-D3 | Rate limiting | Implemented for MCP (spec 0004): hand-written ETS fixed window, 120 requests per minute per token, per-address limits before authentication. Browser sign-in endpoints are not limited yet (bead idavoll-2be.14). Ceiling: per node |
 | TM-D4 | Secret detection in snippets | Warn, never block, on a short list of common key patterns. Defer if it delays the slice |
 | TM-D5 | Governance administrators and private content | Proposed after owner feedback: metadata of all assets is visible to administrators, private content only through `view_content_as_governance` with a reason, recorded in history. Disclosed in the product |
 | TM-D6 | MCP client compatibility (investigated: research 0001, ADR 0008 proposed) | Personal access tokens may not work with every assistant. Before the MCP feature, test the real clients the organisation uses (for example Claude Desktop, Claude Code, Cursor) against the endpoint, including how each one authenticates. If a client requires OAuth for remote MCP servers, ADR 0003 gets an amendment |

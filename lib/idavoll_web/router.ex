@@ -25,6 +25,29 @@ defmodule IdavollWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # MCP over Streamable HTTP with personal access tokens (ADR 0008). No session, no CSRF:
+  # requests carry a bearer token, never a cookie.
+  pipeline :mcp do
+    plug IdavollWeb.Plugs.McpAuth
+  end
+
+  scope "/mcp" do
+    pipe_through :mcp
+
+    forward "/", AshAi.Mcp.Router,
+      tools: [
+        :search_assets,
+        :list_my_assets,
+        :get_asset,
+        :list_my_teams,
+        :register_asset,
+        :update_asset,
+        :share_asset,
+        :retire_asset
+      ],
+      otp_app: :idavoll
+  end
+
   # Public pages. The scope is mounted so the header can show the signed-in user.
   scope "/", IdavollWeb do
     pipe_through :browser
@@ -53,6 +76,7 @@ defmodule IdavollWeb.Router do
 
     live_session :authenticated, on_mount: [{IdavollWeb.UserAuth, :require_authenticated}] do
       live "/teams", TeamsLive, :index
+      live "/tokens", TokensLive, :index
       live "/discover", DiscoverLive, :index
       live "/my-apps", MyAppsLive, :index
       live "/assets/new", RegisterLive, :new
