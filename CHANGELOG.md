@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 - Repository scaffold: Phoenix 1.8 and LiveView skeleton, local PostgreSQL via Docker Compose (host port 5433), Taskfile, beads issue tracking and agent configuration for Claude, Codex, Cursor and Kiro.
 - Quality gate `mix precommit`: compile with warnings as errors, format check, `credo --strict`, `sobelow`, tests and dialyzer. `task precommit` also runs `mix hex.audit`.
@@ -20,3 +22,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Security
 - Phoenix upgraded from 1.8.17 to 1.8.18 for EEF-CVE-2026-121807 (excessive memory use when decoding socket messages).
+
+[Unreleased]: https://github.com/guttenbergovitz/idavoll/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/guttenbergovitz/idavoll/releases/tag/v0.1.0
