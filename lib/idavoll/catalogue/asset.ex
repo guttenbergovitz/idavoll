@@ -271,7 +271,10 @@ defmodule Idavoll.Catalogue.Asset do
     # Owner, or a member of a team the asset is shared with (spec 0003, invariant I3).
     policy action_type(:read) do
       authorize_if(expr(owner_id == ^actor(:id)))
-      authorize_if(expr(exists(shares.team.memberships, user_id == ^actor(:id))))
+      # Retired assets are only for their owner (invariant I3, spec 0005).
+      authorize_if(
+        expr(lifecycle != :retired and exists(shares.team.memberships, user_id == ^actor(:id)))
+      )
     end
 
     policy action(:register) do
