@@ -1,0 +1,129 @@
+# Asset contribution, storage and access
+
+Status: **Proposed**. Nothing here is implemented. Research date 2026-12-10. Derived from Amendment 1 of `../product/charter.md`.
+
+Purpose: define how people contribute assets and, more importantly, how other people then use them. A catalogue entry alone does not deliver value. The unit of value is "a colleague found it and could use it".
+
+## 1. Independent concepts
+
+These are five separate concepts. A schema or API that merges any two of them should be challenged.
+
+| Concept | Question it answers | Examples |
+| --- | --- | --- |
+| Asset type | What is it for the user? | web app, script, bot, snippet, prompt, LLM artifact, MCP server, automation, internal API, browser extension, dataset, document |
+| Registration method | How did it enter Idavoll? | web form, snippet paste, file upload, external URL, repository reference or import, MCP, REST API, external discovery |
+| Source representation | What does Idavoll hold that describes the content? | none (metadata only), inline text, uploaded artifact, external URL, repository reference |
+| Storage mechanism | Where do the bytes live? | PostgreSQL (inline text, small artifacts), external only |
+| Execution environment | Where does it run, if anywhere? | none, external web host, a chat platform, a workflow platform, the user's own machine |
+
+Rules:
+
+- Registration method is provenance, not a property of the asset. One asset can be registered by web form and later updated through the API.
+- Idavoll has no execution environment of its own and never will in the MVP. "Execution environment" is a documented fact about the asset, not something Idavoll provides.
+- Source representation and storage are decoupled so that a snippet can be inline today and an object-store blob later without changing asset semantics.
+- Provider-specific features (a Custom GPT, a Claude Project, a Copilot Studio agent) are not asset types. They are external references with an access method and documented prerequisites. Reason in section 4.
+
+## 2. Contribution methods in the first MVP
+
+| Method | What the contributor provides | Needs repo, deployment, AI assistant or engineering knowledge? |
+| --- | --- | --- |
+| Manual web registration | Name, purpose, type, how to use, access requirements, link or none | No |
+| Direct snippet submission | Pasted text (script, prompt, query, config) with a title and usage notes | No |
+| External reference | URL of something hosted elsewhere plus usage and access notes | No |
+| MCP registration | The same metadata, submitted by an assistant on the user's behalf | No (the assistant is optional) |
+
+Deferred, designed for but not built in the MVP: file and artifact upload, repository import, REST registration for third parties, external discovery integrations. REST is the same domain service the web and MCP use and is added when a client needs it.
+
+All methods go through one domain service. Each records its registration method as provenance on the audit event.
+
+## 3. How users access and use a shared asset
+
+This is the part a catalogue cannot skip. The access mechanism differs per kind of asset, so it is modelled as data on the asset: an ordered list of *access methods* the owner documents, plus *prerequisites* the viewer must satisfy.
+
+### 3.1 Access methods (proposed vocabulary)
+
+| Access method | What the viewer does | Typical assets |
+| --- | --- | --- |
+| Open link | Follows a URL to an externally hosted application, page or chat | web apps, internal apps, hosted bots, dashboards |
+| Copy content | Copies inline text from Idavoll | snippets, prompts, queries, config |
+| Download | Downloads a stored file | scripts, documents, templates, installers (later: uploads) |
+| Follow instructions | Reads the owner's steps, for example "install the extension from X", "import this flow" | browser extensions, automations, desktop tools |
+| Connect | Copies connection details | MCP servers, internal APIs |
+| Join or invite | Opens an invite link or channel | chat bots |
+| Request access | Asks the owner or a named group for access to something Idavoll does not control | anything gated by licence, role or group |
+
+Idavoll displays these on the asset page and card. It does not run, proxy or install anything.
+
+### 3.2 Prerequisites on the card
+
+Evidence that access depends on more than a link (sources in section 6):
+
+- **Licence or seat.** Microsoft Copilot Studio agents can only be shared with users who have a per-user licence.
+- **Identity and group.** Claude Projects on Team and Enterprise plans are shared with the organisation, invited people or, on Enterprise, groups. Copilot Studio shares with users, security groups or the whole organisation.
+- **Connection credentials.** Copilot Studio documents that connections are tied to each agent user's identity, so an agent can work for its maker and fail for everyone else.
+- **Admin switches.** Claude organisation owners can turn project sharing off.
+
+So an asset documents *access requirements* as structured data: required platform or account, licence or seat, group or role, network location (for example VPN), and free-text notes. The charter already requires access requirements on the card (sec. 11). Structured entries let search answer "what can I actually use".
+
+### 3.3 Access control: two separate layers
+
+| Layer | Controlled by | Idavoll's role |
+| --- | --- | --- |
+| Who can see and retrieve the entry and any stored content | Idavoll | Enforces visibility. First MVP: private or shared with named teams. |
+| Who can use the underlying application, bot or artifact | The hosting platform | Documents the requirement and offers "Request access". Does not enforce. |
+
+Idavoll never claims to grant access it does not control. A "Request access" action sends a notification to the owner; it does not provision anything.
+
+### 3.4 Usage signals
+
+Outside the request path, with nothing mandatory:
+
+- First-party, lightweight events Idavoll can observe itself: asset viewed, access method opened, content copied, file downloaded. These feed reuse metrics and show owners that their work is used.
+- Optional external usage analytics through integrations (a gateway, an IdP log, a tool such as Menagerai). Ingested later as observed facts with a source. Not required for the MVP.
+
+"Access method opened" is recorded when the user clicks inside Idavoll. It does not mean the application was used successfully. The UI and metrics must say "opens", not "users".
+
+## 4. Provider volatility
+
+OpenAI's help page states that Custom GPTs are being retired in favour of plugins, with standard retirement scheduled for 2026-12-11 and new GPT creation already ended for affected Enterprise workspaces. A model that made "Custom GPT" a first-class asset type would be obsolete on arrival.
+
+Decision proposed: LLM artifacts are registered as ordinary assets. The type is generic (prompt, agent, assistant, project), the content is inline text or an external reference, and the platform is a documented prerequisite, not a code path. Idavoll contains no provider-specific logic, which also keeps it independent of Claude, OpenAI and Microsoft.
+
+## 5. Storage and untrusted content
+
+No additional infrastructure beyond PostgreSQL and Oban.
+
+### 5.1 Storage (proposed)
+
+- Inline text (snippets, prompts, notes) is stored in PostgreSQL with a size limit.
+- Uploaded artifacts, when added, are stored in PostgreSQL (`bytea`) under a small size limit behind a storage behaviour, so an object store can replace it later without changing callers. Ceiling: large files and many versions will bloat the database. Upgrade path: a file or object-store backend when a real limit is hit.
+- External references store only the URL and descriptive metadata. Idavoll does not fetch or mirror them in the MVP.
+
+### 5.2 Versioning
+
+- Internally stored content is versioned: each edit creates an `AssetVersion` with who, when and a content hash. Older versions stay readable by owners.
+- External references carry a declared version string only, since Idavoll cannot see what changes behind the URL.
+
+### 5.3 Untrusted content rules (proposed, to be covered by the threat model)
+
+- Idavoll never executes uploaded or submitted content, and has no mandatory execution environment.
+- Render text as text. Never render user HTML, SVG or Markdown with raw HTML inline on the Idavoll origin.
+- Serve downloads with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and a restrictive `Content-Security-Policy`. Do not trust uploaded content types.
+- Enforce size, count and type limits. Record a SHA-256 hash with every stored artifact.
+- External URLs are untrusted: validate scheme (http and https only), show the destination host, never fetch them server-side without SSRF protection (blocklist of internal ranges, redirects, DNS rebinding).
+- Metadata and snippets can carry prompt injection aimed at assistants that read them through MCP or the API. Responses mark user-authored text as data and bound its length.
+- Optional malware scanning is an integration, not a built-in feature.
+
+## 6. Sources
+
+- OpenAI, "Creating a GPT": https://help.openai.com/en/articles/8554397-creating-a-gpt (retirement notice, sharing and workspace limits).
+- Anthropic, "Project visibility and sharing": https://support.claude.com/en/articles/9519189-project-visibility-and-sharing (organisation, invite and group sharing; owners can disable sharing).
+- Microsoft, "Share agents with other users": https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots (per-user licence, security groups, identity-bound connections).
+
+## 7. Open questions
+
+- Is "Request access" a notification only in the MVP, or does it need a tracked request with status?
+- Which access requirement fields are structured and which are free text? Start minimal and let usage show what to structure.
+- Is a first-party "opens" counter acceptable to the organisation's privacy rules? It records who opened what.
+- Where does the line sit between an MCP server asset that documents "Connect" details and Idavoll handing out credentials? Proposed: it never stores or issues secrets.
+- Maximum artifact size and allowed types for the later upload method.

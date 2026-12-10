@@ -18,6 +18,8 @@ Assumptions not yet verified:
 
 ## 2. Conflicts and weak points in the mandate
 
+Written before Amendment 1. Item 3 (three clients) is superseded by D2. Items 9 and 10 (verified dates, ownership continuity) are deferred by the owner. The remaining items stand.
+
 1. **Lifecycle diagram contradicts the "separate dimensions" rule (sec. 9).** The diagram turns "Publish" into a lifecycle transition (Experimental to Community) and "Production graduation" into another (Community to Managed). That merges lifecycle, publication and governance tier into one state machine, which the same section forbids. Needs a decision, see **D1**.
 2. **Eighteen entities versus YAGNI (sec. 8 vs sec. 7).** Phase 1 needs roughly Organisation, Identity, Team, SoftwareAsset, Ownership, AuditEvent. The rest (Policy, PolicyEvaluation, Evidence, Finding, Waiver, RiskAssessment, DataClassification, Deployment, Integration, Publication) belong to Phases 2 and 3. Design all eighteen on paper, build six.
 3. **Three clients in the MVP (sec. 17).** Phase 1 lists LiveView, REST and MCP. The MCP-first thesis is the differentiator, so MCP and LiveView must ship. REST can be deferred or generated from the same contract. See **D2**.
@@ -40,46 +42,63 @@ Assumptions not yet verified:
 | R2 | Scope creep from eighteen entities, three clients and a policy engine. | Vertical slice below. Defer entities and REST. |
 | R3 | Agent confirmation can be bypassed or forged. | Item 4 above. |
 | R4 | Metadata becomes a prompt-injection channel. | Threat model, output encoding and length limits in MCP responses. |
-| R5 | Orphaned ownership gives false assurance. | Attestation expiry, identity lifecycle sync (D5). |
+| R5 | Orphaned ownership gives false assurance. | Deferred by the owner (D5). Revisit after the first slice shows real usage. |
 | R6 | Provenance omitted from the first schema, forcing data rewrites. | D4 before the first migration. |
 | R7 | Coupling to Ravner through shared concepts or database. | Constraints already recorded in `idavoll-4d2` and `idavoll-qxn`. |
 
-## 4. Decisions needed
+## 4. Decisions (all Proposed unless stated)
 
-| ID | Question | Recommendation |
-|---|---|---|
-| D1 | How to model lifecycle, publication, governance and runtime status? | Four independent fields. Lifecycle: draft, experimental, community, managed, retired, archived, with allowed transitions in code. Publication: visibility scope and state, independent of lifecycle. Governance status: derived from policy evaluations, never hand-set. Runtime status: observed only. Reconcile the diagram with this in the domain model. |
-| D2 | Which clients ship in Phase 1? | LiveView and MCP. REST in Phase 1 only as the minimum needed by the integration contract. |
-| D3 | Confirmation model for consequential MCP operations? | Propose and confirm. Confirmation by a human web session. Experimental registration stays single-step. |
-| D4 | Provenance model? | Governance-relevant facts are records with value, kind (declared, observed, inferred), source and timestamp. Plain columns only for descriptive data. |
-| D5 | Ownership verification? | Owners attest periodically. Attestation expiry downgrades "verified ownership". IdP lifecycle sync is later. |
-| D6 | Authentication in Phase 1? | OIDC as the production path, with a dev-only local login. API and MCP use scoped service tokens, like Ravner. Avoid building a password product. |
-| D7 | Tenancy shape? | `organisation_id` on every tenant table, one organisation per deployment, scoping enforced in context functions and covered by tests. No row-level security or multi-tenant infrastructure yet. |
-| D8 | UI design system? | Bead `idavoll-261` (Synergy vs adapt vs own). Audience is non-technical employees. |
-| D9 | Licence? | Bead `idavoll-6ka`. Owner decision. |
+Revised after Amendment 1 of the charter (2026-12-10). The owner has settled direction (enablement-first, several contribution methods, single organisation, deferrals). The rest below is **Proposed**, not decided.
 
-## 5. Proposed smallest useful vertical slice
+| ID | Question | Proposal | Status |
+| --- | --- | --- | --- |
+| D1 | Lifecycle, publication, governance, runtime status | Independent fields. Start with lifecycle and visibility only. Governance and runtime status are added when the deferred capabilities arrive. Reconcile the charter diagram in the domain model. | Proposed |
+| D2 | Clients in the first slice | Web (LiveView) and MCP, both calling the same domain services. REST is added when a client needs it. | Proposed |
+| D3 | Confirmation for consequential MCP operations | Registration and edits need no extra step. Destructive or visibility-widening operations get a confirm step by a human session. | Proposed |
+| D4 | Provenance of facts | Needed before deferred policy and reconciliation work, not for the first slice. Record registration method on every audit event now. Full declared, observed and inferred records come with evidence. | Proposed |
+| D5 | Ownership verification and expiry | Deferred by the owner. First slice has an authenticated owner and an audit trail only. | Deferred |
+| D6 | Authentication | OIDC for the production path with a dev-only local login. Service tokens for MCP and API. | Proposed |
+| D7 | Tenancy | Single organisation per deployment. One organisation record, no `organisation_id` on every table. Adding multi-tenancy later is a migration, accepted as a cost. | Proposed |
+| D8 | UI design system | Tracked in bead `idavoll-261`. | Open |
+| D9 | Licence | Tracked in bead `idavoll-6ka`. Unlicensed until the owner decides. | Open |
+| D10 | Concept separation and storage | Asset type, registration method, source representation, storage mechanism and execution environment are independent. PostgreSQL-only storage with a storage behaviour. See `../architecture/asset-access-and-contribution.md`. | Proposed |
+| D11 | Access methods and prerequisites as data | Owners document how to use an asset. Idavoll displays it and never executes or grants access. | Proposed |
 
-Scope: one organisation, authenticated identities, teams, assets, ownership, audit trail. No policies, evidence, publication workflow or integrations.
+## 5. First vertical slice
 
-- **Domain:** Organisation, Identity, Team, SoftwareAsset (type, name, purpose, lifecycle fixed to experimental at registration), Ownership (business and technical owners), AuditEvent (append-only, written in the same transaction as the change).
-- **Operations (domain services):** register (idempotency key, returns duplicate candidates), search, get, update, retire.
-- **Clients:** LiveView (Discover, My Apps, Register) and MCP (`search_assets`, `register_asset`, `get_asset`, `update_asset`, `retire_asset`). Both call the same domain service.
+Goal: the smallest product that validates voluntary adoption. One organisation, authenticated identities, teams, assets.
 
-Measurable acceptance criteria:
+The slice must demonstrate, end to end:
 
-1. Registering an asset without any repository or deployment succeeds through both clients.
-2. Replaying `register_asset` with the same idempotency key returns the same asset id and creates no second record.
-3. Registering a similar asset returns duplicate candidates and still lets the caller proceed.
-4. Every mutation creates exactly one AuditEvent in the same transaction, and a failed mutation creates none.
-5. A user in organisation A can never read or change organisation B data (test for every context function).
-6. An asset must have a business owner and a technical owner to register.
-7. The same behaviour holds through LiveView and MCP (shared contract tests).
-8. The slice runs with no Ravner, Backstage, Git or LLM configured.
-9. Time from "start register" to "asset persisted" is recorded as a `:telemetry` event.
+1. Register an asset through MCP or the web interface.
+2. Associate it with an authenticated owner.
+3. Manage it through My Apps.
+4. Share it with a team.
+5. Discover it through the internal marketplace.
+6. Access its documented usage or execution mechanism.
+7. Make it visible to governance administrators.
+8. Maintain an auditable history.
 
-## 6. Next steps after review
+Contribution methods in the slice: manual web registration, direct snippet submission, external reference, MCP registration. File upload, repository import, third-party REST and discovery integrations are designed for, not built.
 
-1. Owner answers D1 to D9 (or defers with a reason).
-2. Update `idavoll-4d2` (domain model) and `idavoll-qxn` (MVP criteria) with the answers.
-3. Write ADRs for the accepted decisions, then the threat model (`idavoll-mjd`) before any exposed interface.
+Out of the slice: ownership expiry, reconciliation, policy evaluation, publication workflow beyond team sharing, Backstage, Ravner, usage analytics integrations.
+
+Measurable acceptance criteria (Proposed):
+
+1. A user with no repository and no AI assistant registers a snippet through the web interface and sees it in My Apps.
+2. The same asset can be registered with an external URL and documented access steps, through the web interface and through MCP, with the same result.
+3. The registered asset has an authenticated owner. The owner cannot be blank.
+4. Sharing with a team makes the asset appear in the marketplace for members of that team, and for nobody else. A test covers a non-member.
+5. The asset page shows its documented access methods and prerequisites. Copying a snippet and following an external link are possible from the page.
+6. A governance administrator can list and open every asset regardless of sharing.
+7. Every create, edit, share and retire action writes exactly one audit event in the same transaction, recording the registration method and actor. A failed action writes none.
+8. Replaying the same registration with the same idempotency key does not create a second asset.
+9. Submitted snippets and URLs are treated as untrusted: text is rendered escaped, URLs are limited to http and https, and nothing submitted is executed. A test covers HTML in a snippet.
+10. The slice runs with no Ravner, Backstage, Git provider or LLM configured.
+11. Time from starting registration to a persisted asset is emitted as a `:telemetry` event.
+
+## 6. Next steps
+
+1. Review the Proposed decisions above and `../architecture/asset-access-and-contribution.md`.
+2. Update `idavoll-4d2` (domain model), `idavoll-qxn` (slice) and `idavoll-mjd` (threat model) from them.
+3. Write ADRs for the decisions the owner accepts.

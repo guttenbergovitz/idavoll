@@ -10,8 +10,8 @@ defmodule IdavollWeb.LandingLive do
       problem:
         "Employees now build bots, scripts, agents and apps in an afternoon. Nobody records that they exist, so nobody owns them when they break.",
       points: [
-        "Register an app in one conversation with your AI assistant, over MCP.",
-        "Registration works without a repository, a deployment or access to source code.",
+        "Register in minutes: fill in a form, paste a snippet, link an app, or ask your AI assistant.",
+        "No repository, deployment or engineering skill required.",
         "Idavoll looks for similar tools first, so nobody builds the fifth expense bot.",
         "A named business owner and technical owner from day one."
       ],
