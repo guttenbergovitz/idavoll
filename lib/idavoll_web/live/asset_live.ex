@@ -9,6 +9,7 @@ defmodule IdavollWeb.AssetLive do
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.AssetLabels
   alias IdavollWeb.CodeComponents
+  alias Idavoll.Catalogue.UseGuide
   alias IdavollWeb.RedactionComponents, as: Redaction
   import Redaction, only: [redact_form: 1, redaction_history: 1]
 
@@ -44,6 +45,7 @@ defmodule IdavollWeb.AssetLive do
     |> assign(:artifact, artifact)
     |> assign(:preview, preview(revision, artifact))
     |> assign(:skill, skill(socket.assigns.asset, revision))
+    |> assign(:guide, UseGuide.build(socket.assigns.asset))
   end
 
   # A skill zip is read in memory for its name, description, file list and SKILL.md (spec 0011).
@@ -289,6 +291,36 @@ defmodule IdavollWeb.AssetLive do
 
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
+            <section id="how-to-use" aria-labelledby="how-to-use-title">
+              <h2
+                id="how-to-use-title"
+                class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500"
+              >
+                How to use it
+              </h2>
+              <ol class="space-y-2 text-sm font-light leading-relaxed">
+                <li
+                  :for={{step, index} <- Enum.with_index(@guide.steps, 1)}
+                  class="flex gap-3"
+                >
+                  <span class="w-5 shrink-0 text-neutral-400">{index}.</span>
+                  <span>{step}</span>
+                </li>
+              </ol>
+              <p id="how-to-use-source" class="mt-3 text-2xs font-light text-neutral-500">
+                <%= if @guide.verified_on do %>
+                  Checked on
+                  <time datetime={Date.to_iso8601(@guide.verified_on)}>{Calendar.strftime(
+                    @guide.verified_on,
+                    "%-d %B %Y"
+                  )}</time>
+                  against {@guide.source}. Vendor screens change.
+                <% else %>
+                  {UseGuide.general_note()}
+                <% end %>
+              </p>
+            </section>
+
             <div :if={@artifact} id="asset-file">
               <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
@@ -422,7 +454,7 @@ defmodule IdavollWeb.AssetLive do
 
             <div :if={@asset.usage_notes} id="asset-usage">
               <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
-                How to use it
+                Notes from the owner
               </h2>
               <p class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300">
                 {@asset.usage_notes}
