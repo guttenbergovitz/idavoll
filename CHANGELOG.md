@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The edit form asks only what fits the type. Skills, prompts, scripts, hosted assistants and connectors no longer ask where they run, skills, prompts and scripts show a link only when they have one, prompts have no language, and the fields change as soon as the type is changed. Hidden fields keep their stored values.
+
 ## [0.6.0] - 2026-12-11
 
 Snippets that look like code, skills and agents, guided registration, connectors and OpenID Connect hardening.

@@ -6,7 +6,7 @@ defmodule IdavollWeb.EditAssetLive do
   use IdavollWeb, :live_view
 
   alias Idavoll.Catalogue
-  alias IdavollWeb.{AssetLabels, AssetParams}
+  alias IdavollWeb.{AssetFieldRules, AssetLabels, AssetParams}
   alias IdavollWeb.SecretWarningComponents, as: SecretWarning
   import SecretWarning, only: [secret_warning: 1]
   import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
@@ -211,7 +211,7 @@ defmodule IdavollWeb.EditAssetLive do
             label="What kind of thing is it?"
             options={AssetLabels.asset_type_options()}
           />
-          <div :if={@asset.source_kind == :inline_text}>
+          <div :if={AssetFieldRules.language?(@form[:asset_type].value, @asset)}>
             <.input
               field={@form[:content_language]}
               type="select"
@@ -220,6 +220,7 @@ defmodule IdavollWeb.EditAssetLive do
             />
           </div>
           <.input
+            :if={AssetFieldRules.link?(@form[:asset_type].value, @asset, @form.params)}
             field={@form[:external_url]}
             type="url"
             label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
@@ -227,6 +228,7 @@ defmodule IdavollWeb.EditAssetLive do
           />
           <.connector_fields :if={connector_form?(nil, @form)} form={@form} />
           <.input
+            :if={AssetFieldRules.environment?(@form[:asset_type].value)}
             field={@form[:execution_environment]}
             type="select"
             label="Where does it run?"
@@ -235,7 +237,7 @@ defmodule IdavollWeb.EditAssetLive do
           <.input
             field={@form[:platform_id]}
             type="select"
-            label="Which platform is it on?"
+            label="Where does it live?"
             options={PlatformComponents.options(@platforms, @asset.platform_id)}
           />
           <.platform_note platform={

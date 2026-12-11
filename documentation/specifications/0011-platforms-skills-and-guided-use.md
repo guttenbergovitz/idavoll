@@ -100,7 +100,7 @@ Checked against vendor documentation on 2026-12-11: only **uploading a skill to 
 Deviations:
 
 - "What is it?" is a row of shortcuts above the form, with nothing selected at first. Until the owner chooses, the full form is shown as before, so existing flows and tests keep working. Choosing a kind fixes the type, how it is added and where it runs, hides those fields and submits them as hidden inputs. "Something else" brings the full form back.
-- Only the registration form is contextual. The edit form still shows every field (bead `idavoll-2be.28` stays open for it).
+- The edit form follows the same rules through `IdavollWeb.AssetFieldRules` (bead `idavoll-2be.28`): no environment question for types where it is implied, a link only where it fits or exists, no language for prompts. Hidden fields are not submitted, so their stored values stay.
 - Templates only fill in the platform name. The link, file name and owner notes are shown by other parts of the page, so no owner text enters the steps (also over MCP).
 - Download and Open already existed: Open leaves with `rel="noopener noreferrer"` and shows the host.
 - Connector and MCP server fields (endpoint, authentication, data touched) belong to step 4 (`idavoll-aqt`); the connector template is general until then.
