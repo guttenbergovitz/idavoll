@@ -7,8 +7,8 @@
 - `architecture/asset-access-and-contribution.md`: contribution methods, access methods, storage and untrusted content.
 - `architecture/threat-model.md`: threats, mitigations and security regression tests for the first slice.
 - `architecture/`: integration contracts still to be written (Phase 3).
-- `adr/`: architecture decision records. 0001 process, 0002 deployment and tenancy, 0003 authentication, 0004 clients and domain services, 0005 asset concepts and storage, 0006 Ash for governance domains, 0007 explicit source representation, 0008 MCP authentication, 0009 UI design system, 0010 governance content access.
-- `specifications/`: feature specs with acceptance criteria (0001 review fixes, 0002 My Apps, 0003 sharing and marketplace, 0004 MCP).
+- `adr/`: architecture decision records. 0001 process, 0002 deployment and tenancy, 0003 authentication, 0004 clients and domain services, 0005 asset concepts and storage, 0006 Ash for governance domains, 0007 explicit source representation, 0008 MCP authentication, 0009 UI design system, 0010 governance content access, 0011 OAuth authorisation server, 0012 platform allow-list.
+- `specifications/`: feature specs with acceptance criteria (0001 review fixes, 0002 My Apps, 0003 sharing and marketplace, 0004 MCP, 0005 to 0010 review fixes, governance view, redaction, OAuth, secret detection and uploads, 0011 platforms, skills and guided use).
 - `security/`: security reviews and their findings.
 - `research/`: spikes and investigations with evidence (0001 MCP client compatibility).
 - `roadmap.md`: phase intent. Tracked work lives in beads.
