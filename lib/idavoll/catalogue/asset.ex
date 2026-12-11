@@ -16,6 +16,8 @@ defmodule Idavoll.Catalogue.Asset do
     :script,
     :snippet,
     :prompt,
+    :skill,
+    :agent,
     :llm_artifact,
     :bot,
     :mcp_server,
@@ -240,6 +242,7 @@ defmodule Idavoll.Catalogue.Asset do
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
       change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ValidateSkill)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
@@ -379,6 +382,7 @@ defmodule Idavoll.Catalogue.Asset do
       )
 
       change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ValidateSkill)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end

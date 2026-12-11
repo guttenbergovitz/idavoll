@@ -43,6 +43,15 @@ defmodule IdavollWeb.AssetLive do
     |> assign(:revision, revision)
     |> assign(:artifact, artifact)
     |> assign(:preview, preview(revision, artifact))
+    |> assign(:skill, skill(socket.assigns.asset, revision))
+  end
+
+  # A skill zip is read in memory for its name, description, file list and SKILL.md (spec 0011).
+  defp skill(asset, revision) do
+    case Catalogue.skill_info(asset, revision) do
+      {:ok, info} -> info
+      :error -> nil
+    end
   end
 
   defp artifact(%{artifact: %Idavoll.Catalogue.AssetArtifact{} = artifact}), do: artifact
@@ -306,6 +315,35 @@ defmodule IdavollWeb.AssetLive do
                   {Base.encode16(@artifact.sha256, case: :lower)}
                 </dd>
               </dl>
+              <div :if={@skill} id="skill-panel" class="mb-4 space-y-4">
+                <div>
+                  <h3 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Skill</h3>
+                  <p id="skill-name" class="mt-1 text-lg font-light">{@skill.name}</p>
+                  <p
+                    id="skill-description"
+                    class="text-sm font-light text-neutral-600 dark:text-neutral-400"
+                  >
+                    {@skill.description}
+                  </p>
+                </div>
+                <div>
+                  <h3 class="mb-1 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                    Files in the archive
+                  </h3>
+                  <ul id="skill-files" class="font-mono text-xs">
+                    <li :for={file <- @skill.files} class="flex justify-between gap-4">
+                      <span class="break-all">{file.path}</span>
+                      <span class="shrink-0 text-neutral-500">{human_size(file.size)}</span>
+                    </li>
+                  </ul>
+                </div>
+                <CodeComponents.code_block
+                  id="skill-preview"
+                  code={@skill.skill_md}
+                  language={:markdown}
+                  title="SKILL.md"
+                />
+              </div>
               <pre
                 :if={@preview}
                 id="artifact-preview"

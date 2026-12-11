@@ -56,7 +56,32 @@ defmodule Idavoll.Mcp.View do
 
   defp platform(_asset), do: nil
 
-  def detail(%Asset{} = asset, owners) do
+  @max_listed_files 100
+
+  @doc """
+  What a skill archive says about itself, from `Catalogue.skill_info/2`. The name, description
+  and paths were written by the uploader, so they sit under `user_content`. File contents other
+  than `SKILL.md` are never returned.
+  """
+  def skill({:ok, info}) do
+    %{
+      "user_content" => %{
+        "name" => clean(info.name, :label),
+        "description" => clean(info.description, :summary),
+        "files" =>
+          info.files
+          |> Enum.take(@max_listed_files)
+          |> Enum.map(&%{"path" => clean(&1.path, :label), "size_bytes" => &1.size})
+      },
+      "skill_md" => "Read its text with get_asset_content.",
+      "file_count" => length(info.files),
+      "files_truncated" => length(info.files) > @max_listed_files
+    }
+  end
+
+  def skill(:error), do: nil
+
+  def detail(%Asset{} = asset, owners, skill \\ :error) do
     revision = List.first(asset.revisions || [])
     {content, truncated?} = bounded(revision && revision.content, :content)
 
@@ -70,6 +95,7 @@ defmodule Idavoll.Mcp.View do
       "runs_in" => to_string(asset.execution_environment),
       "revision" => revision && revision.number,
       "file" => revision && file(revision),
+      "skill" => skill(skill),
       "content_truncated" => truncated?,
       "access_methods" =>
         Enum.map(asset.access_methods || [], fn m ->
@@ -105,7 +131,7 @@ defmodule Idavoll.Mcp.View do
       "offset" => offset,
       "next_offset" => if(next < read.total_length, do: next),
       "total_length" => read.total_length,
-      "sha256" => revision.content_sha256,
+      "sha256" => read[:sha256] || revision.content_sha256,
       "contains_control_characters" => read.suspicious?,
       "file" => file(revision),
       "user_content" => %{"content" => chunk},
