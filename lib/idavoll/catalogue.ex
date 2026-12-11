@@ -17,7 +17,8 @@ defmodule Idavoll.Catalogue do
     GovernanceAccess,
     IdempotencyKey,
     PendingAction,
-    Platform
+    Platform,
+    SkillArchive
   }
 
   alias Idavoll.Repo
@@ -644,17 +645,51 @@ defmodule Idavoll.Catalogue do
       else: {:error, :binary_artifact}
   end
 
-  def revision_chunk(revision, offset, length) do
-    content = revision.content || ""
+  def revision_chunk(revision, offset, length),
+    do: {:ok, text_chunk(revision.content || "", offset, length)}
+
+  @doc """
+  Like `revision_chunk/3`, but a skill stored as a zip reads the text of its `SKILL.md`
+  (spec 0011, section 4). The chunk then carries the SHA-256 of that text.
+  """
+  def revision_chunk(%Asset{} = asset, revision, offset, length) do
+    case skill_info(asset, revision) do
+      {:ok, info} ->
+        sha256 = Base.encode16(:crypto.hash(:sha256, info.skill_md), case: :lower)
+        {:ok, info.skill_md |> text_chunk(offset, length) |> Map.put(:sha256, sha256)}
+
+      :error ->
+        revision_chunk(revision, offset, length)
+    end
+  end
+
+  defp text_chunk(content, offset, length) do
     codepoints = String.codepoints(content)
 
-    {:ok,
-     %{
-       text: codepoints |> Enum.slice(offset, length) |> Enum.join(),
-       total_length: length(codepoints),
-       suspicious?: ArtifactFile.suspicious?(content)
-     }}
+    %{
+      text: codepoints |> Enum.slice(offset, length) |> Enum.join(),
+      total_length: length(codepoints),
+      suspicious?: ArtifactFile.suspicious?(content)
+    }
   end
+
+  @doc """
+  Name, description, `SKILL.md` text and file list of a skill stored as a zip. The revision must
+  already be authorised by the caller. The archive is read in memory, never unpacked.
+  """
+  def skill_info(%Asset{asset_type: :skill}, %{
+        id: revision_id,
+        artifact: %AssetArtifact{media_type: "application/zip"}
+      }) do
+    with {:ok, data} <- ArtifactStorage.fetch(revision_id),
+         {:ok, info} <- SkillArchive.parse(data) do
+      {:ok, info}
+    else
+      _ -> :error
+    end
+  end
+
+  def skill_info(_asset, _revision), do: :error
 
   defp pick_revision(_revisions, current, nil, _owner?), do: current
 

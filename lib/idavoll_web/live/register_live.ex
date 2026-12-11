@@ -272,6 +272,14 @@ defmodule IdavollWeb.RegisterLive do
             </p>
           </div>
 
+          <p
+            :if={@mode == "upload"}
+            id="skill-hint"
+            class="-mt-2 mb-4 text-xs font-light text-neutral-500"
+          >
+            Uploading a skill? Choose "Skill" above and a .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
+          </p>
+
           <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
 
           <.input

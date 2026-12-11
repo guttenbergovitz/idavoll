@@ -76,6 +76,21 @@ Acceptance criteria:
 
 Each step is a bead and ships on its own.
 
+## Implementation notes: step 2 (skills and agents)
+
+Implemented in `Idavoll.Catalogue.SkillArchive` (own central-directory reader), `Changes.ValidateSkill`, the skill panel on the asset page and the MCP additions. Tests: `test/idavoll/catalogue/skill_archive_test.exs`, `test/idavoll/catalogue_skills_test.exs`, `test/idavoll_web/live/skill_upload_live_test.exs`, `test/idavoll_web/mcp/mcp_skill_test.exs`.
+
+Limits (constants in `SkillArchive`): 500 entries, 50 MB uncompressed in total, compression ratio 100:1 (checked above 1 MB expanded), paths up to 255 bytes, `SKILL.md` up to 256 KB, front matter up to 8 KB. Declared sizes are not trusted: inflating stops at the declared size and the CRC must match. Zip64, encryption, duplicate paths, absolute paths, backslashes and `..` are refused.
+
+Deviations and additions:
+
+- Only a skill stored as a file is validated. A skill pasted as text or held as a link is not.
+- The front matter reader handles flat `key: value` lines, quotes and `>`/`|` blocks, not full YAML, to avoid alias bombs.
+- The secret scan covers `SKILL.md` and up to 50 text files of at most 64 KB (1 MB in total); other members are not read.
+- The archive is parsed again on each asset page view and MCP read (at most 5 MB, one small inflate). Storing the parsed metadata is a later optimisation.
+- `agent` is a plain type; it has no archive rules yet.
+- The existing type `llm_artifact` is now labelled "AI assistant on another platform" to tell it apart from "Agent".
+
 ## 9. Open points
 
 - The exact installation steps per vendor are not written down here on purpose; they are verified against current vendor documentation when the templates are written (step 3).
