@@ -16,6 +16,8 @@ defmodule Idavoll.Catalogue.Asset do
     :script,
     :snippet,
     :prompt,
+    :skill,
+    :agent,
     :llm_artifact,
     :bot,
     :mcp_server,
@@ -36,7 +38,26 @@ defmodule Idavoll.Catalogue.Asset do
     :other
   ]
 
+  # Declared language of a pasted snippet; only a few are coloured on screen (spec 0012).
+  @content_languages [
+    :text,
+    :elixir,
+    :javascript,
+    :html,
+    :json,
+    :bash,
+    :python,
+    :sql,
+    :yaml,
+    :markdown
+  ]
+
+  # How a connector or MCP server signs people in (spec 0011, section 3).
+  @auth_methods [:none, :oauth, :token, :other]
+
   def asset_types, do: @asset_types
+  def auth_methods, do: @auth_methods
+  def content_languages, do: @content_languages
   def execution_environments, do: @execution_environments
 
   postgres do
@@ -81,6 +102,13 @@ defmodule Idavoll.Catalogue.Asset do
       constraints(one_of: [:none, :inline_text, :external_url, :stored_artifact])
     end
 
+    attribute :content_language, :atom do
+      allow_nil?(false)
+      public?(true)
+      default(:text)
+      constraints(one_of: @content_languages)
+    end
+
     attribute :external_url, :string do
       public?(true)
       constraints(max_length: 2048, trim?: true)
@@ -91,6 +119,21 @@ defmodule Idavoll.Catalogue.Asset do
       public?(true)
       default(:none)
       constraints(one_of: @execution_environments)
+    end
+
+    attribute :endpoint_url, :string do
+      public?(true)
+      constraints(max_length: 2048, trim?: true)
+    end
+
+    attribute :auth_method, :atom do
+      public?(true)
+      constraints(one_of: @auth_methods)
+    end
+
+    attribute :data_touched, :string do
+      public?(true)
+      constraints(max_length: 1000, trim?: true)
     end
 
     attribute :execution_notes, :string do
@@ -172,12 +215,16 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :content_language,
         :registered_via,
         :source_kind,
         :external_url,
         :execution_environment,
         :execution_notes,
-        :usage_notes
+        :usage_notes,
+        :endpoint_url,
+        :auth_method,
+        :data_touched
       ])
 
       argument :content, :string do
@@ -213,10 +260,13 @@ defmodule Idavoll.Catalogue.Asset do
       change(set_attribute(:owner_id, actor(:id)))
       change(Idavoll.Catalogue.Changes.ResolvePlatform)
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
+      validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :endpoint_url})
+      validate(Idavoll.Catalogue.Validations.ConnectorDetails)
       validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
       change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ValidateSkill)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
@@ -292,10 +342,14 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :content_language,
         :external_url,
         :execution_environment,
         :execution_notes,
-        :usage_notes
+        :usage_notes,
+        :endpoint_url,
+        :auth_method,
+        :data_touched
       ])
 
       argument(:access_methods, {:array, :map})
@@ -308,6 +362,8 @@ defmodule Idavoll.Catalogue.Asset do
       end
 
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
+      validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :endpoint_url})
+      validate(Idavoll.Catalogue.Validations.ConnectorDetails)
       validate(present(:external_url), where: [attribute_equals(:source_kind, :external_url)])
 
       validate(attribute_does_not_equal(:lifecycle, :retired),
@@ -355,6 +411,7 @@ defmodule Idavoll.Catalogue.Asset do
       )
 
       change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ValidateSkill)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end

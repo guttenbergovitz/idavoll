@@ -63,6 +63,54 @@ defmodule Idavoll.AccountsTest do
       assert Accounts.get_user_by_session_token(token) == nil
     end
 
+    test "a session unused for the idle limit stops working, though it has not expired (review F6)" do
+      user = user_fixture()
+      token = Accounts.create_session_token(user)
+      idle = SessionToken.idle_hours() * 3600 + 60
+
+      Repo.update_all(SessionToken,
+        set: [last_seen_at: DateTime.add(DateTime.utc_now(), -idle, :second)]
+      )
+
+      assert Accounts.get_user_by_session_token(token) == nil
+    end
+
+    test "using a session renews its idle timer, but not on every request (review F6)" do
+      user = user_fixture()
+      token = Accounts.create_session_token(user)
+      recent = DateTime.add(DateTime.utc_now(), -60, :second)
+      stale = DateTime.add(DateTime.utc_now(), -3600, :second)
+
+      Repo.update_all(SessionToken, set: [last_seen_at: recent])
+      assert Accounts.get_user_by_session_token(token).id == user.id
+      assert Repo.one(SessionToken).last_seen_at == recent
+
+      Repo.update_all(SessionToken, set: [last_seen_at: stale])
+      assert Accounts.get_user_by_session_token(token).id == user.id
+      assert DateTime.compare(Repo.one(SessionToken).last_seen_at, stale) == :gt
+    end
+
+    test "signing in deletes sessions that are expired or idle, and only those (review F6)" do
+      old_user = user_fixture()
+      expired = Accounts.create_session_token(old_user)
+      idle = Accounts.create_session_token(old_user)
+      live = Accounts.create_session_token(old_user)
+      hash = &:crypto.hash(:sha256, &1)
+
+      Repo.update_all(from(t in SessionToken, where: t.token_hash == ^hash.(expired)),
+        set: [expires_at: DateTime.add(DateTime.utc_now(), -1, :second)]
+      )
+
+      Repo.update_all(from(t in SessionToken, where: t.token_hash == ^hash.(idle)),
+        set: [last_seen_at: DateTime.add(DateTime.utc_now(), -13 * 3600, :second)]
+      )
+
+      _new = Accounts.create_session_token(user_fixture())
+
+      assert Repo.aggregate(SessionToken, :count) == 2
+      assert Accounts.get_user_by_session_token(live).id == old_user.id
+    end
+
     test "deleting the token signs the session out" do
       token = user_fixture() |> Accounts.create_session_token()
       Accounts.delete_session_token(token)
@@ -71,7 +119,7 @@ defmodule Idavoll.AccountsTest do
   end
 
   describe "OIDC claims to user" do
-    @config %{allowed_domains: [], auto_provision: true}
+    @config %{issuer: "https://idp.example", allowed_domains: [], auto_provision: true}
 
     defp claims(extra),
       do: Map.merge(%{"sub" => "sub-1", "email" => "jan@corp.example", "name" => "Jan"}, extra)
@@ -82,6 +130,52 @@ defmodule Idavoll.AccountsTest do
 
       assert user.oidc_subject == "sub-1"
       assert user.display_name == "Jan"
+    end
+
+    test "stores the issuer with the subject for new and linked users (review F14)" do
+      assert {:ok, user} =
+               Accounts.authenticate_oidc_claims(claims(%{"email_verified" => true}), @config)
+
+      assert user.oidc_issuer == "https://idp.example"
+
+      existing = user_fixture(email: "linked@corp.example")
+
+      assert {:ok, linked} =
+               Accounts.authenticate_oidc_claims(
+                 claims(%{"sub" => "sub-2", "email" => existing.email, "email_verified" => true}),
+                 %{@config | issuer: "https://idp.example/"}
+               )
+
+      assert linked.id == existing.id
+      assert linked.oidc_issuer == "https://idp.example"
+    end
+
+    test "the same subject from another issuer is a different identity (review F14)" do
+      user = user_fixture(oidc_subject: "sub-1", oidc_issuer: "https://old-idp.example")
+
+      assert {:error, :email_linked_to_other_subject} =
+               Accounts.authenticate_oidc_claims(
+                 claims(%{"email" => user.email, "email_verified" => true}),
+                 @config
+               )
+
+      assert {:ok, other} =
+               Accounts.authenticate_oidc_claims(
+                 claims(%{"email" => "new@corp.example", "email_verified" => true}),
+                 @config
+               )
+
+      assert other.id != user.id
+      assert Repo.get!(User, user.id).oidc_issuer == "https://old-idp.example"
+    end
+
+    test "a subject stored before issuers were recorded gets the issuer on sign-in (review F14)" do
+      user = user_fixture(oidc_subject: "sub-1")
+      assert user.oidc_issuer == nil
+
+      assert {:ok, %User{id: id}} = Accounts.authenticate_oidc_claims(claims(%{}), @config)
+      assert id == user.id
+      assert Repo.get!(User, id).oidc_issuer == "https://idp.example"
     end
 
     test "matches an existing user by subject, even if the email changed" do

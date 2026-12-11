@@ -13,6 +13,7 @@ defmodule IdavollWeb.EditAssetLive do
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.PlatformComponents
   import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
+  import IdavollWeb.ConnectorComponents, only: [connector_fields: 1, connector_form?: 2]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -210,12 +211,21 @@ defmodule IdavollWeb.EditAssetLive do
             label="What kind of thing is it?"
             options={AssetLabels.asset_type_options()}
           />
+          <div :if={@asset.source_kind == :inline_text}>
+            <.input
+              field={@form[:content_language]}
+              type="select"
+              label="Language"
+              options={AssetLabels.language_options()}
+            />
+          </div>
           <.input
             field={@form[:external_url]}
             type="url"
             label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
             placeholder="https://"
           />
+          <.connector_fields :if={connector_form?(nil, @form)} form={@form} />
           <.input
             field={@form[:execution_environment]}
             type="select"

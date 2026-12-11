@@ -6,7 +6,9 @@ defmodule IdavollWeb.AssetLabels do
     script: "Script",
     snippet: "Snippet",
     prompt: "Prompt",
-    llm_artifact: "AI assistant or agent",
+    skill: "Skill",
+    agent: "Agent",
+    llm_artifact: "AI assistant on another platform",
     bot: "Bot",
     mcp_server: "MCP server",
     automation: "Automation",
@@ -25,6 +27,32 @@ defmodule IdavollWeb.AssetLabels do
     user_machine: "The user's own computer",
     other: "Somewhere else"
   ]
+
+  @languages [
+    text: "Plain text",
+    elixir: "Elixir",
+    javascript: "JavaScript",
+    html: "HTML",
+    json: "JSON",
+    bash: "Bash",
+    python: "Python",
+    sql: "SQL",
+    yaml: "YAML",
+    markdown: "Markdown"
+  ]
+
+  @auth_methods [
+    none: "No sign-in",
+    oauth: "Sign in with the organisation account",
+    token: "A token the owner hands out",
+    other: "Something else, ask the owner"
+  ]
+
+  def auth_options, do: Enum.map(@auth_methods, fn {value, label} -> {label, value} end)
+  def auth(value), do: Keyword.get(@auth_methods, value, "Not said")
+
+  def language_options, do: Enum.map(@languages, fn {value, label} -> {label, value} end)
+  def language(value), do: Keyword.get(@languages, value, "Plain text")
 
   def asset_type_options, do: Enum.map(@asset_types, fn {value, label} -> {label, value} end)
   def environment_options, do: Enum.map(@environments, fn {value, label} -> {label, value} end)

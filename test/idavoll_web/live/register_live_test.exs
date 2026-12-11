@@ -29,6 +29,27 @@ defmodule IdavollWeb.RegisterLiveTest do
     )
   end
 
+  test "a snippet keeps its declared language and shows as a code block", %{
+    conn: conn,
+    user: user
+  } do
+    {:ok, view, _} = live(conn, ~p"/assets/new")
+    assert has_element?(view, "#register-form select[name='asset[content_language]']")
+
+    assert {:error, {:live_redirect, %{to: "/assets/" <> id} = to}} =
+             view
+             |> snippet_form(%{"content" => "def hi, do: :ok", "content_language" => "elixir"})
+             |> render_submit()
+
+    {:ok, asset} = Catalogue.get_asset(scope_for(user), id)
+    assert asset.content_language == :elixir
+
+    {:ok, show, _} = live(conn, to.to)
+    assert has_element?(show, "#asset-snippet-block #asset-snippet-language", "Elixir")
+    assert has_element?(show, "#asset-snippet.highlight span[class^=k]")
+    assert has_element?(show, "#copy-content[data-target=asset-snippet]")
+  end
+
   test "requires sign-in" do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(build_conn(), ~p"/assets/new")
   end
@@ -112,6 +133,7 @@ defmodule IdavollWeb.RegisterLiveTest do
       "content" => "print('hi')",
       "execution_environment" => "user_machine",
       "usage_notes" => "Run it on Mondays.",
+      "content_language" => "text",
       "registered_via" => "snippet",
       "source_kind" => "inline_text",
       "external_url" => nil,

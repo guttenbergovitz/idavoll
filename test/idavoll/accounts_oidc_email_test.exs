@@ -5,7 +5,7 @@ defmodule Idavoll.AccountsOidcEmailTest do
   alias Idavoll.Accounts
   alias Idavoll.Accounts.User
 
-  @config %{allowed_domains: [], auto_provision: true}
+  @config %{issuer: "https://idp.example", allowed_domains: [], auto_provision: true}
 
   defp claims(extra),
     do: Map.merge(%{"sub" => "sub-1", "email" => "jan@corp.example", "name" => "Jan"}, extra)

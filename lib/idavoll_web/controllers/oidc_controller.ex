@@ -6,7 +6,12 @@ defmodule IdavollWeb.OidcController do
 
   alias Idavoll.Accounts
   alias Idavoll.Accounts.OidcClient
+  alias Idavoll.RateLimiter
   alias IdavollWeb.UserAuth
+
+  # Both routes are open to anonymous visitors and can cause calls to the identity provider, so
+  # each address gets a small budget per minute (security review 0001, F2, threat model TM-D3).
+  plug :rate_limit
 
   def login(conn, _params) do
     case OidcClient.build_authorization_request(redirect_uri(), req_opts()) do
@@ -77,6 +82,22 @@ defmodule IdavollWeb.OidcController do
 
   defp log_reason(%{__exception__: true} = exception), do: exception.__struct__
   defp log_reason(_other), do: :unexpected
+
+  defp rate_limit(conn, _opts) do
+    case RateLimiter.hit(
+           {:oidc, conn.remote_ip},
+           Application.get_env(:idavoll, :oidc_rate_limit, 20)
+         ) do
+      :ok ->
+        conn
+
+      {:error, :rate_limited} ->
+        conn
+        |> put_resp_header("retry-after", "60")
+        |> send_resp(429, "Too many sign-in attempts. Try again in a minute.")
+        |> halt()
+    end
+  end
 
   defp redirect_uri, do: url(~p"/auth/oidc/callback")
 

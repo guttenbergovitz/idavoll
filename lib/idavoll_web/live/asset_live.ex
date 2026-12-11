@@ -8,6 +8,9 @@ defmodule IdavollWeb.AssetLive do
   alias Idavoll.{Accounts, Catalogue}
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.AssetLabels
+  alias IdavollWeb.CodeComponents
+  import IdavollWeb.ConnectorComponents, only: [connector_panel: 1]
+  alias Idavoll.Catalogue.UseGuide
   alias IdavollWeb.RedactionComponents, as: Redaction
   import Redaction, only: [redact_form: 1, redaction_history: 1]
 
@@ -42,6 +45,16 @@ defmodule IdavollWeb.AssetLive do
     |> assign(:revision, revision)
     |> assign(:artifact, artifact)
     |> assign(:preview, preview(revision, artifact))
+    |> assign(:skill, skill(socket.assigns.asset, revision))
+    |> assign(:guide, UseGuide.build(socket.assigns.asset))
+  end
+
+  # A skill zip is read in memory for its name, description, file list and SKILL.md (spec 0011).
+  defp skill(asset, revision) do
+    case Catalogue.skill_info(asset, revision) do
+      {:ok, info} -> info
+      :error -> nil
+    end
   end
 
   defp artifact(%{artifact: %Idavoll.Catalogue.AssetArtifact{} = artifact}), do: artifact
@@ -52,6 +65,9 @@ defmodule IdavollWeb.AssetLive do
     do: ArtifactComponents.text_preview(revision.id, media_type)
 
   defp preview(_revision, _artifact), do: nil
+
+  defp connector?(asset),
+    do: asset.asset_type == :mcp_server or not is_nil(asset.endpoint_url)
 
   defp human_size(bytes) when bytes < 1024, do: "#{bytes} B"
   defp human_size(bytes) when bytes < 1_048_576, do: "#{Float.round(bytes / 1024, 1)} KB"
@@ -279,6 +295,38 @@ defmodule IdavollWeb.AssetLive do
 
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
+            <section id="how-to-use" aria-labelledby="how-to-use-title">
+              <h2
+                id="how-to-use-title"
+                class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500"
+              >
+                How to use it
+              </h2>
+              <ol class="space-y-2 text-sm font-light leading-relaxed">
+                <li
+                  :for={{step, index} <- Enum.with_index(@guide.steps, 1)}
+                  class="flex gap-3"
+                >
+                  <span class="w-5 shrink-0 text-neutral-400">{index}.</span>
+                  <span>{step}</span>
+                </li>
+              </ol>
+              <p id="how-to-use-source" class="mt-3 text-2xs font-light text-neutral-500">
+                <%= if @guide.verified_on do %>
+                  Checked on
+                  <time datetime={Date.to_iso8601(@guide.verified_on)}>{Calendar.strftime(
+                    @guide.verified_on,
+                    "%-d %B %Y"
+                  )}</time>
+                  against {@guide.source}. Vendor screens change.
+                <% else %>
+                  {UseGuide.general_note()}
+                <% end %>
+              </p>
+            </section>
+
+            <.connector_panel :if={connector?(@asset)} asset={@asset} />
+
             <div :if={@artifact} id="asset-file">
               <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
@@ -305,6 +353,35 @@ defmodule IdavollWeb.AssetLive do
                   {Base.encode16(@artifact.sha256, case: :lower)}
                 </dd>
               </dl>
+              <div :if={@skill} id="skill-panel" class="mt-8 mb-6 space-y-6">
+                <div>
+                  <h3 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Skill</h3>
+                  <p id="skill-name" class="mt-1 text-lg font-light">{@skill.name}</p>
+                  <p
+                    id="skill-description"
+                    class="text-sm font-light text-neutral-600 dark:text-neutral-400"
+                  >
+                    {@skill.description}
+                  </p>
+                </div>
+                <div>
+                  <h3 class="mb-1 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                    Files in the archive
+                  </h3>
+                  <ul id="skill-files" class="font-mono text-xs">
+                    <li :for={file <- @skill.files} class="flex justify-between gap-4">
+                      <span class="break-all">{file.path}</span>
+                      <span class="shrink-0 text-neutral-500">{human_size(file.size)}</span>
+                    </li>
+                  </ul>
+                </div>
+                <CodeComponents.code_block
+                  id="skill-preview"
+                  code={@skill.skill_md}
+                  language={:markdown}
+                  title="SKILL.md"
+                />
+              </div>
               <pre
                 :if={@preview}
                 id="artifact-preview"
@@ -343,10 +420,11 @@ defmodule IdavollWeb.AssetLive do
                   </button>
                 </span>
               </div>
-              <pre
+              <CodeComponents.code_block
                 id="asset-snippet"
-                class="max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
-              >{@revision.content}</pre>
+                code={@revision.content}
+                language={@asset.content_language}
+              />
               <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyContent">
                 export default {
                   mounted() {
@@ -382,11 +460,12 @@ defmodule IdavollWeb.AssetLive do
 
             <div :if={@asset.usage_notes} id="asset-usage">
               <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
-                How to use it
+                Notes from the owner
               </h2>
-              <p class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300">
-                {@asset.usage_notes}
-              </p>
+              <p
+                phx-no-format
+                class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300"
+              >{@asset.usage_notes}</p>
             </div>
           </div>
 

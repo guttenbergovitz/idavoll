@@ -4,7 +4,7 @@ defmodule Idavoll.MixProject do
   def project do
     [
       app: :idavoll,
-      version: "0.5.0",
+      version: "0.6.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -89,6 +89,11 @@ defmodule Idavoll.MixProject do
       {:ash_authentication_oauth2_server, "~> 0.5.0"},
       # Declared explicitly: tidewave (dev only) and ash_json_api (all envs) both pull it in.
       {:plug, "~> 1.18"},
+      # Server-side syntax highlighting for snippets (spec 0012); classes only, so the CSP holds.
+      {:makeup, "~> 1.2"},
+      {:makeup_elixir, "~> 1.0"},
+      {:makeup_js, "~> 0.1.0"},
+      {:makeup_html, "~> 1.0"},
       # Quality gates & agentic DX (no runtime footprint)
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false},

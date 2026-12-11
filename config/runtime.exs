@@ -25,17 +25,31 @@ config :idavoll, IdavollWeb.Endpoint,
 
 # OpenID Connect sign-in (ADR 0003). Enabled when issuer, client id and secret are set.
 if issuer = System.get_env("OIDC_ISSUER") do
+  allowed_domains =
+    System.get_env("OIDC_ALLOWED_DOMAINS", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(&(&1 |> String.trim() |> String.downcase()))
+
+  # Off unless asked for: with an empty allowlist every account at the provider would become a
+  # member (security review 0001, F3). The open combination is refused in production.
+  auto_provision = System.get_env("OIDC_AUTO_PROVISION", "false") in ~w(true 1)
+
+  if config_env() == :prod and auto_provision and allowed_domains == [] do
+    raise """
+    OIDC_AUTO_PROVISION is on and OIDC_ALLOWED_DOMAINS is empty: anyone with an account at the
+    identity provider could sign in and become a member. Set OIDC_ALLOWED_DOMAINS to your
+    organisation's email domains, or turn OIDC_AUTO_PROVISION off.
+    """
+  end
+
   config :idavoll,
     oidc: %{
       issuer: issuer,
       client_id: System.fetch_env!("OIDC_CLIENT_ID"),
       client_secret: System.fetch_env!("OIDC_CLIENT_SECRET"),
       provider_label: System.get_env("OIDC_PROVIDER_LABEL", "single sign-on"),
-      allowed_domains:
-        System.get_env("OIDC_ALLOWED_DOMAINS", "")
-        |> String.split(",", trim: true)
-        |> Enum.map(&(&1 |> String.trim() |> String.downcase())),
-      auto_provision: System.get_env("OIDC_AUTO_PROVISION", "true") in ~w(true 1),
+      allowed_domains: allowed_domains,
+      auto_provision: auto_provision,
       # Only for providers that issue organisation-managed emails and omit email_verified
       # (for example Microsoft Entra ID with tenant accounts). Security review 0001, F1.
       trust_email: System.get_env("OIDC_TRUST_EMAIL", "false") in ~w(true 1)

@@ -1,13 +1,15 @@
 defmodule IdavollWeb.Endpoint do
   use Phoenix.Endpoint, otp_app: :idavoll
 
-  # The session will be stored in the cookie and signed,
-  # this means its contents can be read but not tampered with.
-  # Set :encryption_salt if you would also like to encrypt it.
+  # The session is stored in the cookie, signed and encrypted, so the browser cannot read the
+  # OIDC `state`, `nonce` and PKCE verifier in it (security review 0001, F12). The cookie lives
+  # as long as the longest session; the server-side token has its own expiry and idle timeout.
   @session_options [
     store: :cookie,
     key: "_idavoll_key",
     signing_salt: "KCRLJepz",
+    encryption_salt: "wX3b0tTn1Qe8",
+    max_age: 14 * 24 * 60 * 60,
     same_site: "Lax",
     # Secure cookies in production (threat model T9). force_ssl in prod.exs adds HSTS.
     secure: Application.compile_env(:idavoll, :secure_cookies, false)
