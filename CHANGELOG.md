@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+Usage counters and a contextual edit form.
+
+### Added
+- Usage counters: Idavoll counts views, opens, copies, downloads and reads by an assistant for each asset and day, without recording who. Owners see the last 30 days on the asset page, and Discover can order by "Most taken" and shows "N opens". Owners' own visits are not counted (spec 0013).
+
+### Changed
+- The edit form asks only what fits the type. Skills, prompts, scripts, hosted assistants and connectors no longer ask where they run, skills, prompts and scripts show a link only when they have one, prompts have no language, and the fields change as soon as the type is changed. Hidden fields keep their stored values.
+
 ## [0.6.0] - 2026-12-11
 
 Snippets that look like code, skills and agents, guided registration, connectors and OpenID Connect hardening.

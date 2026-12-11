@@ -8,7 +8,7 @@ defmodule Idavoll.Mcp.Tools do
     domain: Idavoll.Mcp.AshDomain,
     authorizers: [Ash.Policy.Authorizer]
 
-  alias Idavoll.{Accounts, Catalogue}
+  alias Idavoll.{Accounts, Catalogue, Usage}
   alias Idavoll.Accounts.Scope
   alias Idavoll.Mcp.{ToolError, View}
 
@@ -74,7 +74,7 @@ defmodule Idavoll.Mcp.Tools do
         case authorize_scope(input) do
           :ok ->
             run_tool(fn ->
-              detail(scope(context), input.arguments.id)
+              detail(scope(context), input.arguments.id, track: true)
             end)
 
           denied ->
@@ -114,6 +114,8 @@ defmodule Idavoll.Mcp.Tools do
                      Catalogue.get_revision(scope(context), a.id, a[:revision]),
                    {:ok, read} <-
                      Catalogue.revision_chunk(asset, revision, offset, View.chunk_size()) do
+                # Reading on in chunks is one read: only the first chunk is counted.
+                if offset == 0, do: Usage.record(scope(context), asset, :mcp)
                 {:ok, View.content_chunk(asset, revision, offset, read)}
               end
             end)
@@ -508,8 +510,10 @@ defmodule Idavoll.Mcp.Tools do
     end
   end
 
-  defp detail(scope, id) do
+  # `track: true` counts an assistant reading the asset (spec 0013); saving one's own asset does not.
+  defp detail(scope, id, opts \\ []) do
     with {:ok, asset} <- Catalogue.get_asset(scope, id) do
+      if opts[:track], do: Usage.record(scope, asset, :mcp)
       skill = Catalogue.skill_info(asset, List.first(asset.revisions || []))
       {:ok, View.detail(asset, owners([asset]), skill)}
     end

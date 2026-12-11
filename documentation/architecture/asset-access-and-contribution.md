@@ -78,7 +78,7 @@ Idavoll never claims to grant access it does not control. A "Request access" act
 
 Outside the request path, with nothing mandatory:
 
-- First-party, lightweight events Idavoll can observe itself: asset viewed, access method opened, content copied, file downloaded. These feed reuse metrics and show owners that their work is used.
+- First-party, lightweight events Idavoll can observe itself: asset viewed, access method opened, content copied, file downloaded. These feed reuse metrics and show owners that their work is used. Implemented as counts only (spec 0013).
 - Optional external usage analytics through integrations (a gateway, an IdP log, a tool such as Menagerai). Ingested later as observed facts with a source. Not required for the MVP.
 
 "Access method opened" is recorded when the user clicks inside Idavoll. It does not mean the application was used successfully. The UI and metrics must say "opens", not "users".
@@ -128,6 +128,6 @@ Only OpenAI, Anthropic and Microsoft Copilot Studio were read for this document.
 
 - Is "Request access" a notification only in the MVP, or does it need a tracked request with status?
 - Which access requirement fields are structured and which are free text? Start minimal and let usage show what to structure.
-- Is a first-party "opens" counter acceptable to the organisation's privacy rules? It records who opened what.
+- ~~Is a first-party "opens" counter acceptable to the organisation's privacy rules?~~ Decided 2026-12-11 (spec 0013): Idavoll keeps counts per asset, kind and day and never records who. A counter that records who would need the organisation's agreement first.
 - Where does the line sit between an MCP server asset that documents "Connect" details and Idavoll handing out credentials? Proposed: it never stores or issues secrets.
 - Maximum artifact size and allowed types for the later upload method.
