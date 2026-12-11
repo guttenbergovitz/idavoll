@@ -14,7 +14,9 @@ defmodule Idavoll.Mcp.View do
     usage_notes: 2_000,
     content: 16_000,
     prerequisite: 300,
-    label: 120
+    label: 120,
+    url: 2_048,
+    data_touched: 1_000
   }
 
   def notice, do: @notice
@@ -57,6 +59,20 @@ defmodule Idavoll.Mcp.View do
   defp platform(_asset), do: nil
 
   @max_listed_files 100
+
+  # The address and the data statement were written by the owner, so they sit under `user_content`.
+  defp connector(%Asset{asset_type: type, endpoint_url: url} = asset)
+       when type == :mcp_server or not is_nil(url) do
+    %{
+      "auth" => asset.auth_method && to_string(asset.auth_method),
+      "user_content" => %{
+        "endpoint_url" => clean(url, :url),
+        "data_touched" => clean(asset.data_touched, :data_touched)
+      }
+    }
+  end
+
+  defp connector(_asset), do: nil
 
   # Server-written steps from `UseGuide`; only the platform name is filled in, and it is cleaned.
   defp how_to_use(%Asset{} = asset) do
@@ -113,6 +129,7 @@ defmodule Idavoll.Mcp.View do
       "revision" => revision && revision.number,
       "file" => revision && file(revision),
       "skill" => skill(skill),
+      "connector" => connector(asset),
       "how_to_use" => how_to_use(asset),
       "content_truncated" => truncated?,
       "access_methods" =>

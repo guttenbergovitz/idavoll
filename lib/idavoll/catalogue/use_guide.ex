@@ -83,12 +83,13 @@ defmodule Idavoll.Catalogue.UseGuide do
     ])
   end
 
-  defp pick(%{asset_type: :mcp_server, source_kind: :external_url}, _key, _name) do
+  defp pick(%{asset_type: :mcp_server} = asset, _key, _name) do
     guide(:connector, nil, nil, [
-      "Choose Open to see the connector's page. It opens in a new tab outside Idavoll.",
-      "Add the connector's address in the connectors or tools settings of your AI assistant.",
-      "Sign in if you are asked. Organisations often control which connectors are allowed, so ask your IT team before connecting.",
-      "Check what data it can reach in the notes below."
+      "Read what data it can reach, under Connector on this page. Only connect it if that is acceptable for your work.",
+      "Copy the connector address from the same panel.",
+      "Add it in the connectors or tools settings of your AI assistant.",
+      sign_in_step(asset.auth_method),
+      "Organisations often control which connectors are allowed, so ask your IT team before connecting."
     ])
   end
 
@@ -107,6 +108,16 @@ defmodule Idavoll.Catalogue.UseGuide do
       "Ask the owner shown on this page how to get access to it."
     ])
   end
+
+  defp sign_in_step(:none), do: "It asks for no sign-in."
+
+  defp sign_in_step(:oauth),
+    do: "Sign in with your organisation account when you are asked."
+
+  defp sign_in_step(:token),
+    do: "Ask the owner for a token. Keep it secret and never paste it into a chat or a document."
+
+  defp sign_in_step(_other), do: "Ask the owner shown on this page how to sign in."
 
   defp guide(id, verified_on, source, steps),
     do: %{id: id, steps: steps, verified_on: verified_on, source: source}

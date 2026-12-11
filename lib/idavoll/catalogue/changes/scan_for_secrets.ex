@@ -11,7 +11,15 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
   alias Idavoll.Catalogue.Errors.SecretRisk
   alias Idavoll.Catalogue.SecretScan
 
-  @attributes [:title, :summary, :usage_notes, :execution_notes, :external_url]
+  @attributes [
+    :title,
+    :summary,
+    :usage_notes,
+    :execution_notes,
+    :external_url,
+    :endpoint_url,
+    :data_touched
+  ]
   @nested %{access_methods: ~w(label url instructions)a, prerequisites: ~w(description)a}
 
   @impl true

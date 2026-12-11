@@ -6,7 +6,7 @@ defmodule IdavollWeb.AssetParams do
   or kinds in the UI. Upgrade path: an editable list once owners ask for more than one way in.
   """
 
-  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id content_language)
+  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id content_language endpoint_url auth_method data_touched)
 
   @doc "Common descriptive fields plus access methods and prerequisites for `source_kind`."
   def details(params, source_kind) do
@@ -15,6 +15,7 @@ defmodule IdavollWeb.AssetParams do
     params
     |> Map.take(@fields)
     |> drop_blank("platform_id")
+    |> drop_blank("endpoint_url")
     |> Map.merge(unused_markers(params))
     |> Map.put("external_url", url)
     |> Map.put("access_methods", access_methods(source_kind, url))

@@ -78,6 +78,28 @@ defmodule IdavollWeb.GuidedRegistrationLiveTest do
       assert has_element?(view, "#asset_platform_id")
     end
 
+    test "a connector asks for its address, sign-in and data, and the link is optional", %{
+      conn: conn
+    } do
+      view = choose(conn, "connector")
+      assert has_element?(view, "#connector-fields #asset_endpoint_url")
+      assert has_element?(view, "#connector-fields select[name='asset[auth_method]']")
+      assert has_element?(view, "#connector-fields textarea[name='asset[data_touched]']")
+      assert has_element?(view, "#asset_external_url")
+      refute has_element?(view, "select[name='asset[asset_type]']")
+    end
+
+    test "the connector fields appear in the full form once MCP server is the type", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/assets/new")
+      refute has_element?(view, "#connector-fields")
+
+      view
+      |> form("#register-form", asset: %{"asset_type" => "mcp_server"})
+      |> render_change()
+
+      assert has_element?(view, "#connector-fields")
+    end
+
     test "something else brings back the full set of choices", %{conn: conn} do
       view = choose(conn, "skill")
       view |> element("#kind-other") |> render_click()
@@ -157,6 +179,88 @@ defmodule IdavollWeb.GuidedRegistrationLiveTest do
       {:ok, asset} = Catalogue.get_asset(scope, id)
       assert %{asset_type: :skill, title: "weekly-report"} = asset
       assert asset.platform_id == claude.id
+    end
+  end
+
+  describe "registering and showing a connector" do
+    defp connector_attrs(extra \\ %{}) do
+      Map.merge(
+        %{
+          "title" => "Sales sheet connector",
+          "summary" => "Lets an assistant read the sales sheet",
+          "endpoint_url" => "https://tools.example.org/mcp",
+          "auth_method" => "token",
+          "data_touched" => "Reads the sales sheet <b>only</b>."
+        },
+        extra
+      )
+    end
+
+    test "registers without a link and shows the panel and matching steps", %{
+      conn: conn,
+      scope: scope
+    } do
+      view = choose(conn, "connector")
+
+      assert {:error, {:live_redirect, %{to: "/assets/" <> id}}} =
+               view |> form("#register-form", asset: connector_attrs()) |> render_submit()
+
+      {:ok, asset} = Catalogue.get_asset(scope, id)
+      assert %{asset_type: :mcp_server, auth_method: :token, source_kind: :none} = asset
+
+      {:ok, show, _} = live(conn, ~p"/assets/#{id}")
+      assert has_element?(show, "#connector-endpoint", "https://tools.example.org/mcp")
+      assert has_element?(show, "#connector-auth", "token")
+      assert has_element?(show, "#connector-data", "<b>only</b>")
+      refute has_element?(show, "#connector-data b")
+      assert has_element?(show, "#how-to-use li", "Ask the owner for a token")
+    end
+
+    test "a missing sign-in method keeps the form and saves nothing", %{conn: conn, scope: scope} do
+      view = choose(conn, "connector")
+
+      html =
+        view
+        |> form("#register-form", asset: connector_attrs(%{"auth_method" => ""}))
+        |> render_submit()
+
+      assert html =~ "say how people sign in"
+      assert {:ok, []} = Catalogue.list_my_assets(scope)
+    end
+
+    test "the edit form shows the connector fields only for connectors", %{
+      conn: conn,
+      scope: scope
+    } do
+      {:ok, connector} =
+        Catalogue.register_asset(scope, %{
+          title: "Sales sheet connector",
+          summary: "Lets an assistant read the sales sheet",
+          asset_type: :mcp_server,
+          registered_via: :web_form,
+          source_kind: :none,
+          endpoint_url: "https://tools.example.org/mcp",
+          auth_method: :oauth,
+          data_touched: "Reads the sales sheet."
+        })
+
+      {:ok, other} =
+        Catalogue.register_asset(scope, %{
+          title: "Plain app",
+          summary: "Nothing special",
+          asset_type: :web_app,
+          registered_via: :web_form,
+          source_kind: :none
+        })
+
+      {:ok, edit, _} = live(conn, ~p"/assets/#{connector.id}/edit")
+      assert has_element?(edit, "#connector-fields")
+
+      {:ok, plain, _} = live(conn, ~p"/assets/#{other.id}/edit")
+      refute has_element?(plain, "#connector-fields")
+
+      {:ok, show, _} = live(conn, ~p"/assets/#{other.id}")
+      refute has_element?(show, "#connector")
     end
   end
 
