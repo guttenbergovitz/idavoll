@@ -20,3 +20,7 @@ Assets range from hosted web apps to pasted prompts and scripts. Contributors ma
 - A snippet, an external link and a future upload share one asset model.
 - Ceiling: large files bloat the database and backups. Upgrade path: an object-store backend behind the same behaviour when a real limit is hit.
 - Uploads, repository import and discovery integrations can be added without changing the asset model.
+
+## Note (2026-12, spec 0010)
+
+Uploads are implemented as described: files up to 5 MB (25 MB per asset) are stored as `bytea` in `asset_artifacts` behind the `ArtifactStorage` behaviour, one per revision, with a SHA-256. The ceiling above holds: the files add to database size and backups. The table allows 16 MB per row only so that redaction can lengthen a text file; uploads stay at 5 MB. An object-store backend remains the upgrade path.

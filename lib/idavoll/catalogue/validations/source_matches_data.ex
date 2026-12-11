@@ -10,14 +10,21 @@ defmodule Idavoll.Catalogue.Validations.SourceMatchesData do
   @impl true
   def validate(changeset, _opts, _context) do
     content = Ash.Changeset.get_argument(changeset, :content)
+    file = Ash.Changeset.get_argument(changeset, :file)
     url = Ash.Changeset.get_attribute(changeset, :external_url)
+    kind = Ash.Changeset.get_attribute(changeset, :source_kind)
 
-    check(
-      Ash.Changeset.get_attribute(changeset, :source_kind),
-      present?(content),
-      present?(url),
-      content
-    )
+    cond do
+      kind != :stored_artifact and not is_nil(file) ->
+        {:error,
+         field: :file, message: "a file is only accepted with source kind stored_artifact"}
+
+      kind == :stored_artifact and is_nil(file) ->
+        {:error, field: :file, message: "choose a file to upload"}
+
+      true ->
+        check(kind, present?(content), present?(url), content)
+    end
   end
 
   defp check(:inline_text, false, _url?, _content),

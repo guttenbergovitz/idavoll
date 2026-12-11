@@ -7,6 +7,10 @@ defmodule IdavollWeb.RegisterLive do
 
   alias Idavoll.Catalogue
   alias IdavollWeb.{AssetLabels, AssetParams}
+  alias IdavollWeb.SecretWarningComponents, as: SecretWarning
+  import SecretWarning, only: [secret_warning: 1]
+  import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
+  alias IdavollWeb.ArtifactComponents
 
   @modes [
     %{
@@ -20,6 +24,12 @@ defmodule IdavollWeb.RegisterLive do
       icon: "lucide-code-xml",
       label: "Paste a snippet",
       hint: "A script, prompt, query or configuration."
+    },
+    %{
+      id: "upload",
+      icon: "lucide-upload",
+      label: "Upload a file",
+      hint: "A document, data file, script or archive."
     },
     %{
       id: "external_reference",
@@ -38,7 +48,10 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:modes, @modes)
      |> assign(:mode, "snippet")
      |> assign(:similar, [])
+     |> assign(:secret_hits, [])
+     |> assign(:file_error, nil)
      |> assign(:idempotency_key, Ecto.UUID.generate())
+     |> allow_artifact()
      |> assign_form(%{})}
   end
 
@@ -57,15 +70,33 @@ defmodule IdavollWeb.RegisterLive do
     {:noreply,
      socket
      |> assign(:form, to_form(form))
+     |> assign(:secret_hits, [])
      |> assign(
        :similar,
        Catalogue.similar_assets(socket.assigns.current_scope, params["title"] || "")
      )}
   end
 
-  def handle_event("save", %{"asset" => params}, socket) do
+  def handle_event("save", %{"asset" => params}, %{assigns: %{mode: "upload"}} = socket) do
+    case ArtifactComponents.read_file(socket) do
+      nil -> {:noreply, assign(socket, :file_error, "Please choose a file to upload.")}
+      file -> save(socket, params, %{"file" => file})
+    end
+  end
+
+  def handle_event("save", %{"asset" => params}, socket), do: save(socket, params, %{})
+
+  def handle_event("dismiss_secret_warning", _params, socket),
+    do: {:noreply, assign(socket, :secret_hits, [])}
+
+  defp save(socket, params, extra) do
     scope = socket.assigns.current_scope
-    attrs = action_params(params, socket.assigns.mode)
+
+    attrs =
+      params
+      |> action_params(socket.assigns.mode)
+      |> Map.merge(extra)
+      |> put_confirmation(params["confirm_secret_risk"])
 
     case Catalogue.register_asset(scope, attrs, idempotency_key: socket.assigns.idempotency_key) do
       {:ok, asset} ->
@@ -74,12 +105,20 @@ defmodule IdavollWeb.RegisterLive do
       {:ok, asset, :replayed} ->
         {:noreply, registered(socket, asset)}
 
-      {:error, _error} ->
+      {:error, error} ->
         {:noreply,
-         assign(
-           socket,
+         socket
+         |> assign(:secret_hits, SecretWarning.hits(error))
+         |> assign(:file_error, ArtifactComponents.file_error(error))
+         |> assign(
            :form,
-           to_form(AshPhoenix.Form.validate(socket.assigns.form.source, attrs, errors: true))
+           to_form(
+             AshPhoenix.Form.validate(
+               socket.assigns.form.source,
+               Map.delete(attrs, "file"),
+               errors: true
+             )
+           )
          )}
     end
   end
@@ -100,6 +139,9 @@ defmodule IdavollWeb.RegisterLive do
     assign(socket, :form, to_form(form))
   end
 
+  defp put_confirmation(attrs, "true"), do: Map.put(attrs, "confirm_secret_risk", true)
+  defp put_confirmation(attrs, _), do: attrs
+
   defp action_params(params, mode) do
     source_kind = AssetParams.source_kind(mode, AssetParams.blank_to_nil(params["external_url"]))
 
@@ -114,14 +156,13 @@ defmodule IdavollWeb.RegisterLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:register}>
-      <section class="mx-auto max-w-3xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">Register</p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">Share something you made</h1>
-        <p class="mb-10 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          It stays private until you share it. You need no repository, deployment or engineering skill.
-        </p>
-
-        <div class="mb-8 grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3 dark:border-neutral-800 dark:bg-neutral-800">
+      <.page
+        eyebrow="Register"
+        title="Share something you made"
+        lede="It stays private until you share it. You need no repository, deployment or engineering skill."
+        width={:prose}
+      >
+        <div class="mb-8 grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-800">
           <button
             :for={m <- @modes}
             id={"mode-#{m.id}"}
@@ -155,6 +196,7 @@ defmodule IdavollWeb.RegisterLive do
         </div>
 
         <.form for={@form} id="register-form" phx-change="validate" phx-submit="save">
+          <.secret_warning hits={@secret_hits} name="asset[confirm_secret_risk]" />
           <.input
             field={@form[:title]}
             label="Name"
@@ -207,6 +249,8 @@ defmodule IdavollWeb.RegisterLive do
             </p>
           </div>
 
+          <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
+
           <.input
             field={@form[:external_url]}
             type="url"
@@ -241,7 +285,7 @@ defmodule IdavollWeb.RegisterLive do
             <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
           </div>
         </.form>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end

@@ -36,6 +36,41 @@ defmodule IdavollWeb.TokensLiveTest do
     assert IdavollWeb.McpHelpers.rpc(secret, "tools/list").status == 401
   end
 
+  describe "connected apps (spec 0008, section 3)" do
+    test "lists the apps the person connected, and disconnecting blocks the next refresh" do
+      user = user_fixture()
+      other = user_fixture()
+      client = connected_app_fixture(user, "Claude <b>Desktop</b>")
+      theirs = connected_app_fixture(other, "Their app")
+
+      {:ok, view, html} = live(log_in_user(build_conn(), user), ~p"/tokens")
+
+      assert has_element?(view, "#connected-apps")
+      assert has_element?(view, "#connected-app-#{client.id}")
+      refute has_element?(view, "#connected-app-#{theirs.id}")
+      assert html =~ "Claude &lt;b&gt;Desktop&lt;/b&gt;"
+      assert has_element?(view, "#connected-apps-note", "15 minutes")
+
+      view |> element("#disconnect-#{client.id}") |> render_click()
+
+      refute has_element?(view, "#connected-app-#{client.id}")
+      assert has_element?(view, "#connected-apps-empty")
+      assert Idavoll.Accounts.list_connected_apps(scope_for(other)) != []
+    end
+
+    test "a crafted disconnect for someone else's app is refused" do
+      user = user_fixture()
+      other = user_fixture()
+      theirs = connected_app_fixture(other, "Their app")
+      {:ok, view, _} = live(log_in_user(build_conn(), user), ~p"/tokens")
+
+      render_hook(view, "disconnect", %{"id" => theirs.id})
+
+      assert render(view) =~ "cannot be disconnected"
+      assert [_] = Idavoll.Accounts.list_connected_apps(scope_for(other))
+    end
+  end
+
   test "requires sign-in" do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(build_conn(), ~p"/tokens")
   end

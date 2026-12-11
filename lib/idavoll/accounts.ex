@@ -9,7 +9,18 @@ defmodule Idavoll.Accounts do
   import Ecto.Query, only: [from: 2]
   require Ash.Query
 
-  alias Idavoll.Accounts.{AccessToken, Scope, SessionToken, Team, TeamMembership, User}
+  alias Idavoll.Accounts.{
+    AccessToken,
+    OAuthConsent,
+    OAuthGuard,
+    OAuthRefreshToken,
+    Scope,
+    SessionToken,
+    Team,
+    TeamMembership,
+    User
+  }
+
   alias Idavoll.Repo
 
   ## Users
@@ -306,6 +317,89 @@ defmodule Idavoll.Accounts do
   end
 
   def authenticate_token(_), do: {:error, :invalid_token}
+
+  ## Connected apps (OAuth, ADR 0011)
+
+  # The OAuth resources have no actor policies: every call below filters by the scope's own user
+  # id and skips authorisation on purpose, so a person can only ever reach their own consents.
+
+  @doc "The OAuth clients this person consented to, newest consent first."
+  def list_connected_apps(%Scope{user: %User{id: user_id}}) do
+    consents =
+      OAuthConsent
+      |> Ash.Query.filter(user_id == ^user_id)
+      |> Ash.Query.sort(granted_at: :desc)
+      |> Ash.Query.load(:client)
+      |> Ash.read!(authorize?: false)
+
+    last_refreshed =
+      OAuthRefreshToken
+      |> Ash.Query.filter(user_id == ^user_id)
+      |> Ash.read!(authorize?: false)
+      |> Enum.group_by(& &1.client_id, & &1.inserted_at)
+      |> Map.new(fn {client_id, times} -> {client_id, Enum.max(times, DateTime)} end)
+
+    Enum.map(consents, fn consent ->
+      %{
+        client_id: consent.client_id,
+        client_name: consent.client.client_name,
+        scope: consent.scope,
+        granted_at: consent.granted_at,
+        last_refreshed_at: last_refreshed[consent.client_id]
+      }
+    end)
+  end
+
+  def list_connected_apps(%Scope{}), do: []
+
+  @doc """
+  Removes this person's consent for the client, its unexchanged authorisation codes and their refresh tokens for it, serialised with token requests. An access
+  token that was already issued stays valid until it expires (15 minutes).
+  """
+  def disconnect_app(%Scope{user: %User{id: user_id}}, client_id) when is_binary(client_id) do
+    case Ecto.UUID.cast(client_id) do
+      {:ok, client_id} -> do_disconnect(user_id, client_id)
+      :error -> {:error, :not_found}
+    end
+  end
+
+  def disconnect_app(%Scope{}, _client_id), do: {:error, :not_found}
+
+  defp do_disconnect(user_id, client_id) do
+    if OAuthGuard.consented?(user_id, client_id) do
+      {:ok, :ok} = Repo.transaction(fn -> OAuthGuard.disconnect(user_id, client_id) end)
+      :ok
+    else
+      {:error, :not_found}
+    end
+  end
+
+  @doc """
+  Resolves an OAuth access token (a JWT from `Idavoll.Oauth2Server`) to `{user, token}`: valid
+  signature, issuer, audience and expiry, and a `sub` that is an active user (ADR 0011). The token
+  carries the JWT id, the granted API scopes and the OAuth client id. Offline-access and unknown
+  scopes are not API scopes and are dropped.
+  """
+  def authenticate_access_token(jwt) when is_binary(jwt) do
+    with {:ok, %{"sub" => sub} = claims} <-
+           AshAuthentication.Oauth2Server.Jwt.verify(Idavoll.Oauth2Server, jwt),
+         {:ok, id} <- Ecto.UUID.cast(sub),
+         %User{status: :active} = user <- Repo.get(User, id) do
+      scopes =
+        claims
+        |> Map.get("scope", "")
+        |> String.split(" ", trim: true)
+        |> Enum.flat_map(fn scope ->
+          Enum.filter(Idavoll.Accounts.AccessToken.scopes(), &(Atom.to_string(&1) == scope))
+        end)
+
+      {:ok, user, %{id: claims["jti"], scopes: scopes, client_id: claims["client_id"]}}
+    else
+      _ -> {:error, :invalid_token}
+    end
+  end
+
+  def authenticate_access_token(_), do: {:error, :invalid_token}
 
   @doc "Whether the scope's user may manage membership of `team` (UI hint; policies decide)."
   def can_manage_team?(%Scope{user: %User{role: :governance_admin}}, _team), do: true

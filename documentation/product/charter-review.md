@@ -61,7 +61,7 @@ Revised after Amendment 1 of the charter (2026-12-10). The owner has settled dir
 | D5 | Ownership verification and expiry | Deferred by the owner. First slice has an authenticated owner and an audit trail only. | Deferred |
 | D6 | Authentication | OIDC for the production path with a dev-only local login. Service tokens for MCP and API. | Accepted 2026-12-10, ADR 0003 |
 | D7 | Tenancy | Single organisation per deployment. One organisation record, no `organisation_id` on every table. Adding multi-tenancy later is a migration, accepted as a cost. | Accepted 2026-12-10, ADR 0002 |
-| D8 | UI design system | Tracked in bead `idavoll-261`. | Open |
+| D8 | UI design system | Ravner's visual language, Idavoll's own small component set, one page frame, Lucide only. Accepted 2026-12-10, ADR 0009. | Accepted |
 | D9 | Licence | Tracked in bead `idavoll-6ka`. Unlicensed until the owner decides. | Open |
 | D10 | Concept separation and storage | Asset type, registration method, source representation, storage mechanism and execution environment are independent. PostgreSQL-only storage with a storage behaviour. See `../architecture/asset-access-and-contribution.md`. | Accepted 2026-12-10, ADR 0005 |
 | D11 | Access methods and prerequisites as data | Owners document how to use an asset. Idavoll displays it and never executes or grants access. | Proposed |

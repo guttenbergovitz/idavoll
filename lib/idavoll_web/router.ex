@@ -1,6 +1,8 @@
 defmodule IdavollWeb.Router do
   use IdavollWeb, :router
 
+  use AshAuthentication.Phoenix.Oauth2Server.Router
+
   import IdavollWeb.UserAuth,
     only: [fetch_current_scope: 2, require_authenticated_user: 2, redirect_if_signed_in: 2]
 
@@ -25,10 +27,43 @@ defmodule IdavollWeb.Router do
     plug :accepts, ["json"]
   end
 
+  # OAuth protocol endpoints for MCP clients (ADR 0011). Clients call them directly: no session, no CSRF.
+  pipeline :oauth_api do
+    plug :accepts, ["json"]
+  end
+
+  # The consent screen: a signed-in person approves a client. An anonymous visitor is sent to
+  # sign-in and returns to the same authorisation request.
+  pipeline :oauth_consent do
+    plug :require_authenticated_user
+    plug IdavollWeb.Plugs.OAuthActor
+  end
+
   # MCP over Streamable HTTP with personal access tokens (ADR 0008). No session, no CSRF:
   # requests carry a bearer token, never a cookie.
   pipeline :mcp do
     plug IdavollWeb.Plugs.McpAuth
+  end
+
+  scope "/" do
+    pipe_through [:browser, :oauth_consent]
+
+    oauth2_server_consent_routes(
+      oauth2_server: Idavoll.Oauth2Server,
+      consent_view: IdavollWeb.OAuthConsentView,
+      consent_router: IdavollWeb.OAuthConsentRouter
+    )
+  end
+
+  # After the consent scope: the protocol forward on /oauth would otherwise swallow /oauth/authorize.
+  scope "/" do
+    pipe_through :oauth_api
+
+    forward "/oauth", IdavollWeb.OAuthProtocol, oauth2_server: Idavoll.Oauth2Server
+
+    forward "/.well-known", AshAuthentication.Phoenix.Oauth2Server.ProtocolRouter,
+      oauth2_server: Idavoll.Oauth2Server,
+      well_known?: true
   end
 
   scope "/mcp" do
@@ -80,6 +115,8 @@ defmodule IdavollWeb.Router do
       live "/tokens", TokensLive, :index
       live "/discover", DiscoverLive, :index
       live "/my-apps", MyAppsLive, :index
+      live "/governance", GovernanceLive, :index
+      live "/governance/assets/:id", GovernanceAssetLive, :show
       live "/assets/new", RegisterLive, :new
       live "/assets/:id", AssetLive, :show
       live "/assets/:id/edit", EditAssetLive, :edit

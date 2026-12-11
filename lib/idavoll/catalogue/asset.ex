@@ -26,7 +26,7 @@ defmodule Idavoll.Catalogue.Asset do
     :document,
     :other
   ]
-  @registration_methods [:web_form, :snippet, :external_reference, :mcp]
+  @registration_methods [:web_form, :snippet, :external_reference, :mcp, :upload]
   @execution_environments [
     :none,
     :external_web,
@@ -74,7 +74,7 @@ defmodule Idavoll.Catalogue.Asset do
     attribute :source_kind, :atom do
       allow_nil?(false)
       public?(true)
-      constraints(one_of: [:none, :inline_text, :external_url])
+      constraints(one_of: [:none, :inline_text, :external_url, :stored_artifact])
     end
 
     attribute :external_url, :string do
@@ -145,6 +145,10 @@ defmodule Idavoll.Catalogue.Asset do
     has_many :pending_actions, Idavoll.Catalogue.PendingAction do
       public?(true)
     end
+
+    has_many :governance_accesses, Idavoll.Catalogue.GovernanceAccess do
+      public?(false)
+    end
   end
 
   actions do
@@ -171,20 +175,93 @@ defmodule Idavoll.Catalogue.Asset do
         constraints(trim?: false, allow_empty?: true)
       end
 
+      argument :file, :map do
+        allow_nil?(true)
+        sensitive?(true)
+
+        description(
+          "Uploaded file as %{filename:, data:}; only with source kind stored_artifact."
+        )
+      end
+
       argument(:access_methods, {:array, :map}, default: [])
       argument(:prerequisites, {:array, :map}, default: [])
+
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
 
       change(set_attribute(:owner_id, actor(:id)))
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
+      change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
 
     read :my_assets do
       filter(expr(owner_id == ^actor(:id)))
       prepare(build(sort: [inserted_at: :desc]))
+    end
+
+    read :governance_index do
+      prepare(
+        build(
+          select: [
+            :id,
+            :title,
+            :asset_type,
+            :owner_id,
+            :visibility,
+            :lifecycle,
+            :inserted_at,
+            :updated_at,
+            :retired_at
+          ],
+          sort: [inserted_at: :desc]
+        )
+      )
+    end
+
+    read :governance_show do
+      argument(:id, :uuid, allow_nil?: false)
+      get?(true)
+      filter(expr(id == ^arg(:id)))
+
+      prepare(
+        build(
+          select: [
+            :id,
+            :title,
+            :asset_type,
+            :owner_id,
+            :visibility,
+            :lifecycle,
+            :inserted_at,
+            :updated_at,
+            :retired_at
+          ]
+        )
+      )
+    end
+
+    read :view_content_as_governance do
+      argument(:id, :uuid, allow_nil?: false)
+      get?(true)
+
+      filter(
+        expr(
+          id == ^arg(:id) and
+            exists(
+              governance_accesses,
+              admin_id == ^actor(:id) and expires_at > now()
+            )
+        )
+      )
     end
 
     update :update_details do
@@ -203,6 +280,12 @@ defmodule Idavoll.Catalogue.Asset do
       argument(:access_methods, {:array, :map})
       argument(:prerequisites, {:array, :map})
 
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
+
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate(present(:external_url), where: [attribute_equals(:source_kind, :external_url)])
 
@@ -212,6 +295,7 @@ defmodule Idavoll.Catalogue.Asset do
 
       change(manage_relationship(:access_methods, type: :direct_control))
       change(manage_relationship(:prerequisites, type: :direct_control))
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
     end
 
     update :replace_content do
@@ -219,19 +303,31 @@ defmodule Idavoll.Catalogue.Asset do
       accept([])
 
       argument :content, :string do
-        allow_nil?(false)
+        allow_nil?(true)
         sensitive?(true)
         constraints(trim?: false, allow_empty?: false, max_length: 65_536)
       end
 
-      validate(attribute_equals(:source_kind, :inline_text),
-        message: "only pasted content has revisions"
-      )
+      argument :file, :map do
+        allow_nil?(true)
+        sensitive?(true)
+        description("Uploaded file as %{filename:, data:}; only for assets with stored files.")
+      end
+
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
+
+      validate(Idavoll.Catalogue.Validations.RevisionMatchesSource)
 
       validate(attribute_does_not_equal(:lifecycle, :retired),
         message: "retired assets cannot be edited"
       )
 
+      change(Idavoll.Catalogue.Changes.ValidateArtifact)
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end
 
@@ -260,6 +356,26 @@ defmodule Idavoll.Catalogue.Asset do
       prepare(Idavoll.Catalogue.Preparations.MarketplaceSearch)
     end
 
+    update :redact do
+      require_atomic?(false)
+      accept([])
+
+      argument :secret, :string do
+        allow_nil?(false)
+        sensitive?(true)
+        constraints(trim?: false, allow_empty?: false)
+      end
+
+      argument :reason, :string do
+        allow_nil?(true)
+        sensitive?(true)
+        constraints(max_length: 500, trim?: false)
+      end
+
+      validate(Idavoll.Catalogue.Validations.RedactionReason)
+      change(Idavoll.Catalogue.Changes.RedactSecret)
+    end
+
     update :retire do
       require_atomic?(false)
       accept([])
@@ -270,10 +386,9 @@ defmodule Idavoll.Catalogue.Asset do
   end
 
   policies do
-    # First slice: only the owner reads. Team sharing (step 4) and governance metadata (step 7)
-    # widen this; private content never becomes readable to administrators here (I3).
+    # Ordinary reads are owner and share based; governance reads have a separate admin policy.
     # Owner, or a member of a team the asset is shared with (spec 0003, invariant I3).
-    policy action_type(:read) do
+    policy action([:read, :my_assets, :marketplace]) do
       authorize_if(expr(owner_id == ^actor(:id)))
       # Retired assets are only for their owner (invariant I3, spec 0005).
       authorize_if(
@@ -281,11 +396,29 @@ defmodule Idavoll.Catalogue.Asset do
       )
     end
 
+    policy action([:governance_index, :governance_show, :view_content_as_governance]) do
+      authorize_if(actor_attribute_equals(:role, :governance_admin))
+    end
+
     policy action(:register) do
       authorize_if(actor_attribute_equals(:status, :active))
     end
 
     # Only the owner changes an asset (spec 0002, security test S2). Governance actions come later.
+    policy action(:redact) do
+      authorize_if(expr(owner_id == ^actor(:id)))
+
+      authorize_if(
+        expr(
+          ^actor(:role) == :governance_admin and
+            exists(
+              governance_accesses,
+              admin_id == ^actor(:id) and expires_at > now()
+            )
+        )
+      )
+    end
+
     policy action([:update_details, :replace_content, :retire, :share_with_teams, :make_private]) do
       authorize_if(expr(owner_id == ^actor(:id)))
     end

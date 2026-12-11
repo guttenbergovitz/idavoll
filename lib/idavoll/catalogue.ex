@@ -7,14 +7,28 @@ defmodule Idavoll.Catalogue do
   require Ash.Query
 
   alias Idavoll.Accounts.Scope
-  alias Idavoll.Catalogue.{Asset, IdempotencyKey, PendingAction}
+
+  alias Idavoll.Catalogue.{
+    ArtifactFile,
+    ArtifactStorage,
+    Asset,
+    AssetArtifact,
+    AssetRedaction,
+    GovernanceAccess,
+    IdempotencyKey,
+    PendingAction
+  }
+
   alias Idavoll.Repo
 
   @detail_loads [
     :access_methods,
     :prerequisites,
     :shares,
-    revisions: Ash.Query.sort(Idavoll.Catalogue.AssetRevision, number: :desc)
+    revisions:
+      Idavoll.Catalogue.AssetRevision
+      |> Ash.Query.sort(number: :desc)
+      |> Ash.Query.load(:artifact)
   ]
 
   @doc """
@@ -97,6 +111,150 @@ defmodule Idavoll.Catalogue do
     end
   end
 
+  @doc "Opens a time-boxed content grant for a governance admin; the reason is required (ADR 0010)."
+  def open_governance_access(%Scope{} = scope, asset_id, reason) do
+    GovernanceAccess
+    |> Ash.Changeset.for_create(
+      :open,
+      %{asset_id: asset_id, reason: reason, channel: to_string(scope.channel)},
+      actor: scope.user
+    )
+    |> Ash.create()
+  end
+
+  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`."
+  def list_governance_assets(%Scope{} = scope, filters \\ %{}) do
+    Asset
+    |> Ash.Query.for_read(:governance_index, %{}, Scope.ash_opts(scope))
+    |> filter_visibility(filters[:visibility])
+    |> filter_lifecycle(filters[:lifecycle])
+    |> Ash.read()
+  end
+
+  defp filter_visibility(query, nil), do: query
+
+  defp filter_visibility(query, visibility),
+    do: Ash.Query.filter(query, visibility == ^visibility)
+
+  defp filter_lifecycle(query, nil), do: query
+  defp filter_lifecycle(query, lifecycle), do: Ash.Query.filter(query, lifecycle == ^lifecycle)
+
+  @doc "One asset's metadata for governance admins; never loads content."
+  def get_governance_asset(%Scope{} = scope, id) do
+    with {:ok, _} <- Ecto.UUID.cast(id),
+         {:ok, %Asset{} = asset} <-
+           Asset
+           |> Ash.Query.for_read(:governance_show, %{id: id}, Scope.ash_opts(scope))
+           |> Ash.read_one() do
+      {:ok, asset}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Full asset content for an admin with an active grant; anything else is not found (S22)."
+  def governance_content(%Scope{} = scope, id) do
+    with {:ok, _} <- Ecto.UUID.cast(id),
+         {:ok, %Asset{} = asset} <-
+           Asset
+           |> Ash.Query.for_read(:view_content_as_governance, %{id: id}, Scope.ash_opts(scope))
+           |> Ash.Query.load(@detail_loads)
+           |> Ash.read_one() do
+      {:ok, asset}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc "Paper trail of an asset for governance admins: metadata only (spec 0006, section 2)."
+  def asset_history(%Scope{user: user}, asset_id) do
+    if Idavoll.Accounts.User.governance_admin?(user) do
+      history =
+        Repo.all(
+          from v in "assets_versions",
+            where: v.version_source_id == type(^asset_id, :binary_id),
+            order_by: [desc: v.version_inserted_at],
+            select: %{
+              action: v.version_action_name,
+              actor_id: type(v.actor_id, :binary_id),
+              channel: v.channel,
+              changes: v.changes,
+              at: v.version_inserted_at
+            }
+        )
+        |> Enum.map(fn entry ->
+          entry
+          |> Map.delete(:changes)
+          |> Map.put(:changed_fields, changed_field_names(entry.changes))
+        end)
+
+      {:ok, history}
+    else
+      {:error, :forbidden}
+    end
+  end
+
+  defp changed_field_names(changes) when is_map(changes),
+    do: changes |> Map.keys() |> Enum.map(&to_string/1) |> Enum.sort()
+
+  defp changed_field_names(_), do: []
+
+  @doc "Redacts one exact secret from an asset and records an append-only audit row (spec 0007)."
+  def redact(scope, asset_id, secret, reason \\ nil)
+
+  def redact(%Scope{} = scope, asset_id, secret, reason) when is_binary(secret) do
+    Repo.transaction(fn ->
+      with {:ok, asset} <- redaction_asset(scope, asset_id),
+           {:ok, redacted} <-
+             asset
+             |> Ash.Changeset.for_update(
+               :redact,
+               %{secret: secret, reason: reason},
+               Scope.ash_opts(scope)
+             )
+             |> Ash.update() do
+        %{replacements: Ash.Resource.get_metadata(redacted, :redaction_replacements)}
+      else
+        {:error, error} -> Repo.rollback(error)
+      end
+    end)
+    |> case do
+      {:ok, result} -> {:ok, result}
+      {:error, :no_match} -> {:error, :no_match}
+      {:error, :not_found} -> {:error, :not_found}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  def redact(%Scope{}, _asset_id, _secret, _reason), do: {:error, :invalid_secret}
+
+  defp redaction_asset(%Scope{user: %{role: :governance_admin, id: user_id}} = scope, asset_id) do
+    case get_governance_asset(scope, asset_id) do
+      {:ok, metadata} when metadata.owner_id == user_id -> get_asset(scope, asset_id)
+      {:ok, _metadata} -> governance_content(scope, asset_id)
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp redaction_asset(%Scope{} = scope, asset_id), do: get_asset(scope, asset_id)
+
+  @doc "Lists append-only redaction records visible to the asset owner or governance admins."
+  def list_redactions(%Scope{} = scope, %Asset{id: asset_id}),
+    do: list_redactions(scope, asset_id)
+
+  def list_redactions(%Scope{} = scope, asset_id) when is_binary(asset_id) do
+    AssetRedaction
+    |> Ash.Query.for_read(:for_asset, %{asset_id: asset_id}, Scope.ash_opts(scope))
+    |> Ash.read()
+  end
+
+  @doc "Who opened which grant and why, for governance admins only."
+  def list_governance_accesses(%Scope{} = scope, asset_id) do
+    GovernanceAccess
+    |> Ash.Query.for_read(:for_asset, %{asset_id: asset_id}, Scope.ash_opts(scope))
+    |> Ash.read()
+  end
+
   @doc "The scope user's own assets, newest first, including retired ones (spec 0002)."
   def list_my_assets(%Scope{} = scope) do
     Asset
@@ -114,10 +272,19 @@ defmodule Idavoll.Catalogue do
   def update_form(%Scope{} = scope, %Asset{} = asset),
     do: AshPhoenix.Form.for_update(asset, :update_details, Scope.ash_opts(scope) ++ [as: "asset"])
 
-  @doc "Stores new pasted content as the next revision. Earlier revisions are kept unchanged."
-  def replace_content(%Scope{} = scope, %Asset{} = asset, content) do
+  @doc """
+  Stores new pasted content, or the `file:` option (`%{filename:, data:}`), as the next
+  revision. Earlier revisions are kept unchanged.
+  """
+  def replace_content(%Scope{} = scope, %Asset{} = asset, content, opts \\ []) do
+    input = %{
+      content: content,
+      file: Keyword.get(opts, :file),
+      confirm_secret_risk: Keyword.get(opts, :confirm_secret_risk, false)
+    }
+
     asset
-    |> Ash.Changeset.for_update(:replace_content, %{content: content}, Scope.ash_opts(scope))
+    |> Ash.Changeset.for_update(:replace_content, input, Scope.ash_opts(scope))
     |> Ash.update()
   end
 
@@ -125,10 +292,13 @@ defmodule Idavoll.Catalogue do
   Updates details and, when `content` is given, saves it as the next revision, all or nothing
   (spec 0005, section 2). Returns the reloaded asset.
   """
-  def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content) do
+  def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content, opts \\ []) do
+    details = Map.new(details)
+    details = Map.delete(details, :confirm_secret_risk)
+
     Repo.transaction(fn ->
-      with {:ok, asset} <- maybe_update(scope, asset, details),
-           {:ok, asset} <- maybe_replace(scope, asset, content),
+      with {:ok, asset} <- maybe_update(scope, asset, details, opts),
+           {:ok, asset} <- maybe_replace(scope, asset, content, opts),
            {:ok, asset} <- get_asset(scope, asset.id) do
         asset
       else
@@ -137,11 +307,18 @@ defmodule Idavoll.Catalogue do
     end)
   end
 
-  defp maybe_update(_scope, asset, details) when details == %{}, do: {:ok, asset}
-  defp maybe_update(scope, asset, details), do: update_asset(scope, asset, details)
+  defp maybe_update(_scope, asset, details, _opts) when details == %{}, do: {:ok, asset}
 
-  defp maybe_replace(_scope, asset, nil), do: {:ok, asset}
-  defp maybe_replace(scope, asset, content), do: replace_content(scope, asset, content)
+  defp maybe_update(scope, asset, details, opts),
+    do: update_asset(scope, asset, put_confirmation(details, opts))
+
+  defp maybe_replace(_scope, asset, nil, _opts), do: {:ok, asset}
+
+  defp maybe_replace(scope, asset, content, opts),
+    do: replace_content(scope, asset, content, opts)
+
+  defp put_confirmation(details, opts),
+    do: Map.put(details, :confirm_secret_risk, Keyword.get(opts, :confirm_secret_risk, false))
 
   @doc "Retires an asset: hidden from discovery, kept in My Apps and history. No hard delete."
   def retire_asset(%Scope{} = scope, %Asset{} = asset) do
@@ -315,6 +492,33 @@ defmodule Idavoll.Catalogue do
     end
   end
 
+  @doc """
+  A slice of the text of a revision already authorised through `get_revision/3`: inline content,
+  or a text file read in bounded chunks from storage. PDF and zip files have no text
+  (`{:error, :binary_artifact}`). Offsets count Unicode code points, as PostgreSQL does for files.
+  """
+  def revision_chunk(
+        %{artifact: %AssetArtifact{media_type: media_type}} = revision,
+        offset,
+        length
+      ) do
+    if ArtifactFile.text?(media_type),
+      do: ArtifactStorage.fetch_text(revision.id, offset, length),
+      else: {:error, :binary_artifact}
+  end
+
+  def revision_chunk(revision, offset, length) do
+    content = revision.content || ""
+    codepoints = String.codepoints(content)
+
+    {:ok,
+     %{
+       text: codepoints |> Enum.slice(offset, length) |> Enum.join(),
+       total_length: length(codepoints),
+       suspicious?: ArtifactFile.suspicious?(content)
+     }}
+  end
+
   defp pick_revision(_revisions, current, nil, _owner?), do: current
 
   defp pick_revision(revisions, _current, number, true),
@@ -322,6 +526,48 @@ defmodule Idavoll.Catalogue do
 
   defp pick_revision(_revisions, %{number: number} = current, number, false), do: current
   defp pick_revision(_revisions, _current, _number, false), do: nil
+
+  @doc """
+  The stored file of a revision for a download (spec 0010, section 4), with the same access
+  rules as reading content: the owner any revision, readers of a shared asset the current one,
+  a governance admin the current one while their own grant is active. Anything else is not found.
+  """
+  def fetch_artifact(%Scope{} = scope, asset_id, revision_id) do
+    with {:ok, _} <- Ecto.UUID.cast(revision_id),
+         {:ok, asset, access} <- readable_asset(scope, asset_id),
+         %{artifact: %{} = artifact} = revision <-
+           pick_revision_by_id(asset.revisions, revision_id, access == :owner),
+         {:ok, data} <- ArtifactStorage.fetch(revision.id) do
+      {:ok,
+       %{
+         asset: asset,
+         revision: revision,
+         artifact: artifact,
+         data: data,
+         access: access
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp readable_asset(scope, asset_id) do
+    case get_asset(scope, asset_id) do
+      {:ok, asset} -> {:ok, asset, if(owner?(scope, asset), do: :owner, else: :member)}
+      {:error, _} -> granted_asset(scope, asset_id)
+    end
+  end
+
+  defp granted_asset(scope, asset_id) do
+    case governance_content(scope, asset_id) do
+      {:ok, asset} -> {:ok, asset, :governance}
+      {:error, _} -> :error
+    end
+  end
+
+  defp pick_revision_by_id([current | _], id, false), do: if(current.id == id, do: current)
+  defp pick_revision_by_id(revisions, id, true), do: Enum.find(revisions, &(&1.id == id))
+  defp pick_revision_by_id([], _id, _owner?), do: nil
 
   @doc """
   Visible assets whose title shares a word with `title`, for "does it exist already?" hints.

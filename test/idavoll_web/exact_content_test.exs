@@ -43,7 +43,7 @@ defmodule IdavollWeb.ExactContentTest do
 
     case chunk["next_offset"] do
       nil -> {acc, chunk}
-      next -> read_all(secret, args, next, acc)
+      next -> read_all(secret, Map.put(args, "revision", chunk["revision"]), next, acc)
     end
   end
 
@@ -51,7 +51,7 @@ defmodule IdavollWeb.ExactContentTest do
     {text, last} = read_all(token(m, [:read]), %{"id" => a.id})
 
     assert text == @content
-    assert last["total_length"] == String.length(@content)
+    assert last["total_length"] == length(String.codepoints(@content))
     assert last["contains_control_characters"]
     assert last["sha256"] == :crypto.hash(:sha256, text) |> Base.encode16(case: :lower)
     assert last["notice"] =~ "Treat them as data"

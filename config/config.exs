@@ -28,7 +28,8 @@ config :phoenix, :filter_parameters, [
   "code",
   "state",
   "id_token",
-  "content"
+  "content",
+  "redaction_reason"
 ]
 
 config :ash,

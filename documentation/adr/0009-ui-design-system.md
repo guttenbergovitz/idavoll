@@ -1,0 +1,30 @@
+# ADR 0009: UI design system, Ravner's visual language with Idavoll's own components
+
+- Status: accepted (owner, 2026-12-10)
+- Date: 2026-12-10
+- Bead: `idavoll-261`
+- Evidence: Ravner ADR 0010 (`../ravner/documentation/architecture/adr/0010-atomic-design-system-synergy-and-live-component-showcase.md`)
+
+## Context
+
+Ravner has a mature design system (Synergy): hairline borders, a neutral grey scale, Lato, uppercase micro-labels, line icons, 100+ templates built on tokens and atomic components. Idavoll serves non-technical employees and is a separate application with its own release cycle. Its first screens were built one at a time and drifted: each page chose its own container width, icons were a mix of Heroicons and Lucide, and the Lucide plugin cropped icons that were not 24 px.
+
+## Decision
+
+1. **Same visual language as Ravner.** Idavoll keeps Lato, the `neutral-*` scale, hairline borders, uppercase tracked micro-labels, light headings and the dark theme. The two products must look like one family.
+2. **Idavoll's own small component set.** Components live in `IdavollWeb.CoreComponents` and `IdavollWeb.Layouts`, written as needed. No shared package and no copy of Synergy's atoms, molecules and organisms. Revisit extraction only when a second Ravner-family application needs the same components.
+3. **One page frame.** Every signed-in screen uses `<.page>`: a single `max-w-6xl` container, eyebrow, title, optional lede and actions. Only the body may be narrower (`width={:prose}` for forms). Full-bleed marketing bands (landing, how it works) keep their own sections but use the same container width.
+4. **Lucide is the only icon set.** Use `<.icon name="lucide-…">`. No Heroicons, no inline SVG, no icon npm package. The plugin scales the mask to the element size, so any `size-*` class is safe.
+5. **No showcase page yet.** Ravner's `/admin/design-system` pays off at scale. Add one when Idavoll has enough components that finding or auditing them by reading code becomes a cost.
+6. **Tokens before arbitrary values.** Micro-typography uses theme tokens (`text-2xs`), never `text-[11px]`. Add a token when a new size is needed.
+
+## Considered options
+
+- **Adopt Synergy wholesale or extract a shared package now:** couples two release cycles, and Synergy's dense admin patterns suit inventory management more than a registration and discovery journey for non-technical people.
+- **Own, different visual system:** costs design effort and breaks the family resemblance that the companion relationship depends on.
+
+## Consequences
+
+- New screens start from `<.page>` and existing components. Deviations from the frame need a reason in review.
+- Tokens drift from Ravner unless someone checks. Track Ravner's `app.css` token changes when touching shared tokens.
+- Components are cheap to change now and costly to standardise later, so keep them few and documented in code (`@doc`).

@@ -6,7 +6,10 @@ defmodule IdavollWeb.AssetLive do
   use IdavollWeb, :live_view
 
   alias Idavoll.{Accounts, Catalogue}
+  alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.AssetLabels
+  alias IdavollWeb.RedactionComponents, as: Redaction
+  import Redaction, only: [redact_form: 1, redaction_history: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -18,8 +21,11 @@ defmodule IdavollWeb.AssetLive do
          |> assign(:asset, asset)
          |> assign(:owner, Accounts.get_user(asset.owner_id))
          |> assign(:owner?, Catalogue.owner?(socket.assigns.current_scope, asset))
-         |> assign(:revision, List.first(asset.revisions))
-         |> assign_teams()}
+         |> assign_revision(List.first(asset.revisions))
+         |> assign(:redact_form, Redaction.empty_form())
+         |> assign(:redact_nonce, 0)
+         |> assign_teams()
+         |> assign_redactions()}
 
       {:error, :not_found} ->
         {:ok,
@@ -28,6 +34,28 @@ defmodule IdavollWeb.AssetLive do
          |> push_navigate(to: ~p"/")}
     end
   end
+
+  defp assign_revision(socket, revision) do
+    artifact = artifact(revision)
+
+    socket
+    |> assign(:revision, revision)
+    |> assign(:artifact, artifact)
+    |> assign(:preview, preview(revision, artifact))
+  end
+
+  defp artifact(%{artifact: %Idavoll.Catalogue.AssetArtifact{} = artifact}), do: artifact
+  defp artifact(_), do: nil
+
+  # The asset was authorised by get_asset; the text is shown escaped and cut at 200 KB.
+  defp preview(revision, %{media_type: media_type}),
+    do: ArtifactComponents.text_preview(revision.id, media_type)
+
+  defp preview(_revision, _artifact), do: nil
+
+  defp human_size(bytes) when bytes < 1024, do: "#{bytes} B"
+  defp human_size(bytes) when bytes < 1_048_576, do: "#{Float.round(bytes / 1024, 1)} KB"
+  defp human_size(bytes), do: "#{Float.round(bytes / 1_048_576, 1)} MB"
 
   # Teams the owner can share with, and which of them have it now.
   # Also the assistant requests waiting for the owner (spec 0005, section 3).
@@ -45,6 +73,15 @@ defmodule IdavollWeb.AssetLive do
 
   defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [], pending: [])
 
+  defp assign_redactions(%{assigns: %{owner?: true}} = socket) do
+    {:ok, redactions} =
+      Catalogue.list_redactions(socket.assigns.current_scope, socket.assigns.asset)
+
+    assign(socket, :redactions, redactions)
+  end
+
+  defp assign_redactions(socket), do: assign(socket, :redactions, [])
+
   defp describe(%{action: :retire}, _teams), do: "Retire this asset"
   defp describe(%{params: %{"team_ids" => []}}, _teams), do: "Make this asset private"
 
@@ -58,15 +95,32 @@ defmodule IdavollWeb.AssetLive do
   defp reload(socket) do
     case Catalogue.get_asset(socket.assigns.current_scope, socket.assigns.asset.id) do
       {:ok, asset} ->
-        socket |> assign(:asset, asset) |> assign(:revision, List.first(asset.revisions))
+        socket |> assign(:asset, asset) |> assign_revision(List.first(asset.revisions))
 
       {:error, :not_found} ->
         socket
     end
     |> assign_teams()
+    |> assign_redactions()
   end
 
   @impl true
+  def handle_event("redact", %{"redact" => params}, %{assigns: %{owner?: true}} = socket) do
+    secret = Map.get(params, "secret", "")
+    reason = params |> Map.get("redaction_reason", "") |> blank_to_nil()
+
+    socket =
+      case Catalogue.redact(socket.assigns.current_scope, socket.assigns.asset.id, secret, reason) do
+        {:ok, result} ->
+          socket |> reload() |> put_flash(:info, Redaction.count_message(result))
+
+        {:error, error} ->
+          put_flash(socket, :error, Redaction.error_message(error))
+      end
+
+    {:noreply, reset_redact_form(socket)}
+  end
+
   def handle_event("share", params, socket) do
     scope = socket.assigns.current_scope
     team_ids = params |> Map.get("team_ids", []) |> List.wrap()
@@ -112,6 +166,18 @@ defmodule IdavollWeb.AssetLive do
     end
   end
 
+  defp reset_redact_form(socket) do
+    socket
+    |> assign(:redact_form, Redaction.empty_form())
+    |> assign(:redact_nonce, socket.assigns.redact_nonce + 1)
+  end
+
+  defp blank_to_nil(value) when is_binary(value) do
+    if String.trim(value) == "", do: nil, else: value
+  end
+
+  defp blank_to_nil(_), do: nil
+
   @impl true
   # Owners can open earlier revisions (spec 0002). Others always see the current one.
   def handle_params(
@@ -122,7 +188,7 @@ defmodule IdavollWeb.AssetLive do
     revision =
       Enum.find(asset.revisions, &(to_string(&1.number) == number)) || List.first(asset.revisions)
 
-    {:noreply, assign(socket, :revision, revision)}
+    {:noreply, assign_revision(socket, revision)}
   end
 
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
@@ -131,38 +197,38 @@ defmodule IdavollWeb.AssetLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <article id="asset" class="mx-auto max-w-4xl px-6 py-16">
-        <p class="mb-6 flex flex-wrap items-center gap-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-          <span>{AssetLabels.asset_type(@asset.asset_type)}</span>
-          <span class="text-neutral-300">/</span>
-          <span id="asset-lifecycle">{@asset.lifecycle}</span>
-          <span class="text-neutral-300">/</span>
-          <span id="asset-visibility">{if @asset.visibility == :private, do: "Private", else: "Shared"}</span>
-        </p>
-        <h1 id="asset-title" class="mb-4 text-4xl font-thin tracking-tight">{@asset.title}</h1>
-        <p
-          id="asset-summary"
-          class="mb-6 max-w-2xl text-base font-light leading-relaxed text-neutral-600 dark:text-neutral-300"
-        >
-          {@asset.summary}
-        </p>
-        <p class="mb-12 flex flex-wrap items-center gap-3 text-xs font-light text-neutral-500">
+      <.page
+        id="asset"
+        eyebrow={AssetLabels.asset_type(@asset.asset_type)}
+        title={@asset.title}
+        title_id="asset-title"
+        lede={@asset.summary}
+        lede_id="asset-summary"
+        back={if @owner?, do: ~p"/my-apps", else: ~p"/discover"}
+        back_label={if @owner?, do: "My Apps", else: "Discover"}
+      >
+        <:meta>
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>
-          <.link
-            :if={@owner? and @asset.lifecycle != :retired}
-            id="edit-asset"
-            navigate={~p"/assets/#{@asset.id}/edit"}
-            class="inline-flex items-center gap-1 border border-neutral-900 px-2 py-0.5 text-2xs uppercase tracking-widest text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
-          >
-            <.icon name="lucide-pencil" class="size-3" /> Edit
-          </.link>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="asset-visibility">{if @asset.visibility == :private, do: "Private", else: "Shared"}</span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="asset-lifecycle" class="capitalize">{@asset.lifecycle}</span>
           <span
             id="asset-not-reviewed"
             class="border border-dashed border-neutral-300 px-2 py-0.5 text-2xs uppercase tracking-widest dark:border-neutral-700"
           >
             Not reviewed
           </span>
-        </p>
+        </:meta>
+        <:actions>
+          <.button
+            :if={@owner? and @asset.lifecycle != :retired}
+            id="edit-asset"
+            navigate={~p"/assets/#{@asset.id}/edit"}
+          >
+            <.icon name="lucide-pencil" class="size-4" /> Edit
+          </.button>
+        </:actions>
 
         <section
           :if={@pending != []}
@@ -213,7 +279,46 @@ defmodule IdavollWeb.AssetLive do
 
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
-            <div :if={@revision} id="asset-content">
+            <div :if={@artifact} id="asset-file">
+              <div class="mb-3 flex items-center justify-between">
+                <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                  File · revision {@revision.number}
+                </h2>
+                <a
+                  id="download-artifact"
+                  href={~p"/assets/#{@asset.id}/revisions/#{@revision.id}/download"}
+                  download
+                  class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                >
+                  <.icon name="lucide-download" class="size-3.5" /> Download
+                </a>
+              </div>
+              <dl class="mb-4 grid grid-cols-[6rem_1fr] gap-x-4 gap-y-1 text-sm font-light">
+                <dt class="text-neutral-500">Name</dt>
+                <dd id="artifact-name" class="break-all">{@artifact.filename}</dd>
+                <dt class="text-neutral-500">Type</dt>
+                <dd id="artifact-type">{@artifact.media_type}</dd>
+                <dt class="text-neutral-500">Size</dt>
+                <dd id="artifact-size">{human_size(@artifact.size_bytes)}</dd>
+                <dt class="text-neutral-500">SHA-256</dt>
+                <dd id="artifact-sha256" class="break-all font-mono text-xs">
+                  {Base.encode16(@artifact.sha256, case: :lower)}
+                </dd>
+              </dl>
+              <pre
+                :if={@preview}
+                id="artifact-preview"
+                class="max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
+              >{@preview.text}</pre>
+              <p
+                :if={@preview && @preview.truncated?}
+                id="artifact-preview-truncated"
+                class="mt-2 text-2xs font-light text-neutral-500"
+              >
+                Preview cut at 200 KB. Download the file to read all of it.
+              </p>
+            </div>
+            <div :if={@revision && !@artifact} id="asset-content">
               <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
                   Snippet · revision {@revision.number}
@@ -340,6 +445,23 @@ defmodule IdavollWeb.AssetLive do
                 </li>
               </ul>
             </div>
+            <div :if={@owner?} id="asset-redaction">
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                Redact a secret
+              </h2>
+              <p
+                :if={@artifact && !@preview}
+                id="redaction-binary-note"
+                class="mb-4 max-w-xl text-xs font-light text-neutral-500"
+              >
+                This file is a PDF or zip archive and cannot be redacted. Retire the asset or upload a clean revision, then revoke the secret at its provider.
+              </p>
+              <.redact_form id="redact-form" form={@redact_form} nonce={@redact_nonce} />
+              <h3 class="mt-6 mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                Redaction history
+              </h3>
+              <.redaction_history id="redaction-history" redactions={@redactions} />
+            </div>
             <div id="asset-prerequisites">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
                 You will need
@@ -353,7 +475,7 @@ defmodule IdavollWeb.AssetLive do
             </div>
           </aside>
         </section>
-      </article>
+      </.page>
     </Layouts.app>
     """
   end

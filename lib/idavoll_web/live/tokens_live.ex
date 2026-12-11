@@ -29,7 +29,10 @@ defmodule IdavollWeb.TokensLive do
 
   defp load_tokens(socket) do
     {:ok, tokens} = Accounts.list_tokens(socket.assigns.current_scope)
-    assign(socket, :tokens, tokens)
+
+    socket
+    |> assign(:tokens, tokens)
+    |> assign(:apps, Accounts.list_connected_apps(socket.assigns.current_scope))
   end
 
   @impl true
@@ -62,6 +65,13 @@ defmodule IdavollWeb.TokensLive do
     end
   end
 
+  def handle_event("disconnect", %{"id" => id}, socket) do
+    case Accounts.disconnect_app(socket.assigns.current_scope, id) do
+      :ok -> {:noreply, socket |> put_flash(:info, "App disconnected.") |> load_tokens()}
+      _ -> {:noreply, put_flash(socket, :error, "That app cannot be disconnected.")}
+    end
+  end
+
   def handle_event("dismiss", _params, socket), do: {:noreply, assign(socket, :secret, nil)}
 
   defp parse_days(value) when value in ~w(30 90 365), do: String.to_integer(value)
@@ -79,15 +89,12 @@ defmodule IdavollWeb.TokensLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:tokens}>
-      <section class="mx-auto max-w-4xl px-6 py-16">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
-          AI assistants
-        </p>
-        <h1 class="mb-4 text-4xl font-thin tracking-tight">Connect an assistant</h1>
-        <p class="mb-10 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
-          An access token lets an assistant such as Claude Code or Codex use Idavoll as you, over MCP. It can only see and change what you can. Everything it does is recorded under your name.
-        </p>
-
+      <.page
+        eyebrow="AI assistants"
+        title="Connect an assistant"
+        lede="An access token lets an assistant such as Claude Code or Codex use Idavoll as you, over MCP. It can only see and change what you can. Everything it does is recorded under your name."
+        width={:prose}
+      >
         <div
           :if={@secret}
           id="token-secret"
@@ -110,7 +117,7 @@ defmodule IdavollWeb.TokensLive do
           </p>
           <pre class="mb-4 overflow-x-auto bg-neutral-50 p-3 font-mono text-xs whitespace-pre-wrap dark:bg-neutral-950">codex mcp add idavoll --url {mcp_url()} --bearer-token-env-var IDAVOLL_TOKEN</pre>
           <p class="mb-4 text-xs font-light text-neutral-500">
-            Claude Desktop and claude.ai connectors are not supported yet: they need sign-in through OAuth.
+            Claude Desktop and claude.ai connect without a token: add {mcp_url()} as a custom connector and sign in to Idavoll.
           </p>
           <.button id="token-dismiss" phx-click="dismiss">I have copied it</.button>
         </div>
@@ -189,7 +196,47 @@ defmodule IdavollWeb.TokensLive do
             </div>
           </li>
         </ul>
-      </section>
+
+        <h2 class="mt-16 mb-4 text-xl font-thin tracking-tight">Connected apps</h2>
+        <p id="connected-apps-note" class="mb-4 text-sm font-light text-neutral-500">
+          Apps you signed in to with Idavoll, such as Claude Desktop. Disconnecting stops them from renewing their access at once. An access token they already hold works for up to 15 minutes more.
+        </p>
+        <p :if={@apps == []} id="connected-apps-empty" class="text-sm font-light text-neutral-500">
+          None yet.
+        </p>
+        <ul
+          :if={@apps != []}
+          id="connected-apps"
+          class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+        >
+          <li
+            :for={app <- @apps}
+            id={"connected-app-#{app.client_id}"}
+            class="flex flex-wrap items-center justify-between gap-4 py-4"
+          >
+            <div>
+              <p class="text-sm">{app.client_name}</p>
+              <p class="text-xs font-light text-neutral-500">
+                {app.scope} · connected {Calendar.strftime(app.granted_at, "%d %b %Y")}
+                <span :if={app.last_refreshed_at}> · last renewed {Calendar.strftime(
+                  app.last_refreshed_at,
+                  "%d %b %Y"
+                )}</span>
+              </p>
+            </div>
+            <button
+              id={"disconnect-#{app.client_id}"}
+              type="button"
+              phx-click="disconnect"
+              phx-value-id={app.client_id}
+              data-confirm="Disconnect this app? It can no longer renew its access."
+              class="cursor-pointer text-xs uppercase tracking-wide text-red-600 hover:underline"
+            >
+              Disconnect
+            </button>
+          </li>
+        </ul>
+      </.page>
     </Layouts.app>
     """
   end

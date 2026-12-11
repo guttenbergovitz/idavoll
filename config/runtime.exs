@@ -97,6 +97,16 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  oauth2_signing_secret =
+    System.get_env("OAUTH2_SIGNING_SECRET") ||
+      raise "environment variable OAUTH2_SIGNING_SECRET is missing (at least 32 bytes)"
+
+  if byte_size(oauth2_signing_secret) < 32 do
+    raise "OAUTH2_SIGNING_SECRET must be at least 32 bytes"
+  end
+
+  config :idavoll, :oauth2_signing_secret, oauth2_signing_secret
+
   config :idavoll, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :idavoll, IdavollWeb.Endpoint,

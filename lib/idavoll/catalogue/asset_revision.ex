@@ -21,14 +21,16 @@ defmodule Idavoll.Catalogue.AssetRevision do
     uuid_v7_primary_key(:id)
     attribute(:number, :integer, allow_nil?: false, public?: true)
 
+    # Empty for uploaded files: their bytes live in the one linked artifact (spec 0010).
     attribute(:content, :string,
-      allow_nil?: false,
+      allow_nil?: true,
       public?: true,
       sensitive?: true,
       constraints: [trim?: false, allow_empty?: false]
     )
 
     attribute(:content_sha256, :string, allow_nil?: false, public?: true)
+    attribute(:original_sha256, :string, public?: false)
     attribute(:declared_version, :string, public?: true, constraints: [max_length: 100])
     attribute(:created_by_id, :uuid, allow_nil?: false, public?: true)
     create_timestamp(:inserted_at)
@@ -39,6 +41,11 @@ defmodule Idavoll.Catalogue.AssetRevision do
       allow_nil?: false,
       public?: true,
       attribute_writable?: true
+
+    has_one :artifact, Idavoll.Catalogue.AssetArtifact do
+      public?(true)
+      destination_attribute(:revision_id)
+    end
   end
 
   identities do
@@ -50,7 +57,7 @@ defmodule Idavoll.Catalogue.AssetRevision do
 
     create :create do
       primary?(true)
-      accept([:asset_id, :number, :content, :declared_version, :created_by_id])
+      accept([:asset_id, :number, :content, :content_sha256, :declared_version, :created_by_id])
 
       change(fn changeset, _context ->
         case Ash.Changeset.get_attribute(changeset, :content) do

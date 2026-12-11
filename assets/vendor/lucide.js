@@ -25,6 +25,9 @@ module.exports = plugin(function ({ matchComponents, theme }) {
           [`--lucide-${name}`]: `url('data:image/svg+xml;utf8,${content}')`,
           "-webkit-mask": `var(--lucide-${name})`,
           mask: `var(--lucide-${name})`,
+          // Lucide SVGs carry a fixed 24px size; without this the mask is cropped, not scaled.
+          "-webkit-mask-size": "100% 100%",
+          "mask-size": "100% 100%",
           "mask-repeat": "no-repeat",
           "background-color": "currentColor",
           "vertical-align": "middle",

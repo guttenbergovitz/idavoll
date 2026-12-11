@@ -7,6 +7,10 @@ defmodule IdavollWeb.EditAssetLive do
 
   alias Idavoll.Catalogue
   alias IdavollWeb.{AssetLabels, AssetParams}
+  alias IdavollWeb.SecretWarningComponents, as: SecretWarning
+  import SecretWarning, only: [secret_warning: 1]
+  import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
+  alias IdavollWeb.ArtifactComponents
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -18,6 +22,7 @@ defmodule IdavollWeb.EditAssetLive do
       {:ok,
        socket
        |> assign(:page_title, "Edit #{asset.title}")
+       |> allow_artifact()
        |> assign_asset(asset)}
     else
       _ ->
@@ -38,6 +43,8 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:prerequisites_text, AssetParams.prerequisites_text(asset.prerequisites))
     |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
     |> assign(:content_error, nil)
+    |> assign(:file_error, nil)
+    |> assign(:secret_hits, {nil, []})
   end
 
   @impl true
@@ -47,6 +54,7 @@ defmodule IdavollWeb.EditAssetLive do
     {:noreply,
      socket
      |> assign(:form, to_form(form))
+     |> assign(:secret_hits, {nil, []})
      |> assign(:prerequisites_text, params["prerequisites_text"])}
   end
 
@@ -54,26 +62,32 @@ defmodule IdavollWeb.EditAssetLive do
     case Catalogue.update_asset(
            socket.assigns.current_scope,
            socket.assigns.asset,
-           details(params, socket)
+           confirmed(details(params, socket), params)
          ) do
       {:ok, asset} ->
         {:noreply,
          socket |> put_flash(:info, "Saved.") |> push_navigate(to: ~p"/assets/#{asset.id}")}
 
-      {:error, _} ->
+      {:error, error} ->
         form =
           AshPhoenix.Form.validate(socket.assigns.form.source, details(params, socket),
             errors: true
           )
 
-        {:noreply, assign(socket, :form, to_form(form))}
+        {:noreply,
+         socket
+         |> assign(:secret_hits, {:details, SecretWarning.hits(error)})
+         |> assign(:form, to_form(form))}
     end
   end
 
-  def handle_event("save_content", %{"revision" => %{"content" => content}}, socket) do
+  def handle_event("save_content", %{"revision" => %{"content" => content} = params}, socket) do
     scope = socket.assigns.current_scope
+    confirm? = params["confirm_secret_risk"] == "true"
 
-    case Catalogue.replace_content(scope, socket.assigns.asset, content) do
+    case Catalogue.replace_content(scope, socket.assigns.asset, content,
+           confirm_secret_risk: confirm?
+         ) do
       {:ok, asset} ->
         {:noreply,
          socket
@@ -84,9 +98,43 @@ defmodule IdavollWeb.EditAssetLive do
         {:noreply,
          socket
          |> assign(:content_form, to_form(%{"content" => content}, as: :revision))
+         |> assign(:secret_hits, {:content, SecretWarning.hits(error)})
          |> assign(:content_error, content_error(error))}
     end
   end
+
+  def handle_event("validate_file", _params, socket),
+    do: {:noreply, assign(socket, :file_error, nil)}
+
+  def handle_event("save_file", params, socket) do
+    case ArtifactComponents.read_file(socket) do
+      nil ->
+        {:noreply, assign(socket, :file_error, "Please choose a file to upload.")}
+
+      file ->
+        confirm? = get_in(params, ["revision", "confirm_secret_risk"]) == "true"
+
+        case Catalogue.replace_content(socket.assigns.current_scope, socket.assigns.asset, nil,
+               file: file,
+               confirm_secret_risk: confirm?
+             ) do
+          {:ok, asset} ->
+            {:noreply,
+             socket
+             |> put_flash(:info, "Saved as a new revision.")
+             |> push_navigate(to: ~p"/assets/#{asset.id}")}
+
+          {:error, error} ->
+            {:noreply,
+             socket
+             |> assign(:secret_hits, {:content, SecretWarning.hits(error)})
+             |> assign(:file_error, ArtifactComponents.file_error(error))}
+        end
+    end
+  end
+
+  def handle_event("dismiss_secret_warning", _params, socket),
+    do: {:noreply, assign(socket, :secret_hits, {nil, []})}
 
   def handle_event("retire", _params, socket) do
     case Catalogue.retire_asset(socket.assigns.current_scope, socket.assigns.asset) do
@@ -103,10 +151,18 @@ defmodule IdavollWeb.EditAssetLive do
 
   defp details(params, socket), do: AssetParams.details(params, socket.assigns.asset.source_kind)
 
+  defp confirmed(details, params),
+    do: Map.put(details, "confirm_secret_risk", params["confirm_secret_risk"] == "true")
+
+  defp warning_hits({form, hits}, form), do: hits
+  defp warning_hits(_, _), do: []
+
   defp content_error(%Ash.Error.Invalid{} = error) do
-    if Exception.message(error) =~ "length",
-      do: "Must be at most 64 KiB.",
-      else: "Paste the new content."
+    cond do
+      SecretWarning.hits(error) != [] -> nil
+      Exception.message(error) =~ "length" -> "Must be at most 64 KiB."
+      true -> "Paste the new content."
+    end
   end
 
   defp content_error(_), do: "That change could not be saved."
@@ -115,16 +171,18 @@ defmodule IdavollWeb.EditAssetLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:my_apps}>
-      <section class="mx-auto max-w-3xl px-6 py-16">
-        <.link
-          navigate={~p"/assets/#{@asset.id}"}
-          class="mb-8 inline-flex items-center gap-2 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
-        >
-          <.icon name="lucide-arrow-left" class="size-4" /> Back to the asset
-        </.link>
-        <h1 class="mb-10 text-4xl font-thin tracking-tight">Edit</h1>
-
+      <.page
+        eyebrow="Edit"
+        title={@asset.title}
+        back={~p"/assets/#{@asset.id}"}
+        back_label="Back to the asset"
+        width={:prose}
+      >
         <.form for={@form} id="edit-asset-form" phx-change="validate" phx-submit="save">
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :details)}
+            name="asset[confirm_secret_risk]"
+          />
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
           <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
           <.input
@@ -164,6 +222,10 @@ defmodule IdavollWeb.EditAssetLive do
           phx-submit="save_content"
           class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
         >
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :content)}
+            name="revision[confirm_secret_risk]"
+          />
           <h2 class="mb-2 text-xl font-thin tracking-tight">Content</h2>
           <p class="mb-6 text-sm font-light text-neutral-500">
             Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
@@ -178,6 +240,25 @@ defmodule IdavollWeb.EditAssetLive do
           />
           <.button phx-disable-with="Saving…">Save as new revision</.button>
         </.form>
+
+        <form
+          :if={@asset.source_kind == :stored_artifact}
+          id="edit-file-form"
+          phx-change="validate_file"
+          phx-submit="save_file"
+          class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+        >
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :content)}
+            name="revision[confirm_secret_risk]"
+          />
+          <h2 class="mb-2 text-xl font-thin tracking-tight">File</h2>
+          <p class="mb-6 text-sm font-light text-neutral-500">
+            Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
+          </p>
+          <.file_picker id="artifact" upload={@uploads.artifact} error={@file_error} />
+          <.button phx-disable-with="Saving…">Save as new revision</.button>
+        </form>
 
         <div class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800">
           <h2 class="mb-2 text-xl font-thin tracking-tight">Retire</h2>
@@ -194,7 +275,7 @@ defmodule IdavollWeb.EditAssetLive do
             <.icon name="lucide-archive" class="size-4" /> Retire
           </button>
         </div>
-      </section>
+      </.page>
     </Layouts.app>
     """
   end
