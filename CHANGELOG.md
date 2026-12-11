@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-11
+
+Shares are confirmed only for the content the owner saw.
+
+### Fixed
+- An assistant's request to share an asset records what the asset looked like. If the owner edits the asset before confirming, nothing is shared: the page explains why and offers only Decline, so the owner never confirms content they have not seen.
+- An assistant reading an asset in parts is told that the asset changed, instead of "not found", when a new revision replaces the one it was reading.
+
 ## [0.7.0] - 2026-12-11
 
 Usage counters and a contextual edit form.

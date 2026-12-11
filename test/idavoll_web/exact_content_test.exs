@@ -91,4 +91,34 @@ defmodule IdavollWeb.ExactContentTest do
 
     assert build_conn() |> get(~p"/assets/#{a.id}/revisions/2/download") |> redirected_to()
   end
+
+  # Bead idavoll-2be.23: a reader who pinned a revision that was replaced gets a clear answer.
+  test "a reader who continues after the asset changed is told so", %{
+    owner: o,
+    member: m,
+    asset: a
+  } do
+    {:ok, asset} = Idavoll.Catalogue.get_asset(scope_for(o), a.id)
+    current = hd(asset.revisions).number
+    {:ok, _} = Idavoll.Catalogue.replace_content(scope_for(o), asset, "replaced text")
+
+    assert {:error, message} =
+             call_tool(token(m, [:read]), "get_asset_content", %{
+               "id" => a.id,
+               "offset" => 10,
+               "revision" => current
+             })
+
+    assert message =~ "updated while you were reading"
+
+    assert {:ok, %{"user_content" => %{"content" => "replaced text"}}} =
+             call_tool(token(m, [:read]), "get_asset_content", %{"id" => a.id})
+  end
+
+  test "a revision number that never existed is still not found", %{member: m, asset: a} do
+    assert {:error, message} =
+             call_tool(token(m, [:read]), "get_asset_content", %{"id" => a.id, "revision" => 99})
+
+    assert message =~ "not found"
+  end
 end
