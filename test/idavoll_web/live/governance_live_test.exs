@@ -86,4 +86,58 @@ defmodule IdavollWeb.GovernanceLiveTest do
     refute has_element?(view, "#governance-asset-#{asset.id}")
     assert has_element?(view, "#governance-empty")
   end
+
+  describe "admin role revoked while a view is open" do
+    defp demote(user), do: user |> Ecto.Changeset.change(role: :member) |> Repo.update!()
+
+    test "the index loses its data on the next event", %{conn: conn, asset: asset} do
+      admin = admin_fixture()
+      {:ok, view, _} = live(log_in_user(conn, admin), ~p"/governance")
+      assert has_element?(view, "#governance-asset-#{asset.id}")
+
+      demote(admin)
+
+      assert {:error, {:live_redirect, %{to: "/"}}} =
+               view
+               |> form("#governance-filters", filters: %{visibility: "private"})
+               |> render_change()
+    end
+
+    test "open content is dropped on the expiry message", %{conn: conn, asset: asset} do
+      admin = admin_fixture()
+      {:ok, view, _} = live(log_in_user(conn, admin), ~p"/governance/assets/#{asset.id}")
+
+      view
+      |> form("#governance-open-form", access: %{reason: "Security review ticket 123"})
+      |> render_submit()
+
+      assert has_element?(view, "#governance-content")
+      demote(admin)
+
+      send(view.pid, :governance_access_expired)
+      assert_redirect(view, "/")
+    end
+
+    test "the periodic session check revokes a demoted admin", %{conn: conn, asset: asset} do
+      admin = admin_fixture()
+      {:ok, view, _} = live(log_in_user(conn, admin), ~p"/governance/assets/#{asset.id}")
+      demote(admin)
+
+      send(view.pid, :check_session)
+      assert_redirect(view, "/")
+    end
+
+    test "a disabled admin cannot act on an open view", %{conn: conn, asset: asset} do
+      admin = admin_fixture()
+      {:ok, view, _} = live(log_in_user(conn, admin), ~p"/governance/assets/#{asset.id}")
+      admin |> Ecto.Changeset.change(status: :disabled) |> Repo.update!()
+
+      view
+      |> form("#governance-open-form", access: %{reason: "Security review ticket 123"})
+      |> render_submit()
+
+      assert_redirect(view, "/")
+      assert {:ok, []} = Catalogue.list_governance_accesses(scope_for(admin_fixture()), asset.id)
+    end
+  end
 end

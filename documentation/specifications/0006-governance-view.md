@@ -21,6 +21,10 @@ Acceptance criteria:
 
    The route is in the authenticated LiveView session, but there is no separate governance router pipeline. The LiveViews gate the page by role, and Ash policies enforce the same access model.
 
+   Rights are re-checked, not cached from mount: `IdavollWeb.GovernanceGuard` reloads the user before every event and message (including the content expiry message) and uses the fresh user as the actor. If the role was removed or the account disabled, sensitive assigns are cleared and the view navigates to the home page. The guard also runs before the periodic session check, so a demoted view is revoked within one check interval even when the user does nothing.
+
+   Accepted: LiveView handles `lv:clear-flash` before event hooks. It exposes no data, so it is not worked around; a demoted view is revoked on the next real event, session check or expiry message.
+
 ## 2. Asset history
 
 Acceptance criteria:

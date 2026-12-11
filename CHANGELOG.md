@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Icons are Lucide throughout, replacing the Heroicons on the landing page.
 
 ### Fixed
+- Governance pages now re-check the user on every event and message, so an administrator whose role is removed or whose account is disabled loses the index and any open content immediately (spec 0006).
 - Icons were cropped instead of scaled at sizes other than 24px, which made the plus and other glyphs look uneven.
 
 ## [0.3.0] - 2026-12-10

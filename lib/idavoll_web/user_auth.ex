@@ -140,7 +140,14 @@ defmodule IdavollWeb.UserAuth do
   # Upgrade path: rely only on the disconnect broadcast plus a token expiry timer.
   defp watch_session(socket, token) do
     if Phoenix.LiveView.connected?(socket), do: schedule_session_check()
+    attach_session_check(socket, token)
+  end
 
+  @doc """
+  Attaches the periodic session check hook without scheduling a new timer. Hooks run in attach
+  order, so a view whose own hooks must see `:check_session` first detaches and re-attaches it.
+  """
+  def attach_session_check(socket, token) do
     Phoenix.LiveView.attach_hook(socket, :session_check, :handle_info, fn
       :check_session, socket ->
         if Accounts.get_user_by_session_token(token) do

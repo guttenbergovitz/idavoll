@@ -2,6 +2,8 @@ defmodule IdavollWeb.GovernanceLive do
   @moduledoc "Governance index: every asset, metadata only (spec 0006, section 1)."
   use IdavollWeb, :live_view
 
+  on_mount IdavollWeb.GovernanceGuard
+
   alias Idavoll.Accounts.User
   alias Idavoll.Catalogue
   alias IdavollWeb.AssetLabels

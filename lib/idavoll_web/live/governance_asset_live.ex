@@ -2,6 +2,8 @@ defmodule IdavollWeb.GovernanceAssetLive do
   @moduledoc "Governance metadata, history and reasoned content access for one asset (spec 0006)."
   use IdavollWeb, :live_view
 
+  on_mount IdavollWeb.GovernanceGuard
+
   alias Idavoll.{Accounts, Catalogue}
   alias Idavoll.Accounts.User
   alias IdavollWeb.AssetLabels
