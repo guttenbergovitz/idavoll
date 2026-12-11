@@ -392,6 +392,10 @@ defmodule IdavollWeb.AssetLive do
 
           <aside class="space-y-8 border-t border-neutral-200 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8 dark:border-neutral-800">
             <div>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Platform</h2>
+              <p id="asset-platform" class="text-sm font-light">{@asset.platform.name}</p>
+            </div>
+            <div>
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Runs in</h2>
               <p class="text-sm font-light">
                 {AssetLabels.environment(@asset.execution_environment)}

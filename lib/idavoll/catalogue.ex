@@ -16,12 +16,14 @@ defmodule Idavoll.Catalogue do
     AssetRedaction,
     GovernanceAccess,
     IdempotencyKey,
-    PendingAction
+    PendingAction,
+    Platform
   }
 
   alias Idavoll.Repo
 
   @detail_loads [
+    :platform,
     :access_methods,
     :prerequisites,
     :shares,
@@ -111,6 +113,51 @@ defmodule Idavoll.Catalogue do
     end
   end
 
+  @doc "Selectable platforms by name; `include_retired: true` lists retired ones too (spec 0011)."
+  def list_platforms(%Scope{} = scope, opts \\ []) do
+    query =
+      Platform
+      |> Ash.Query.for_read(:read, %{}, Scope.ash_opts(scope))
+      |> Ash.Query.sort(name: :asc)
+
+    query =
+      if Keyword.get(opts, :include_retired, false),
+        do: query,
+        else: Ash.Query.filter(query, is_nil(retired_at))
+
+    Ash.read(query)
+  end
+
+  @doc "Adds a platform that starts under review. Governance admins only."
+  def add_platform(%Scope{} = scope, params) do
+    Platform
+    |> Ash.Changeset.for_create(:add, Map.new(params), Scope.ash_opts(scope))
+    |> Ash.create()
+  end
+
+  def set_platform_status(%Scope{} = scope, %Platform{} = platform, status) do
+    platform
+    |> Ash.Changeset.for_update(:set_status, %{status: status}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  def set_platform_blocking(%Scope{} = scope, %Platform{} = platform, blocking)
+      when is_boolean(blocking) do
+    platform
+    |> Ash.Changeset.for_update(
+      :set_blocking,
+      %{block_registration: blocking},
+      Scope.ash_opts(scope)
+    )
+    |> Ash.update()
+  end
+
+  def retire_platform(%Scope{} = scope, %Platform{} = platform) do
+    platform
+    |> Ash.Changeset.for_update(:retire, %{}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
   @doc "Opens a time-boxed content grant for a governance admin; the reason is required (ADR 0010)."
   def open_governance_access(%Scope{} = scope, asset_id, reason) do
     GovernanceAccess
@@ -122,14 +169,23 @@ defmodule Idavoll.Catalogue do
     |> Ash.create()
   end
 
-  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`."
+  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`, `:platform_id` and `:flagged` (on a currently prohibited platform, derived)."
   def list_governance_assets(%Scope{} = scope, filters \\ %{}) do
     Asset
     |> Ash.Query.for_read(:governance_index, %{}, Scope.ash_opts(scope))
     |> filter_visibility(filters[:visibility])
     |> filter_lifecycle(filters[:lifecycle])
+    |> filter_platform(filters[:platform_id])
+    |> filter_flagged(filters[:flagged])
+    |> Ash.Query.load(:platform)
     |> Ash.read()
   end
+
+  defp filter_platform(query, nil), do: query
+  defp filter_platform(query, id), do: Ash.Query.filter(query, platform_id == ^id)
+
+  defp filter_flagged(query, true), do: Ash.Query.filter(query, platform.status == :prohibited)
+  defp filter_flagged(query, _), do: query
 
   defp filter_visibility(query, nil), do: query
 
@@ -145,6 +201,7 @@ defmodule Idavoll.Catalogue do
          {:ok, %Asset{} = asset} <-
            Asset
            |> Ash.Query.for_read(:governance_show, %{id: id}, Scope.ash_opts(scope))
+           |> Ash.Query.load(:platform)
            |> Ash.read_one() do
       {:ok, asset}
     else
@@ -179,13 +236,15 @@ defmodule Idavoll.Catalogue do
               actor_id: type(v.actor_id, :binary_id),
               channel: v.channel,
               changes: v.changes,
+              details: v.details,
               at: v.version_inserted_at
             }
         )
         |> Enum.map(fn entry ->
           entry
-          |> Map.delete(:changes)
+          |> Map.drop([:changes, :details])
           |> Map.put(:changed_fields, changed_field_names(entry.changes))
+          |> Map.put(:notes, confirmation_notes(entry.details))
         end)
 
       {:ok, history}
@@ -193,6 +252,71 @@ defmodule Idavoll.Catalogue do
       {:error, :forbidden}
     end
   end
+
+  # Only the warning confirmations are shown; they hold platform keys and pattern names, never text.
+  defp confirmation_notes(details) when is_map(details) do
+    platform =
+      case details["platform_warning_confirmed"] do
+        key when is_binary(key) -> ["Prohibited platform confirmed: #{key}"]
+        _ -> []
+      end
+
+    secrets =
+      case details["secret_warning_confirmed"] do
+        hits when is_list(hits) ->
+          for %{"field" => field, "pattern" => pattern} <- hits,
+              do: "Secret warning confirmed: #{field} (#{pattern})"
+
+        _ ->
+          []
+      end
+
+    platform ++ secrets
+  end
+
+  defp confirmation_notes(_), do: []
+
+  @doc "Recent platform changes for governance admins: who, what and when, from the paper trail."
+  def platform_history(%Scope{user: user}, limit \\ 20) do
+    if Idavoll.Accounts.User.governance_admin?(user) do
+      history =
+        Repo.all(
+          from v in "platforms_versions",
+            left_join: p in "platforms",
+            on: p.id == v.version_source_id,
+            order_by: [desc: v.version_inserted_at],
+            limit: ^limit,
+            select: %{
+              action: v.version_action_name,
+              actor_id: type(v.actor_id, :binary_id),
+              channel: v.channel,
+              platform_name: p.name,
+              changes: v.changes,
+              at: v.version_inserted_at
+            }
+        )
+        |> Enum.map(fn entry ->
+          entry |> Map.delete(:changes) |> Map.put(:summary, platform_summary(entry.changes))
+        end)
+
+      {:ok, history}
+    else
+      {:error, :forbidden}
+    end
+  end
+
+  defp platform_summary(changes) when is_map(changes) do
+    Enum.flat_map(changes, fn
+      {"status", status} -> ["status: #{status}"]
+      {"block_registration", true} -> ["blocking registration"]
+      {"block_registration", false} -> ["not blocking"]
+      {"retired_at", at} when not is_nil(at) -> ["retired"]
+      _ -> []
+    end)
+    |> Enum.sort()
+  end
+
+  defp platform_summary(_), do: []
 
   defp changed_field_names(changes) when is_map(changes),
     do: changes |> Map.keys() |> Enum.map(&to_string/1) |> Enum.sort()
@@ -294,7 +418,7 @@ defmodule Idavoll.Catalogue do
   """
   def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content, opts \\ []) do
     details = Map.new(details)
-    details = Map.delete(details, :confirm_secret_risk)
+    details = Map.drop(details, [:confirm_secret_risk, :confirm_platform_risk])
 
     Repo.transaction(fn ->
       with {:ok, asset} <- maybe_update(scope, asset, details, opts),
@@ -317,8 +441,11 @@ defmodule Idavoll.Catalogue do
   defp maybe_replace(scope, asset, content, opts),
     do: replace_content(scope, asset, content, opts)
 
-  defp put_confirmation(details, opts),
-    do: Map.put(details, :confirm_secret_risk, Keyword.get(opts, :confirm_secret_risk, false))
+  defp put_confirmation(details, opts) do
+    details
+    |> Map.put(:confirm_secret_risk, Keyword.get(opts, :confirm_secret_risk, false))
+    |> Map.put(:confirm_platform_risk, Keyword.get(opts, :confirm_platform_risk, false))
+  end
 
   @doc "Retires an asset: hidden from discovery, kept in My Apps and history. No hard delete."
   def retire_asset(%Scope{} = scope, %Asset{} = asset) do
@@ -461,6 +588,16 @@ defmodule Idavoll.Catalogue do
         :register,
         Scope.ash_opts(scope) ++ [as: "asset", params: params]
       )
+
+  @doc "A selectable platform by its stable key, for MCP and imports."
+  def get_platform_by_key(%Scope{} = scope, key) when is_binary(key) do
+    with {:ok, platforms} <- list_platforms(scope),
+         %Platform{} = platform <- Enum.find(platforms, &(&1.key == key)) do
+      {:ok, platform}
+    else
+      _ -> {:error, :unknown_platform}
+    end
+  end
 
   @doc "An asset the scope may read, with access methods, prerequisites and revisions. Not visible is not found (T1)."
   def get_asset(%Scope{} = scope, id) do

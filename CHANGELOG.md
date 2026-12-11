@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Platform allow-list: every asset belongs to a platform (seeded with Claude, ChatGPT, Gemini, Microsoft Copilot, Bolt, Lovable, Replit, Zapier, Make, n8n, Idavoll and Other). Governance admins set each platform to allowed, tolerated, under review or prohibited, optionally block registration, add custom platforms and retire unused ones (`/governance/platforms`). Prohibited platforms warn before saving, flag the asset in governance and can be filtered on `/governance`; MCP uses `platform` and `confirm_platform_risk` (spec 0011 step 1, ADR 0012).
+
 ## [0.4.0] - 2026-12-11
 
 Governance, OAuth for assistants, secret protection and file uploads.

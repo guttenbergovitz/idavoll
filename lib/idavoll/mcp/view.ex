@@ -51,6 +51,11 @@ defmodule Idavoll.Mcp.View do
 
   def file(_revision), do: nil
 
+  defp platform(%{platform: %{key: key, name: name}}),
+    do: %{"key" => key, "user_content" => %{"name" => clean(name, :label)}}
+
+  defp platform(_asset), do: nil
+
   def detail(%Asset{} = asset, owners) do
     revision = List.first(asset.revisions || [])
     {content, truncated?} = bounded(revision && revision.content, :content)
@@ -58,6 +63,7 @@ defmodule Idavoll.Mcp.View do
     asset
     |> summary(owners)
     |> Map.merge(%{
+      "platform" => platform(asset),
       "source" => to_string(asset.source_kind),
       "registered_via" => to_string(asset.registered_via),
       "runs_in" => to_string(asset.execution_environment),

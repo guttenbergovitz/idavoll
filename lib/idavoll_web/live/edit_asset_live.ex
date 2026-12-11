@@ -11,6 +11,8 @@ defmodule IdavollWeb.EditAssetLive do
   import SecretWarning, only: [secret_warning: 1]
   import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
   alias IdavollWeb.ArtifactComponents
+  alias IdavollWeb.PlatformComponents
+  import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -45,6 +47,16 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:content_error, nil)
     |> assign(:file_error, nil)
     |> assign(:secret_hits, {nil, []})
+    |> assign(:platform_risk, nil)
+    |> assign(:confirmed, %{})
+    |> assign(:platforms, platforms(socket))
+  end
+
+  defp platforms(socket) do
+    {:ok, platforms} =
+      Catalogue.list_platforms(socket.assigns.current_scope, include_retired: true)
+
+    platforms
   end
 
   @impl true
@@ -55,14 +67,18 @@ defmodule IdavollWeb.EditAssetLive do
      socket
      |> assign(:form, to_form(form))
      |> assign(:secret_hits, {nil, []})
+     |> assign(:platform_risk, nil)
+     |> assign(:confirmed, %{})
      |> assign(:prerequisites_text, params["prerequisites_text"])}
   end
 
   def handle_event("save", %{"asset" => params}, socket) do
+    confirmed = AssetParams.confirmations(socket.assigns.confirmed, params)
+
     case Catalogue.update_asset(
            socket.assigns.current_scope,
            socket.assigns.asset,
-           confirmed(details(params, socket), params)
+           Map.merge(details(params, socket), confirmed)
          ) do
       {:ok, asset} ->
         {:noreply,
@@ -76,7 +92,9 @@ defmodule IdavollWeb.EditAssetLive do
 
         {:noreply,
          socket
+         |> assign(:confirmed, confirmed)
          |> assign(:secret_hits, {:details, SecretWarning.hits(error)})
+         |> assign(:platform_risk, PlatformComponents.risk(error))
          |> assign(:form, to_form(form))}
     end
   end
@@ -136,6 +154,9 @@ defmodule IdavollWeb.EditAssetLive do
   def handle_event("dismiss_secret_warning", _params, socket),
     do: {:noreply, assign(socket, :secret_hits, {nil, []})}
 
+  def handle_event("dismiss_platform_warning", _params, socket),
+    do: {:noreply, assign(socket, :platform_risk, nil)}
+
   def handle_event("retire", _params, socket) do
     case Catalogue.retire_asset(socket.assigns.current_scope, socket.assigns.asset) do
       {:ok, _} ->
@@ -150,9 +171,6 @@ defmodule IdavollWeb.EditAssetLive do
   end
 
   defp details(params, socket), do: AssetParams.details(params, socket.assigns.asset.source_kind)
-
-  defp confirmed(details, params),
-    do: Map.put(details, "confirm_secret_risk", params["confirm_secret_risk"] == "true")
 
   defp warning_hits({form, hits}, form), do: hits
   defp warning_hits(_, _), do: []
@@ -183,6 +201,7 @@ defmodule IdavollWeb.EditAssetLive do
             hits={warning_hits(@secret_hits, :details)}
             name="asset[confirm_secret_risk]"
           />
+          <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
           <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
           <.input
@@ -203,6 +222,15 @@ defmodule IdavollWeb.EditAssetLive do
             label="Where does it run?"
             options={AssetLabels.environment_options()}
           />
+          <.input
+            field={@form[:platform_id]}
+            type="select"
+            label="Which platform is it on?"
+            options={PlatformComponents.options(@platforms, @asset.platform_id)}
+          />
+          <.platform_note platform={
+            PlatformComponents.selected(@platforms, @form.params["platform_id"] || @asset.platform_id)
+          } />
           <.input field={@form[:usage_notes]} type="textarea" rows="3" label="How do people use it?" />
           <.input
             name="asset[prerequisites_text]"

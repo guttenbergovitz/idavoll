@@ -28,21 +28,40 @@ defmodule Idavoll.Mcp.ToolError do
     do: forbidden("this idempotency key was already used for a different registration")
 
   def from(%Ash.Error.Invalid{errors: errors} = error) do
-    case Enum.find(errors, &match?(%Idavoll.Catalogue.Errors.SecretRisk{}, &1)) do
-      %{hits: hits} ->
-        forbidden(
-          "this looks like it contains a secret (#{Idavoll.Catalogue.Errors.SecretRisk.describe(hits)}). " <>
-            "Nothing was saved. Ask the user whether to save anyway; removing the secret from the text is safer, " <>
-            "and a leaked key should be revoked at its provider. If the user agrees, retry with confirm_secret_risk: true."
-        )
+    messages =
+      Enum.flat_map(errors, fn
+        %Idavoll.Catalogue.Errors.SecretRisk{hits: hits} -> [secret_message(hits)]
+        %Idavoll.Catalogue.Errors.PlatformRisk{} = risk -> [platform_message(risk)]
+        %Idavoll.Catalogue.Errors.PlatformBlocked{} = blocked -> [blocked_message(blocked)]
+        _other -> []
+      end)
 
-      nil ->
-        {:error, error}
+    case messages do
+      [] -> {:error, error}
+      messages -> forbidden(Enum.join(messages, " "))
     end
   end
 
   def from(%{__exception__: true} = error), do: {:error, error}
   def from(_other), do: forbidden("the request could not be completed")
+
+  defp secret_message(hits) do
+    "this looks like it contains a secret (#{Idavoll.Catalogue.Errors.SecretRisk.describe(hits)}). " <>
+      "Nothing was saved. Ask the user whether to save anyway; removing the secret from the text is safer, " <>
+      "and a leaked key should be revoked at its provider. If the user agrees, retry with confirm_secret_risk: true."
+  end
+
+  # Admin-written platform names are untrusted: instructions refer to the slug key only.
+  defp platform_message(%{platform_key: key}) do
+    "platform #{key} is prohibited, so governance will be told about this asset. " <>
+      "Nothing was saved. Ask the user whether to save anyway or to pick another platform. " <>
+      "If the user agrees, retry with confirm_platform_risk: true."
+  end
+
+  defp blocked_message(%{platform_key: key}) do
+    "registering on platform #{key} is blocked by the governance team. Nothing was saved. " <>
+      "Choose another platform or ask governance."
+  end
 end
 
 defimpl AshAi.ToToolError, for: Idavoll.Mcp.ToolError do

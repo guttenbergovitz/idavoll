@@ -198,6 +198,14 @@ defmodule IdavollWeb.GovernanceAssetLive do
         <:meta>
           <span id="governance-owner">Owner: {@owner && @owner.display_name}</span>
           <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span id="governance-platform">
+            Platform: {@asset.platform.name}<span
+              :if={@asset.platform.status == :prohibited}
+              id="governance-flag"
+              class="ml-1 text-amber-700 dark:text-amber-400"
+            >(prohibited)</span>
+          </span>
+          <span class="text-neutral-300 dark:text-neutral-600">·</span>
           <span id="governance-visibility">{if @asset.visibility == :private,
             do: "Private",
             else: "Shared"}</span>
@@ -239,6 +247,12 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   </div>
                   <p class="mt-1 text-xs font-light text-neutral-500">
                     {entry.actor_name} · {entry.channel || "Unknown channel"}
+                  </p>
+                  <p
+                    :for={note <- entry.notes}
+                    class="mt-2 text-xs text-amber-700 dark:text-amber-400"
+                  >
+                    {note}
                   </p>
                   <ul :if={changed_fields(entry) != []} class="mt-2 flex flex-wrap gap-2">
                     <li
