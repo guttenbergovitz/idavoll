@@ -91,6 +91,20 @@ Deviations and additions:
 - `agent` is a plain type; it has no archive rules yet.
 - The existing type `llm_artifact` is now labelled "AI assistant on another platform" to tell it apart from "Agent".
 
+## Implementation notes: step 3 (guided registration and How to use it)
+
+Implemented in `Idavoll.Catalogue.UseGuide` (templates as one function clause per combination), the panel in `AssetLive`, `how_to_use` in the MCP `get_asset` response and the "What is it?" chooser in `RegisterLive`. Tests: `test/idavoll/catalogue/use_guide_test.exs`, `test/idavoll_web/live/guided_registration_live_test.exs` and `test/idavoll_web/mcp/mcp_skill_test.exs`.
+
+Checked against vendor documentation on 2026-12-11: only **uploading a skill to Claude** (Claude Help Center, "Use skills in Claude": Customize, Skills, +, Create skill, Upload a skill). Every other template is general guidance and the page says so. Verifying ChatGPT, Gemini, Copilot, Bolt, Lovable, Replit, Zapier, Make and n8n is tracked in beads `idavoll-9q6`.
+
+Deviations:
+
+- "What is it?" is a row of shortcuts above the form, with nothing selected at first. Until the owner chooses, the full form is shown as before, so existing flows and tests keep working. Choosing a kind fixes the type, how it is added and where it runs, hides those fields and submits them as hidden inputs. "Something else" brings the full form back.
+- Only the registration form is contextual. The edit form still shows every field (bead `idavoll-2be.28` stays open for it).
+- Templates only fill in the platform name. The link, file name and owner notes are shown by other parts of the page, so no owner text enters the steps (also over MCP).
+- Download and Open already existed: Open leaves with `rel="noopener noreferrer"` and shows the host.
+- Connector and MCP server fields (endpoint, authentication, data touched) belong to step 4 (`idavoll-aqt`); the connector template is general until then.
+
 ## 9. Open points
 
 - The exact installation steps per vendor are not written down here on purpose; they are verified against current vendor documentation when the templates are written (step 3).

@@ -48,6 +48,19 @@ defmodule IdavollWeb.McpSkillTest do
     refute inspect(detail) =~ "SECRET_BODY"
   end
 
+  test "get_asset explains how to use it, with a general note when no vendor check exists", %{
+    owner: owner,
+    asset: asset
+  } do
+    {:ok, detail} = call_tool(token(owner, [:read]), "get_asset", %{"id" => asset.id})
+
+    assert %{"steps" => steps, "verified_on" => nil, "source" => nil, "note" => note} =
+             detail["how_to_use"]
+
+    assert Enum.any?(steps, &(&1 =~ "Download"))
+    assert note =~ "not checked against a vendor screen"
+  end
+
   test "get_asset_content returns the SKILL.md text and its hash", %{owner: owner, asset: asset} do
     {:ok, chunk} = call_tool(token(owner, [:read]), "get_asset_content", %{"id" => asset.id})
 

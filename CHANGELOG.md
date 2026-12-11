@@ -6,8 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- Guided registration: "What is it?" offers a skill, a prompt, an app or agent on another platform, a script, a connector or something else, and then asks only for the fields that matter. Asset pages show a "How to use it" panel with plain steps chosen by type, source and platform, with the date and source of the check where one exists (only Claude skills so far, other steps say they are general guidance). MCP `get_asset` returns the same as `how_to_use` (spec 0011, section 5).
 - Skills and agents as asset types. A skill stored as a file must be a `.zip` with `SKILL.md` (front matter with name and description) at its root or in its only top folder. The archive is read in memory, never unpacked; entry count, size, compression ratio and unsafe paths are limited. Blank name and summary are filled from `SKILL.md`. The asset page shows name, description, file list and an escaped `SKILL.md` preview, `SKILL.md` and small text files go through the secret scan, and MCP `get_asset` returns the skill metadata while `get_asset_content` returns the `SKILL.md` text (spec 0011, section 4).
 - Snippets show as code: dark block with language label, line numbers and syntax colours for Elixir, JavaScript and HTML. Owners pick a language (plain text, Elixir, JavaScript, HTML, JSON, Bash, Python, SQL, YAML, Markdown) when registering or editing; MCP uses `language` (spec 0012).
+
+### Changed
+- The owner's own notes on an asset page are titled "Notes from the owner", the platform field reads "Where does it live?", and the type `llm_artifact` is labelled "AI assistant on another platform".
 
 ## [0.5.0] - 2026-12-11
 
