@@ -18,6 +18,8 @@ defmodule IdavollWeb.DownloadController do
   defp show_text(conn, id, number) do
     with {number, ""} <- Integer.parse(number),
          {:ok, asset, revision} <- Catalogue.get_revision(conn.assigns.current_scope, id, number) do
+      Idavoll.Usage.record(conn.assigns.current_scope, asset, :download)
+
       conn
       |> put_resp_content_type("text/plain")
       |> put_resp_header("x-content-type-options", "nosniff")
