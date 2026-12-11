@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
+Platform allow-list and registration warnings.
+
 ### Added
 - Platform allow-list: every asset belongs to a platform (seeded with Claude, ChatGPT, Gemini, Microsoft Copilot, Bolt, Lovable, Replit, Zapier, Make, n8n, Idavoll and Other). Governance admins set each platform to allowed, tolerated, under review or prohibited, optionally block registration, add custom platforms and retire unused ones (`/governance/platforms`). Prohibited platforms warn before saving, flag the asset in governance and can be filtered on `/governance`; MCP uses `platform` and `confirm_platform_risk` (spec 0011 step 1, ADR 0012).
 
@@ -99,7 +103,9 @@ First working slice: one employee registers and shares something, a colleague fi
 ### Security
 - Phoenix upgraded from 1.8.17 to 1.8.18 for EEF-CVE-2026-121807 (excessive memory use when decoding socket messages).
 
-[Unreleased]: https://github.com/guttenbergovitz/idavoll/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/guttenbergovitz/idavoll/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/guttenbergovitz/idavoll/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/guttenbergovitz/idavoll/releases/tag/v0.1.0
