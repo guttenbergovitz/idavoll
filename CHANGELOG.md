@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Skills and agents as asset types. A skill stored as a file must be a `.zip` with `SKILL.md` (front matter with name and description) at its root or in its only top folder. The archive is read in memory, never unpacked; entry count, size, compression ratio and unsafe paths are limited. Blank name and summary are filled from `SKILL.md`. The asset page shows name, description, file list and an escaped `SKILL.md` preview, `SKILL.md` and small text files go through the secret scan, and MCP `get_asset` returns the skill metadata while `get_asset_content` returns the `SKILL.md` text (spec 0011, section 4).
 - Snippets show as code: dark block with language label, line numbers and syntax colours for Elixir, JavaScript and HTML. Owners pick a language (plain text, Elixir, JavaScript, HTML, JSON, Bash, Python, SQL, YAML, Markdown) when registering or editing; MCP uses `language` (spec 0012).
 
+### Fixed
+- The line numbers of a snippet no longer count an extra line after a final line break, and the owner's notes on an asset page no longer start with a blank gap.
+
 ### Changed
 - Links and connector addresses may no longer contain a user name or password.
 - The owner's own notes on an asset page are titled "Notes from the owner", the platform field reads "Where does it live?", and the type `llm_artifact` is labelled "AI assistant on another platform".

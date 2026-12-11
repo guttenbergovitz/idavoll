@@ -24,6 +24,12 @@ defmodule IdavollWeb.CodeComponents do
   defp lexer(:html), do: Makeup.Lexers.HTMLLexer
   defp lexer(_), do: nil
 
+  @doc "Lines to number: a final line break ends the last line, it does not start another."
+  def line_count(code) do
+    parts = String.split(code, "\n")
+    if length(parts) > 1 and List.last(parts) == "", do: length(parts) - 1, else: length(parts)
+  end
+
   attr :id, :string, required: true
   attr :code, :string, required: true
   attr :language, :atom, default: :text
@@ -31,11 +37,9 @@ defmodule IdavollWeb.CodeComponents do
   slot :actions
 
   def code_block(assigns) do
-    lines = assigns.code |> String.split("\n") |> length()
-
     assigns =
       assigns
-      |> assign(:numbers, Enum.join(1..lines, "\n"))
+      |> assign(:numbers, Enum.join(1..line_count(assigns.code), "\n"))
       |> assign(:html, highlight(assigns.code, assigns.language))
 
     ~H"""
