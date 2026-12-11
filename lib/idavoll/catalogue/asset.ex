@@ -42,6 +42,10 @@ defmodule Idavoll.Catalogue.Asset do
   postgres do
     table("assets")
     repo(Idavoll.Repo)
+
+    references do
+      reference(:platform, on_delete: :restrict)
+    end
   end
 
   attributes do
@@ -124,6 +128,12 @@ defmodule Idavoll.Catalogue.Asset do
   end
 
   relationships do
+    belongs_to :platform, Idavoll.Catalogue.Platform do
+      allow_nil?(false)
+      public?(true)
+      attribute_writable?(true)
+    end
+
     has_many :revisions, Idavoll.Catalogue.AssetRevision do
       public?(true)
       sort(number: :desc)
@@ -161,6 +171,7 @@ defmodule Idavoll.Catalogue.Asset do
         :title,
         :summary,
         :asset_type,
+        :platform_id,
         :registered_via,
         :source_kind,
         :external_url,
@@ -193,7 +204,14 @@ defmodule Idavoll.Catalogue.Asset do
         description("Save although the text looks like it contains a credential (spec 0009).")
       end
 
+      argument :confirm_platform_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the platform is prohibited (spec 0011).")
+      end
+
       change(set_attribute(:owner_id, actor(:id)))
+      change(Idavoll.Catalogue.Changes.ResolvePlatform)
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
@@ -215,6 +233,7 @@ defmodule Idavoll.Catalogue.Asset do
             :id,
             :title,
             :asset_type,
+            :platform_id,
             :owner_id,
             :visibility,
             :lifecycle,
@@ -238,6 +257,7 @@ defmodule Idavoll.Catalogue.Asset do
             :id,
             :title,
             :asset_type,
+            :platform_id,
             :owner_id,
             :visibility,
             :lifecycle,
@@ -271,6 +291,7 @@ defmodule Idavoll.Catalogue.Asset do
         :title,
         :summary,
         :asset_type,
+        :platform_id,
         :external_url,
         :execution_environment,
         :execution_notes,
@@ -293,6 +314,13 @@ defmodule Idavoll.Catalogue.Asset do
         message: "retired assets cannot be edited"
       )
 
+      argument :confirm_platform_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the platform is prohibited (spec 0011).")
+      end
+
+      change(Idavoll.Catalogue.Changes.ResolvePlatform)
       change(manage_relationship(:access_methods, type: :direct_control))
       change(manage_relationship(:prerequisites, type: :direct_control))
       change(Idavoll.Catalogue.Changes.ScanForSecrets)

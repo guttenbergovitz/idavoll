@@ -15,6 +15,7 @@ defmodule IdavollWeb.GovernanceLive do
        socket
        |> assign(:page_title, "Governance")
        |> assign(:form, to_form(%{}, as: :filters))
+       |> assign(:platforms, platforms(socket))
        |> load(%{})}
     else
       {:ok,
@@ -30,13 +31,29 @@ defmodule IdavollWeb.GovernanceLive do
   end
 
   defp load(socket, params) do
-    filters = %{visibility: atom(params["visibility"]), lifecycle: atom(params["lifecycle"])}
+    filters = %{
+      visibility: atom(params["visibility"]),
+      lifecycle: atom(params["lifecycle"]),
+      platform_id: blank_to_nil(params["platform_id"]),
+      flagged: params["flagged"] == "true"
+    }
+
     {:ok, assets} = Catalogue.list_governance_assets(socket.assigns.current_scope, filters)
 
     socket
     |> assign(:count, length(assets))
     |> stream(:assets, assets, reset: true, dom_id: &"governance-asset-#{&1.id}")
   end
+
+  defp platforms(socket) do
+    {:ok, platforms} =
+      Catalogue.list_platforms(socket.assigns.current_scope, include_retired: true)
+
+    platforms
+  end
+
+  defp blank_to_nil(""), do: nil
+  defp blank_to_nil(value), do: value
 
   defp atom("private"), do: :private
   defp atom("teams"), do: :teams
@@ -50,6 +67,13 @@ defmodule IdavollWeb.GovernanceLive do
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:governance}>
       <.page id="governance-page" eyebrow="Governance" title="All assets">
         <:actions>
+          <.link
+            id="governance-platforms-link"
+            navigate={~p"/governance/platforms"}
+            class="inline-flex items-center gap-2 text-xs uppercase tracking-wide underline underline-offset-4"
+          >
+            <.icon name="lucide-layers" class="size-4" /> Platforms
+          </.link>
           <span class="inline-flex items-center gap-2 text-xs font-light text-neutral-500">
             <.icon name="lucide-shield-check" class="size-4" /> Governance access is audited
           </span>
@@ -77,6 +101,18 @@ defmodule IdavollWeb.GovernanceLive do
               {"Retired", "retired"}
             ]}
           />
+          <.input
+            field={@form[:platform_id]}
+            type="select"
+            label="Platform"
+            options={[{"All platforms", ""} | Enum.map(@platforms, &{&1.name, &1.id})]}
+          />
+          <.input
+            field={@form[:flagged]}
+            type="select"
+            label="Flag"
+            options={[{"All assets", ""}, {"Flagged: prohibited platform", "true"}]}
+          />
         </.form>
 
         <p id="governance-count" class="mb-4 text-2xs uppercase tracking-widest text-neutral-500">
@@ -101,10 +137,17 @@ defmodule IdavollWeb.GovernanceLive do
                   {asset.title}
                 </p>
                 <p class="mt-1 text-2xs uppercase tracking-widest text-neutral-500">
-                  {AssetLabels.asset_type(asset.asset_type)}
+                  {AssetLabels.asset_type(asset.asset_type)} · {asset.platform.name}
                 </p>
               </div>
               <div class="flex shrink-0 flex-wrap items-center gap-3 text-2xs uppercase tracking-widest text-neutral-500">
+                <span
+                  :if={asset.platform.status == :prohibited}
+                  id={"flag-#{asset.id}"}
+                  class="inline-flex items-center gap-1 border border-amber-600 px-2 py-1 text-amber-700 dark:border-amber-500 dark:text-amber-400"
+                >
+                  <.icon name="lucide-flag" class="size-3" /> Prohibited platform
+                </span>
                 <span class="border border-neutral-300 px-2 py-1 dark:border-neutral-700">
                   {if asset.visibility == :private, do: "Private", else: "Shared"}
                 </span>

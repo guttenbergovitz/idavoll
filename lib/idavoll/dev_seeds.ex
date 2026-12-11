@@ -52,38 +52,46 @@ defmodule Idavoll.DevSeeds do
       asset!(
         alice_scope,
         alice_assets,
-        link("Expense checker", :web_app, "https://expenses.example.com")
+        link("Expense checker", :web_app, "https://expenses.example.com", "bolt")
       )
 
     report =
-      asset!(alice_scope, alice_assets, snippet("Weekly report script", :script, "print('v1')\n"))
+      asset!(
+        alice_scope,
+        alice_assets,
+        snippet("Weekly report script", :script, "print('v1')\n", "idavoll")
+      )
 
     asset!(
       alice_scope,
       alice_assets,
-      snippet("Meeting summary prompt", :prompt, "Summarise the notes below.\n")
+      snippet("Meeting summary prompt", :prompt, "Summarise the notes below.\n", "claude")
     )
 
     old =
       asset!(
         alice_scope,
         alice_assets,
-        snippet("Legacy export macro", :automation, "echo legacy\n")
+        snippet("Legacy export macro", :automation, "echo legacy\n", "other")
       )
 
     triage =
       asset!(
         bob_scope,
         bob_assets,
-        snippet("Ticket triage bot prompt", :bot, "Sort tickets by urgency.\n")
+        snippet("Ticket triage bot prompt", :bot, "Sort tickets by urgency.\n", "chatgpt")
       )
-
-    asset!(bob_scope, bob_assets, snippet("Vendor list", :dataset, "name,country\nAcme,PL\n"))
 
     asset!(
       bob_scope,
       bob_assets,
-      snippet("Onboarding checklist", :document, "1. Laptop\n2. Accounts\n")
+      snippet("Vendor list", :dataset, "name,country\nAcme,PL\n", "idavoll")
+    )
+
+    asset!(
+      bob_scope,
+      bob_assets,
+      snippet("Onboarding checklist", :document, "1. Laptop\n2. Accounts\n", "microsoft-copilot")
     )
 
     # Run once per asset: a second run finds the revisions, the share and the retirement in place.
@@ -125,8 +133,21 @@ defmodule Idavoll.DevSeeds do
   defp asset!(scope, existing, %{title: title} = params) do
     case Map.fetch(existing, title) do
       {:ok, asset} -> asset
-      :error -> elem(Catalogue.register_asset(scope, params), 1) |> reload(scope)
+      :error -> register!(scope, params)
     end
+  end
+
+  defp register!(scope, %{platform: key} = params) do
+    {:ok, platforms} = Catalogue.list_platforms(scope)
+    platform = Enum.find(platforms, &(&1.key == key))
+
+    {:ok, asset} =
+      Catalogue.register_asset(
+        scope,
+        params |> Map.delete(:platform) |> Map.put(:platform_id, platform.id)
+      )
+
+    reload(asset, scope)
   end
 
   defp reload(asset, scope), do: elem(Catalogue.get_asset(scope, asset.id), 1)
@@ -169,8 +190,9 @@ defmodule Idavoll.DevSeeds do
     :ok
   end
 
-  defp snippet(title, type, content) do
+  defp snippet(title, type, content, platform) do
     %{
+      platform: platform,
       title: title,
       summary: "Sample #{type} for local development",
       asset_type: type,
@@ -182,8 +204,9 @@ defmodule Idavoll.DevSeeds do
     }
   end
 
-  defp link(title, type, url) do
+  defp link(title, type, url, platform) do
     %{
+      platform: platform,
       title: title,
       summary: "Sample #{type} for local development",
       asset_type: type,

@@ -11,6 +11,8 @@ defmodule IdavollWeb.RegisterLive do
   import SecretWarning, only: [secret_warning: 1]
   import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
   alias IdavollWeb.ArtifactComponents
+  alias IdavollWeb.PlatformComponents
+  import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
 
   @modes [
     %{
@@ -49,6 +51,9 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:mode, "snippet")
      |> assign(:similar, [])
      |> assign(:secret_hits, [])
+     |> assign(:platform_risk, nil)
+     |> assign(:confirmed, %{})
+     |> assign(:platforms, platforms(socket))
      |> assign(:file_error, nil)
      |> assign(:idempotency_key, Ecto.UUID.generate())
      |> allow_artifact()
@@ -71,6 +76,8 @@ defmodule IdavollWeb.RegisterLive do
      socket
      |> assign(:form, to_form(form))
      |> assign(:secret_hits, [])
+     |> assign(:platform_risk, nil)
+     |> assign(:confirmed, %{})
      |> assign(
        :similar,
        Catalogue.similar_assets(socket.assigns.current_scope, params["title"] || "")
@@ -89,14 +96,19 @@ defmodule IdavollWeb.RegisterLive do
   def handle_event("dismiss_secret_warning", _params, socket),
     do: {:noreply, assign(socket, :secret_hits, [])}
 
+  def handle_event("dismiss_platform_warning", _params, socket),
+    do: {:noreply, assign(socket, :platform_risk, nil)}
+
   defp save(socket, params, extra) do
     scope = socket.assigns.current_scope
+    # Confirming one warning must survive the other one still being open.
+    confirmed = AssetParams.confirmations(socket.assigns.confirmed, params)
 
     attrs =
       params
       |> action_params(socket.assigns.mode)
       |> Map.merge(extra)
-      |> put_confirmation(params["confirm_secret_risk"])
+      |> Map.merge(confirmed)
 
     case Catalogue.register_asset(scope, attrs, idempotency_key: socket.assigns.idempotency_key) do
       {:ok, asset} ->
@@ -108,7 +120,9 @@ defmodule IdavollWeb.RegisterLive do
       {:error, error} ->
         {:noreply,
          socket
+         |> assign(:confirmed, confirmed)
          |> assign(:secret_hits, SecretWarning.hits(error))
+         |> assign(:platform_risk, PlatformComponents.risk(error))
          |> assign(:file_error, ArtifactComponents.file_error(error))
          |> assign(
            :form,
@@ -139,8 +153,10 @@ defmodule IdavollWeb.RegisterLive do
     assign(socket, :form, to_form(form))
   end
 
-  defp put_confirmation(attrs, "true"), do: Map.put(attrs, "confirm_secret_risk", true)
-  defp put_confirmation(attrs, _), do: attrs
+  defp platforms(socket) do
+    {:ok, platforms} = Catalogue.list_platforms(socket.assigns.current_scope)
+    platforms
+  end
 
   defp action_params(params, mode) do
     source_kind = AssetParams.source_kind(mode, AssetParams.blank_to_nil(params["external_url"]))
@@ -197,6 +213,7 @@ defmodule IdavollWeb.RegisterLive do
 
         <.form for={@form} id="register-form" phx-change="validate" phx-submit="save">
           <.secret_warning hits={@secret_hits} name="asset[confirm_secret_risk]" />
+          <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
           <.input
             field={@form[:title]}
             label="Name"
@@ -263,6 +280,17 @@ defmodule IdavollWeb.RegisterLive do
             label="Where does it run?"
             options={AssetLabels.environment_options()}
           />
+          <.input
+            field={@form[:platform_id]}
+            value={@form.params["platform_id"]}
+            type="select"
+            label="Which platform is it on?"
+            options={PlatformComponents.options(@platforms)}
+            prompt="Not sure"
+          />
+          <.platform_note platform={
+            PlatformComponents.selected(@platforms, @form.params["platform_id"])
+          } />
           <.input
             field={@form[:usage_notes]}
             type="textarea"

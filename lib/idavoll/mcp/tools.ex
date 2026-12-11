@@ -159,6 +159,19 @@ defmodule Idavoll.Mcp.Tools do
           "Only set to true after the user has seen the secret warning and agreed to save anyway. Never set it on your own."
       )
 
+      argument(:platform, :string,
+        allow_nil?: true,
+        constraints: [max_length: 40],
+        description:
+          "Where the thing lives or was built, as a platform key such as claude, chatgpt, gemini, microsoft-copilot, bolt, lovable, replit, zapier, make, n8n, idavoll or other. Default: other. Ask the user."
+      )
+
+      argument(:confirm_platform_risk, :boolean,
+        allow_nil?: true,
+        description:
+          "Only set to true after the user has been told that the platform is prohibited and agreed to save anyway. Never set it on your own."
+      )
+
       argument(:idempotency_key, :string,
         allow_nil?: true,
         constraints: [max_length: 100],
@@ -188,10 +201,17 @@ defmodule Idavoll.Mcp.Tools do
 
               scope = scope(context)
 
-              case Catalogue.register_asset(scope, params, idempotency_key: a[:idempotency_key]) do
-                {:ok, asset} -> detail(scope, asset.id)
-                {:ok, asset, :replayed} -> detail(scope, asset.id)
-                {:error, error} -> {:error, error}
+              with {:ok, platform} <- platform_params(scope, a[:platform]) do
+                params =
+                  params
+                  |> Map.merge(platform)
+                  |> Map.put(:confirm_platform_risk, a[:confirm_platform_risk] == true)
+
+                case Catalogue.register_asset(scope, params, idempotency_key: a[:idempotency_key]) do
+                  {:ok, asset} -> detail(scope, asset.id)
+                  {:ok, asset, :replayed} -> detail(scope, asset.id)
+                  {:error, error} -> {:error, error}
+                end
               end
             end)
 
@@ -224,6 +244,19 @@ defmodule Idavoll.Mcp.Tools do
           "Only set to true after the user has seen the secret warning and agreed to save anyway. Never set it on your own."
       )
 
+      argument(:platform, :string,
+        allow_nil?: true,
+        constraints: [max_length: 40],
+        description:
+          "Where the thing lives or was built, as a platform key such as claude, chatgpt, gemini, microsoft-copilot, bolt, lovable, replit, zapier, make, n8n, idavoll or other. Changing it may need confirm_platform_risk."
+      )
+
+      argument(:confirm_platform_risk, :boolean,
+        allow_nil?: true,
+        description:
+          "Only set to true after the user has been told that the platform is prohibited and agreed to save anyway. Never set it on your own."
+      )
+
       run(fn input, context ->
         case authorize_scope(input) do
           :ok ->
@@ -242,9 +275,15 @@ defmodule Idavoll.Mcp.Tools do
                 |> Map.new()
 
               with {:ok, asset} <- Catalogue.get_asset(scope, a.id),
+                   {:ok, platform} <- platform_params(scope, a[:platform]),
                    {:ok, _} <-
-                     Catalogue.update_asset_and_content(scope, asset, details, a[:content],
-                       confirm_secret_risk: a[:confirm_secret_risk] == true
+                     Catalogue.update_asset_and_content(
+                       scope,
+                       asset,
+                       Map.merge(details, platform),
+                       a[:content],
+                       confirm_secret_risk: a[:confirm_secret_risk] == true,
+                       confirm_platform_risk: a[:confirm_platform_risk] == true
                      ) do
                 detail(scope, a.id)
               end
@@ -367,6 +406,23 @@ defmodule Idavoll.Mcp.Tools do
     case fun.() do
       {:ok, _} = ok -> ok
       {:error, reason} -> ToolError.from(reason)
+    end
+  end
+
+  # The key becomes a platform id; an unknown key lists the valid ones.
+  defp platform_params(_scope, nil), do: {:ok, %{}}
+
+  defp platform_params(scope, key) do
+    case Catalogue.get_platform_by_key(scope, key) do
+      {:ok, platform} ->
+        {:ok, %{platform_id: platform.id}}
+
+      {:error, :unknown_platform} ->
+        {:ok, platforms} = Catalogue.list_platforms(scope)
+
+        ToolError.forbidden(
+          "unknown platform. Use one of these keys: #{Enum.map_join(platforms, ", ", & &1.key)}"
+        )
     end
   end
 

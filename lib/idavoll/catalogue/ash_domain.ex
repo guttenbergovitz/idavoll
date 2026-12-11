@@ -11,6 +11,7 @@ defmodule Idavoll.Catalogue.AshDomain do
   end
 
   resources do
+    resource(Idavoll.Catalogue.Platform)
     resource(Idavoll.Catalogue.Asset)
     resource(Idavoll.Catalogue.AssetRevision)
     resource(Idavoll.Catalogue.AssetRedaction)
