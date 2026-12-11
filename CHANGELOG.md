@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The line numbers of a snippet no longer count an extra line after a final line break, and the owner's notes on an asset page no longer start with a blank gap.
 
 ### Changed
+- The registration page first shows only the "What is it?" choices. The form appears once one is chosen.
 - Links and connector addresses may no longer contain a user name or password.
 - The owner's own notes on an asset page are titled "Notes from the owner", the platform field reads "Where does it live?", and the type `llm_artifact` is labelled "AI assistant on another platform".
 

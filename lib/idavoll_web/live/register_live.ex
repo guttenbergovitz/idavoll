@@ -324,163 +324,170 @@ defmodule IdavollWeb.RegisterLive do
           cols="sm:grid-cols-3"
         />
 
-        <div :if={!guided?(@kind)} id="mode-choices" class="mt-8">
-          <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
-            How do you want to add it?
-          </h2>
-          <.choices
-            id_prefix="mode"
-            items={@modes}
-            selected={@mode}
-            event="mode"
-            param="mode"
-            cols="sm:grid-cols-4"
-          />
-        </div>
+        <p :if={@kind == nil} id="kind-hint" class="mt-4 text-sm font-light text-neutral-500">
+          Choose one to continue. The form then asks only what matters for it.
+        </p>
 
-        <.form
-          for={@form}
-          id="register-form"
-          phx-change="validate"
-          phx-submit="save"
-          class="mt-8"
-        >
-          <.secret_warning hits={@secret_hits} name="asset[confirm_secret_risk]" />
-          <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
-          <.input
-            field={@form[:title]}
-            label="Name"
-            placeholder="Weekly report script"
-            phx-debounce="400"
-          />
-
-          <div
-            :if={@similar != []}
-            id="similar-assets"
-            class="-mt-2 mb-4 border-l border-neutral-300 pl-4 text-xs font-light text-neutral-500"
-          >
-            Similar things you can already see:
-            <.link
-              :for={a <- @similar}
-              navigate={~p"/assets/#{a.id}"}
-              class="ml-2 underline underline-offset-2"
-            >{a.title}</.link>
+        <%!-- Kept in the page but hidden until a choice is made, so the form is never half-filled. --%>
+        <div id="register-details" hidden={@kind == nil}>
+          <div :if={!guided?(@kind)} id="mode-choices" class="mt-8">
+            <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              How do you want to add it?
+            </h2>
+            <.choices
+              id_prefix="mode"
+              items={@modes}
+              selected={@mode}
+              event="mode"
+              param="mode"
+              cols="sm:grid-cols-4"
+            />
           </div>
 
-          <.input
-            field={@form[:summary]}
-            type="textarea"
-            rows="2"
-            label="What is it for?"
-            placeholder="Builds the Monday numbers from the shared sheet"
-          />
-          <input
-            :if={guided?(@kind)}
-            type="hidden"
-            name="asset[asset_type]"
-            value={kind_def(@kind).asset_type}
-          />
-          <input
-            :if={guided?(@kind)}
-            type="hidden"
-            name="asset[execution_environment]"
-            value={kind_def(@kind).environment}
-          />
-          <.input
-            :if={!guided?(@kind)}
-            field={@form[:asset_type]}
-            type="select"
-            label="What kind of thing is it?"
-            options={AssetLabels.asset_type_options()}
-            prompt="Choose one"
-          />
+          <.form
+            for={@form}
+            id="register-form"
+            phx-change="validate"
+            phx-submit="save"
+            class="mt-8"
+          >
+            <.secret_warning hits={@secret_hits} name="asset[confirm_secret_risk]" />
+            <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
+            <.input
+              field={@form[:title]}
+              label="Name"
+              placeholder="Weekly report script"
+              phx-debounce="400"
+            />
 
-          <div :if={@mode == "snippet"}>
-            <.input
-              :if={@kind != "prompt"}
-              field={@form[:content_language]}
-              type="select"
-              label="Language"
-              options={AssetLabels.language_options()}
-            />
-            <.input
-              field={@form[:content]}
-              type="textarea"
-              rows="10"
-              label={if @kind == "prompt", do: "Prompt", else: "Snippet"}
-              class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
-            />
-            <p
-              id="secrets-warning"
-              class="-mt-2 mb-4 flex items-start gap-2 text-xs font-light text-neutral-500"
+            <div
+              :if={@similar != []}
+              id="similar-assets"
+              class="-mt-2 mb-4 border-l border-neutral-300 pl-4 text-xs font-light text-neutral-500"
             >
-              <.icon name="lucide-shield-exclamation-point" class="size-4 shrink-0" />
-              Do not paste passwords, API keys or personal data. People you share with can read it, and Idavoll never runs it.
+              Similar things you can already see:
+              <.link
+                :for={a <- @similar}
+                navigate={~p"/assets/#{a.id}"}
+                class="ml-2 underline underline-offset-2"
+              >{a.title}</.link>
+            </div>
+
+            <.input
+              field={@form[:summary]}
+              type="textarea"
+              rows="2"
+              label="What is it for?"
+              placeholder="Builds the Monday numbers from the shared sheet"
+            />
+            <input
+              :if={guided?(@kind)}
+              type="hidden"
+              name="asset[asset_type]"
+              value={kind_def(@kind).asset_type}
+            />
+            <input
+              :if={guided?(@kind)}
+              type="hidden"
+              name="asset[execution_environment]"
+              value={kind_def(@kind).environment}
+            />
+            <.input
+              :if={!guided?(@kind)}
+              field={@form[:asset_type]}
+              type="select"
+              label="What kind of thing is it?"
+              options={AssetLabels.asset_type_options()}
+              prompt="Choose one"
+            />
+
+            <div :if={@mode == "snippet"}>
+              <.input
+                :if={@kind != "prompt"}
+                field={@form[:content_language]}
+                type="select"
+                label="Language"
+                options={AssetLabels.language_options()}
+              />
+              <.input
+                field={@form[:content]}
+                type="textarea"
+                rows="10"
+                label={if @kind == "prompt", do: "Prompt", else: "Snippet"}
+                class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+              />
+              <p
+                id="secrets-warning"
+                class="-mt-2 mb-4 flex items-start gap-2 text-xs font-light text-neutral-500"
+              >
+                <.icon name="lucide-shield-exclamation-point" class="size-4 shrink-0" />
+                Do not paste passwords, API keys or personal data. People you share with can read it, and Idavoll never runs it.
+              </p>
+            </div>
+
+            <p
+              :if={@mode == "upload"}
+              id="skill-hint"
+              class="-mt-2 mb-4 text-xs font-light text-neutral-500"
+            >
+              <%= if @kind == "skill" do %>
+                Upload one .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
+              <% else %>
+                Uploading a skill? Choose "A skill" above and a .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
+              <% end %>
             </p>
-          </div>
 
-          <p
-            :if={@mode == "upload"}
-            id="skill-hint"
-            class="-mt-2 mb-4 text-xs font-light text-neutral-500"
-          >
-            <%= if @kind == "skill" do %>
-              Upload one .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
-            <% else %>
-              Uploading a skill? Choose "A skill" above and a .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
-            <% end %>
-          </p>
+            <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
 
-          <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
+            <.input
+              :if={!guided?(@kind) or @mode == "external_reference" or @kind == "connector"}
+              field={@form[:external_url]}
+              type="url"
+              label={if @mode == "external_reference", do: "Link", else: "Link (optional)"}
+              placeholder="https://"
+            />
+            <.connector_fields :if={connector_form?(@kind, @form)} form={@form} />
+            <.input
+              :if={!guided?(@kind)}
+              field={@form[:execution_environment]}
+              type="select"
+              label="Where does it run?"
+              options={AssetLabels.environment_options()}
+            />
+            <.input
+              field={@form[:platform_id]}
+              value={@form.params["platform_id"]}
+              type="select"
+              label="Where does it live?"
+              options={PlatformComponents.options(@platforms)}
+              prompt="Not sure"
+            />
+            <.platform_note platform={
+              PlatformComponents.selected(@platforms, @form.params["platform_id"])
+            } />
+            <.input
+              field={@form[:usage_notes]}
+              type="textarea"
+              rows="3"
+              label="How do people use it?"
+              placeholder="Open the sheet, paste the export, run the script."
+            />
+            <.input
+              name="asset[prerequisites_text]"
+              id="asset_prerequisites_text"
+              type="textarea"
+              rows="2"
+              label="What do they need first? (one per line)"
+              value={@form.params["prerequisites_text"]}
+              placeholder="Python 3.11"
+            />
 
-          <.input
-            :if={!guided?(@kind) or @mode == "external_reference" or @kind == "connector"}
-            field={@form[:external_url]}
-            type="url"
-            label={if @mode == "external_reference", do: "Link", else: "Link (optional)"}
-            placeholder="https://"
-          />
-          <.connector_fields :if={connector_form?(@kind, @form)} form={@form} />
-          <.input
-            :if={!guided?(@kind)}
-            field={@form[:execution_environment]}
-            type="select"
-            label="Where does it run?"
-            options={AssetLabels.environment_options()}
-          />
-          <.input
-            field={@form[:platform_id]}
-            value={@form.params["platform_id"]}
-            type="select"
-            label="Where does it live?"
-            options={PlatformComponents.options(@platforms)}
-            prompt="Not sure"
-          />
-          <.platform_note platform={
-            PlatformComponents.selected(@platforms, @form.params["platform_id"])
-          } />
-          <.input
-            field={@form[:usage_notes]}
-            type="textarea"
-            rows="3"
-            label="How do people use it?"
-            placeholder="Open the sheet, paste the export, run the script."
-          />
-          <.input
-            name="asset[prerequisites_text]"
-            id="asset_prerequisites_text"
-            type="textarea"
-            rows="2"
-            label="What do they need first? (one per line)"
-            value={@form.params["prerequisites_text"]}
-            placeholder="Python 3.11"
-          />
-
-          <div class="mt-8 flex items-center gap-4">
-            <.button variant="primary" phx-disable-with="Registering…">Register</.button>
-            <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
-          </div>
-        </.form>
+            <div class="mt-8 flex items-center gap-4">
+              <.button variant="primary" phx-disable-with="Registering…">Register</.button>
+              <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
+            </div>
+          </.form>
+        </div>
       </.page>
     </Layouts.app>
     """
