@@ -2,26 +2,29 @@
 
 **Create. Share. Govern.**
 
-Idavoll is an open-source, self-hosted control plane for the software that employees build themselves: scripts, snippets, small tools and AI-assistant prompts. People register what they made, share it with colleagues or teams, and others find it and use it. Governance is there from day one but stays out of the way, and grows with need. It is a library of an organisation's digital work with controlled sharing, not a code host or a hosting platform.
+Idavoll is a self-hosted catalogue for the small pieces of software that employees build for themselves: a script that cleans a monthly report, a spreadsheet macro, a prompt that works well with an AI assistant. It is open source.
 
-Idavoll is a companion to [Ravner](../ravner). The integration is optional and the two never share a database.
+## Why it exists
 
-## Status
+Most organisations are full of useful little tools that live on one person's laptop. Colleagues do the same job by hand because they do not know the tool exists. IT and security cannot see what is out there, who depends on it, or whether it handles anything sensitive. When the author leaves, the tool goes with them.
 
-Phase 1, first vertical slice (see `documentation/roadmap.md`). Not yet suitable for production use.
+Idavoll gives these tools a shared home without turning the author into a software vendor:
 
-| Area | State |
-|---|---|
-| Accounts, teams, sign-in (OpenID Connect) | Working |
-| Asset registry: snippets, external URLs, uploaded files, revision history | Working |
-| Sharing and marketplace: share with teams, discover, use | Working |
-| MCP server for AI assistants: personal access tokens and OAuth 2.1 | Working |
-| Governance view: central register, audit history, just-in-time content access | Working |
-| Secret redaction and secret detection on save | Working |
-| Risk classification, policy evaluation, usage analytics | Planned |
-| Backstage exporter, Ravner integration | Planned |
+- **The author** registers a tool in a minute: a pasted snippet, a link, or a file. Nothing else is required.
+- **Colleagues** find it, read what it is for, and get what they need to use it, including from an AI assistant.
+- **Governance** gets a central register, a history of changes with who made them, and a way to look into private content only with a recorded reason and a short time limit.
 
-Spec files in `documentation/specifications/` are the source of truth for what each area does and how it was verified.
+The aim is to make the sensible path the easy one, so people share things in the open instead of hiding them. Rules and controls are added gradually, and only where they pay for themselves.
+
+## What it does today
+
+- **Register** snippets, external links and uploaded files (up to 5 MB), with a summary, usage notes and a full revision history.
+- **Share** with chosen teams, and browse or search what others have shared.
+- **Use from an AI assistant** through MCP: Claude Code and Codex connect with a personal token, and clients that speak OAuth 2.1 can register themselves (not yet tested against a hosted assistant).
+- **Catch mistakes:** warns before saving text that looks like a password or API key, and can remove a leaked secret from every revision afterwards.
+- **Oversee:** governance administrators see every asset, who owns it and how it changed. Reading private content needs a stated reason and expires after 15 minutes.
+
+Not built yet: risk classification, policy checks, usage analytics, a Backstage exporter and the Ravner integration. Idavoll is in Phase 1 (see `documentation/roadmap.md`) and is not ready for production use. Each feature has a specification in `documentation/specifications/` that says what was built and how it was verified.
 
 ## Quick start
 
