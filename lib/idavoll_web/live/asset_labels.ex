@@ -41,6 +41,16 @@ defmodule IdavollWeb.AssetLabels do
     markdown: "Markdown"
   ]
 
+  @auth_methods [
+    none: "No sign-in",
+    oauth: "Sign in with the organisation account",
+    token: "A token the owner hands out",
+    other: "Something else, ask the owner"
+  ]
+
+  def auth_options, do: Enum.map(@auth_methods, fn {value, label} -> {label, value} end)
+  def auth(value), do: Keyword.get(@auth_methods, value, "Not said")
+
   def language_options, do: Enum.map(@languages, fn {value, label} -> {label, value} end)
   def language(value), do: Keyword.get(@languages, value, "Plain text")
 

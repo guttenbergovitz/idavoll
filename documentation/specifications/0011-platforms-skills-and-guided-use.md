@@ -105,6 +105,18 @@ Deviations:
 - Download and Open already existed: Open leaves with `rel="noopener noreferrer"` and shows the host.
 - Connector and MCP server fields (endpoint, authentication, data touched) belong to step 4 (`idavoll-aqt`); the connector template is general until then.
 
+## Implementation notes: step 4 (connectors and MCP servers)
+
+Implemented as three asset fields: `endpoint_url`, `auth_method` (`none`, `oauth`, `token`, `other`) and `data_touched`, with `ConnectorDetails` (all three required for the type `mcp_server`, on registration and on edits), `HttpUrl` on the address and a secret scan of the address and the data statement. The database repeats the scheme and sign-in checks. The Connector panel is `IdavollWeb.ConnectorComponents`. Tests: `test/idavoll/catalogue_connectors_test.exs`, `test/idavoll_web/mcp/mcp_connector_test.exs` and the connector cases in `guided_registration_live_test.exs` and `use_guide_test.exs`.
+
+Deviations and additions:
+
+- The address is separate from the asset's link. The link (the connector's page or documentation) is optional; a connector without one is registered with source kind `none` through "Describe it".
+- `HttpUrl` now also refuses a user name or password in any link (spec section 6, point 2). The database check stays at the scheme.
+- Install instructions are the existing "How do people use it?" notes.
+- The address is shown as escaped text, not as a link, because it is an API address rather than a page.
+- Over MCP the address and the data statement are untrusted `user_content`; `how_to_use` is server-written and only names the sign-in method.
+
 ## 9. Open points
 
 - The exact installation steps per vendor are not written down here on purpose; they are verified against current vendor documentation when the templates are written (step 3).

@@ -153,6 +153,27 @@ defmodule Idavoll.Mcp.Tools do
           "Programming language of a pasted snippet, for syntax colouring. Default: text."
       )
 
+      argument(:endpoint, :string,
+        allow_nil?: true,
+        constraints: [max_length: 2048],
+        description:
+          "Connectors and MCP servers: the address people add to their assistant (http or https, no user name or password)."
+      )
+
+      argument(:auth, :atom,
+        allow_nil?: true,
+        constraints: [one_of: Idavoll.Catalogue.Asset.auth_methods()],
+        description:
+          "Connectors and MCP servers: how people sign in. none, oauth (organisation account), token (the owner hands one out) or other."
+      )
+
+      argument(:data_touched, :string,
+        allow_nil?: true,
+        constraints: [max_length: 1000],
+        description:
+          "Connectors and MCP servers: what data it can reach, in plain words. Ask the user."
+      )
+
       argument(:url, :string, allow_nil?: true)
       argument(:runs_in, :atom, allow_nil?: true, constraints: [one_of: @environments])
       argument(:usage_notes, :string, allow_nil?: true)
@@ -197,6 +218,9 @@ defmodule Idavoll.Mcp.Tools do
                 content: a[:content],
                 external_url: a[:url],
                 content_language: a[:language] || :text,
+                endpoint_url: a[:endpoint],
+                auth_method: a[:auth],
+                data_touched: a[:data_touched],
                 execution_environment: a[:runs_in] || :none,
                 usage_notes: a[:usage_notes],
                 access_methods: access_methods(a.source, a[:url]),
@@ -251,6 +275,27 @@ defmodule Idavoll.Mcp.Tools do
           "Programming language of a pasted snippet, for syntax colouring. Default: text."
       )
 
+      argument(:endpoint, :string,
+        allow_nil?: true,
+        constraints: [max_length: 2048],
+        description:
+          "Connectors and MCP servers: the address people add to their assistant (http or https, no user name or password)."
+      )
+
+      argument(:auth, :atom,
+        allow_nil?: true,
+        constraints: [one_of: Idavoll.Catalogue.Asset.auth_methods()],
+        description:
+          "Connectors and MCP servers: how people sign in. none, oauth (organisation account), token (the owner hands one out) or other."
+      )
+
+      argument(:data_touched, :string,
+        allow_nil?: true,
+        constraints: [max_length: 1000],
+        description:
+          "Connectors and MCP servers: what data it can reach, in plain words. Ask the user."
+      )
+
       argument(:confirm_secret_risk, :boolean,
         allow_nil?: true,
         description:
@@ -283,7 +328,10 @@ defmodule Idavoll.Mcp.Tools do
                   summary: a[:summary],
                   usage_notes: a[:usage_notes],
                   external_url: a[:url],
-                  content_language: a[:language]
+                  content_language: a[:language],
+                  endpoint_url: a[:endpoint],
+                  auth_method: a[:auth],
+                  data_touched: a[:data_touched]
                 }
                 |> Enum.reject(fn {_k, v} -> is_nil(v) end)
                 |> Map.new()

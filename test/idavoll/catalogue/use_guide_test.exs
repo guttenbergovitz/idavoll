@@ -55,6 +55,24 @@ defmodule Idavoll.Catalogue.UseGuideTest do
     end
   end
 
+  test "a connector's steps follow its sign-in method, with or without a link" do
+    expected = [
+      none: "no sign-in",
+      oauth: "organisation account",
+      token: "Ask the owner for a token",
+      other: "how to sign in",
+      nil: "how to sign in"
+    ]
+
+    for {auth, text} <- expected, source <- [:none, :external_url] do
+      guide =
+        UseGuide.build(asset(%{asset_type: :mcp_server, source_kind: source, auth_method: auth}))
+
+      assert guide.id == :connector
+      assert Enum.any?(guide.steps, &(&1 =~ text)), "#{auth} / #{source}"
+    end
+  end
+
   test "the platform name is filled in, and 'other' reads naturally" do
     link = %{asset_type: :llm_artifact, source_kind: :external_url}
     assert Enum.any?(UseGuide.build(asset(link, "gemini", "Gemini")).steps, &(&1 =~ "Gemini"))

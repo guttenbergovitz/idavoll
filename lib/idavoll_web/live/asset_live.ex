@@ -9,6 +9,7 @@ defmodule IdavollWeb.AssetLive do
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.AssetLabels
   alias IdavollWeb.CodeComponents
+  import IdavollWeb.ConnectorComponents, only: [connector_panel: 1]
   alias Idavoll.Catalogue.UseGuide
   alias IdavollWeb.RedactionComponents, as: Redaction
   import Redaction, only: [redact_form: 1, redaction_history: 1]
@@ -64,6 +65,9 @@ defmodule IdavollWeb.AssetLive do
     do: ArtifactComponents.text_preview(revision.id, media_type)
 
   defp preview(_revision, _artifact), do: nil
+
+  defp connector?(asset),
+    do: asset.asset_type == :mcp_server or not is_nil(asset.endpoint_url)
 
   defp human_size(bytes) when bytes < 1024, do: "#{bytes} B"
   defp human_size(bytes) when bytes < 1_048_576, do: "#{Float.round(bytes / 1024, 1)} KB"
@@ -320,6 +324,8 @@ defmodule IdavollWeb.AssetLive do
                 <% end %>
               </p>
             </section>
+
+            <.connector_panel :if={connector?(@asset)} asset={@asset} />
 
             <div :if={@artifact} id="asset-file">
               <div class="mb-3 flex items-center justify-between">

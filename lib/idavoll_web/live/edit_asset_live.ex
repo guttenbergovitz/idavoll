@@ -13,6 +13,7 @@ defmodule IdavollWeb.EditAssetLive do
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.PlatformComponents
   import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
+  import IdavollWeb.ConnectorComponents, only: [connector_fields: 1, connector_form?: 2]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -224,6 +225,7 @@ defmodule IdavollWeb.EditAssetLive do
             label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
             placeholder="https://"
           />
+          <.connector_fields :if={connector_form?(nil, @form)} form={@form} />
           <.input
             field={@form[:execution_environment]}
             type="select"

@@ -12,6 +12,7 @@ defmodule IdavollWeb.RegisterLive do
   import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.PlatformComponents
+  import IdavollWeb.ConnectorComponents, only: [connector_fields: 1, connector_form?: 2]
   import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
 
   @modes [
@@ -86,7 +87,7 @@ defmodule IdavollWeb.RegisterLive do
       icon: "lucide-plug",
       label: "A connector",
       hint: "Lets an assistant reach a tool or data, for example an MCP server.",
-      mode: "external_reference",
+      mode: "web_form",
       asset_type: "mcp_server",
       environment: "external_web"
     },
@@ -433,12 +434,13 @@ defmodule IdavollWeb.RegisterLive do
           <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
 
           <.input
-            :if={!guided?(@kind) or @mode == "external_reference"}
+            :if={!guided?(@kind) or @mode == "external_reference" or @kind == "connector"}
             field={@form[:external_url]}
             type="url"
             label={if @mode == "external_reference", do: "Link", else: "Link (optional)"}
             placeholder="https://"
           />
+          <.connector_fields :if={connector_form?(@kind, @form)} form={@form} />
           <.input
             :if={!guided?(@kind)}
             field={@form[:execution_environment]}
