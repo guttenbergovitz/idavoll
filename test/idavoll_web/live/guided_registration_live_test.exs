@@ -34,9 +34,17 @@ defmodule IdavollWeb.GuidedRegistrationLiveTest do
   end
 
   describe "the kind chooser" do
-    test "offers plain-language choices and keeps the full form until one is chosen", %{
-      conn: conn
-    } do
+    test "shows only the choices until one is made", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/assets/new")
+      assert has_element?(view, "#kind-hint")
+      assert has_element?(view, "#register-details[hidden]")
+
+      view |> element("#kind-prompt") |> render_click()
+      refute has_element?(view, "#kind-hint")
+      refute has_element?(view, "#register-details[hidden]")
+    end
+
+    test "offers plain-language choices and keeps the full form behind them", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/assets/new")
 
       for kind <- ~w(skill prompt hosted script connector other) do
