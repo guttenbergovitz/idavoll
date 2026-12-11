@@ -251,6 +251,12 @@ defmodule IdavollWeb.RegisterLive do
 
           <div :if={@mode == "snippet"}>
             <.input
+              field={@form[:content_language]}
+              type="select"
+              label="Language"
+              options={AssetLabels.language_options()}
+            />
+            <.input
               field={@form[:content]}
               type="textarea"
               rows="10"

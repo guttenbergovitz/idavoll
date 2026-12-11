@@ -36,7 +36,22 @@ defmodule Idavoll.Catalogue.Asset do
     :other
   ]
 
+  # Declared language of a pasted snippet; only a few are coloured on screen (spec 0012).
+  @content_languages [
+    :text,
+    :elixir,
+    :javascript,
+    :html,
+    :json,
+    :bash,
+    :python,
+    :sql,
+    :yaml,
+    :markdown
+  ]
+
   def asset_types, do: @asset_types
+  def content_languages, do: @content_languages
   def execution_environments, do: @execution_environments
 
   postgres do
@@ -79,6 +94,13 @@ defmodule Idavoll.Catalogue.Asset do
       allow_nil?(false)
       public?(true)
       constraints(one_of: [:none, :inline_text, :external_url, :stored_artifact])
+    end
+
+    attribute :content_language, :atom do
+      allow_nil?(false)
+      public?(true)
+      default(:text)
+      constraints(one_of: @content_languages)
     end
 
     attribute :external_url, :string do
@@ -172,6 +194,7 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :content_language,
         :registered_via,
         :source_kind,
         :external_url,
@@ -292,6 +315,7 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :content_language,
         :external_url,
         :execution_environment,
         :execution_notes,
