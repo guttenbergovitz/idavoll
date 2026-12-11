@@ -85,8 +85,15 @@ defmodule IdavollWeb.RedactionComponents do
   @doc "A flash for a failed redaction that cannot echo the secret."
   def error_message(:no_match), do: "That text was not found in this asset."
 
-  def error_message(%Ash.Error.Invalid{errors: errors}) do
+  def error_message(%Ash.Error.Invalid{errors: errors}), do: invalid_message(errors)
+  def error_message(%Ash.Changeset{errors: errors}), do: invalid_message(errors)
+  def error_message(_), do: "That could not be redacted."
+
+  defp invalid_message(errors) do
     cond do
+      Enum.any?(errors, &(to_string(Map.get(&1, :message)) =~ "so nothing was changed")) ->
+        "Redacting that would make the files too large (16 MB each, 64 MB per asset), so nothing was changed."
+
       Enum.any?(errors, &(Map.get(&1, :field) == :secret)) ->
         "The secret must be at least 6 characters."
 
@@ -97,8 +104,6 @@ defmodule IdavollWeb.RedactionComponents do
         "That could not be redacted."
     end
   end
-
-  def error_message(_), do: "That could not be redacted."
 
   def empty_form, do: to_form(%{"secret" => "", "redaction_reason" => ""}, as: :redact)
 

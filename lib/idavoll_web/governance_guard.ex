@@ -15,7 +15,14 @@ defmodule IdavollWeb.GovernanceGuard do
   alias Idavoll.Accounts.{Scope, User}
   alias IdavollWeb.UserAuth
 
-  @sensitive [content: nil, history: [], accesses: [], redactions: [], active_access: nil]
+  @sensitive [
+    content: nil,
+    previews: %{},
+    history: [],
+    accesses: [],
+    redactions: [],
+    active_access: nil
+  ]
 
   def on_mount(:default, _params, session, socket) do
     # The session hook halts :check_session, so it is re-attached after the guard to let the

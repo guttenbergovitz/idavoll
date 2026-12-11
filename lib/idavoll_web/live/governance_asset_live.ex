@@ -110,6 +110,8 @@ defmodule IdavollWeb.GovernanceAssetLive do
         _ -> nil
       end
 
+    previews = text_previews(content)
+
     history =
       Enum.map(history, fn entry ->
         Map.put(entry, :actor_name, user_name(entry.actor_id))
@@ -126,10 +128,21 @@ defmodule IdavollWeb.GovernanceAssetLive do
       accesses: accesses,
       redactions: redactions,
       active_access: active_access,
-      content: content
+      content: content,
+      previews: previews
     )
     |> schedule_expiry(active_access)
   end
+
+  # Only the current revision is previewed and downloadable for a grant (spec 0010, section 4).
+  defp text_previews(%{revisions: [%{artifact: %{media_type: type}} = current | _]}) do
+    case IdavollWeb.ArtifactComponents.text_preview(current.id, type) do
+      nil -> %{}
+      preview -> %{current.id => preview}
+    end
+  end
+
+  defp text_previews(_content), do: %{}
 
   defp schedule_expiry(socket, nil), do: socket
 
@@ -159,6 +172,17 @@ defmodule IdavollWeb.GovernanceAssetLive do
 
   defp iso_datetime(%DateTime{} = datetime), do: DateTime.to_iso8601(datetime)
   defp iso_datetime(%NaiveDateTime{} = datetime), do: NaiveDateTime.to_iso8601(datetime) <> "Z"
+
+  defp artifact?(%{artifact: %Idavoll.Catalogue.AssetArtifact{}}), do: true
+  defp artifact?(_), do: false
+
+  defp current?(%{revisions: [current | _]}, revision), do: current.id == revision.id
+  defp current?(_content, _revision), do: false
+
+  defp binary_artifact?(%{artifact: %Idavoll.Catalogue.AssetArtifact{media_type: type}}),
+    do: not Idavoll.Catalogue.ArtifactFile.text?(type)
+
+  defp binary_artifact?(_), do: false
 
   @impl true
   def render(assigns) do
@@ -327,7 +351,42 @@ defmodule IdavollWeb.GovernanceAssetLive do
                         <p class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
                           Revision {revision.number} · {format_datetime(revision.inserted_at)}
                         </p>
-                        <pre class="overflow-x-auto whitespace-pre-wrap break-words rounded-none bg-neutral-50 p-4 text-xs leading-relaxed dark:bg-neutral-900">{revision.content}</pre>
+                        <p
+                          :if={artifact?(revision)}
+                          id={"governance-artifact-#{revision.number}"}
+                          class="text-sm font-light"
+                        >
+                          <.icon name="lucide-file" class="size-4" />
+                          <span id="governance-artifact-name">{revision.artifact.filename}</span>
+                          <span class="text-neutral-500">
+                            · {revision.artifact.media_type} · {revision.artifact.size_bytes} bytes
+                          </span>
+                        </p>
+                        <div :if={artifact?(revision) && current?(@content, revision)} class="mt-3">
+                          <a
+                            id={"governance-download-#{revision.number}"}
+                            href={~p"/assets/#{@asset.id}/revisions/#{revision.id}/download"}
+                            download
+                            class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                          >
+                            <.icon name="lucide-download" class="size-3.5" /> Download
+                          </a>
+                          <pre
+                            :if={@previews[revision.id]}
+                            id="governance-artifact-preview"
+                            class="mt-3 max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
+                          >{@previews[revision.id].text}</pre>
+                          <p
+                            :if={@previews[revision.id] && @previews[revision.id].truncated?}
+                            class="mt-2 text-2xs font-light text-neutral-500"
+                          >
+                            Preview cut at 200 KB. Download the file to read all of it.
+                          </p>
+                        </div>
+                        <pre
+                          :if={!artifact?(revision)}
+                          class="overflow-x-auto whitespace-pre-wrap break-words rounded-none bg-neutral-50 p-4 text-xs leading-relaxed dark:bg-neutral-900"
+                        >{revision.content}</pre>
                       </li>
                     </ol>
                   </section>
@@ -337,6 +396,13 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   id="governance-redaction"
                   class="mt-10 border-t border-neutral-200 pt-6 dark:border-neutral-800"
                 >
+                  <p
+                    :if={Enum.any?(@content.revisions, &binary_artifact?/1)}
+                    id="governance-redaction-binary-note"
+                    class="mb-4 max-w-xl text-xs font-light text-neutral-500"
+                  >
+                    PDF and zip files cannot be redacted. Only text is rewritten.
+                  </p>
                   <h3 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-widest text-neutral-500">
                     <.icon name="lucide-eraser" class="size-4" /> Redact a secret
                   </h3>

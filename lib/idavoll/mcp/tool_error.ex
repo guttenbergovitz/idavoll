@@ -12,6 +12,18 @@ defmodule Idavoll.Mcp.ToolError do
   @doc "Maps facade errors to client-safe ones; Ash errors pass through to ash_ai's own rendering."
   def from(:not_found), do: forbidden("not found, or not shared with you")
 
+  def from(:binary_artifact),
+    do:
+      forbidden(
+        "this file is a PDF or zip archive and is not available over MCP; get_asset lists its name, size and SHA-256, and the owner can download it in a browser"
+      )
+
+  def from(:revision_required),
+    do:
+      forbidden(
+        "pass the revision number from the first response when you continue with next_offset, so a new upload cannot change the text you are reading"
+      )
+
   def from(:idempotency_key_reused),
     do: forbidden("this idempotency key was already used for a different registration")
 

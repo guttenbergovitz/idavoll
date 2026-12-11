@@ -14,6 +14,8 @@ defmodule IdavollWeb.SecretWarningComponents do
     execution_notes: "Execution notes",
     external_url: "Link",
     content: "Snippet",
+    file: "File",
+    filename: "File name",
     access_methods: "Access methods",
     prerequisites: "What do they need first?"
   }

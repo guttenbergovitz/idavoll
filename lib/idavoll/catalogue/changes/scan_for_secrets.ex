@@ -58,8 +58,16 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
           into: %{},
           do: {name, flatten(name, argument)}
 
-    Map.merge(attributes, arguments)
+    attributes |> Map.merge(arguments) |> put_file_text(changeset)
   end
+
+  # The name is always scanned; only the bytes of text files are (spec 0010, section 2).
+  defp put_file_text(texts, %{context: %{artifact: %{meta: meta, data: data}}}) do
+    texts = Map.put(texts, :filename, meta.filename)
+    if meta.text?, do: Map.put(texts, :file, data), else: texts
+  end
+
+  defp put_file_text(texts, _changeset), do: texts
 
   defp flatten(name, items) when is_list(items) do
     keys = Map.fetch!(@nested, name)

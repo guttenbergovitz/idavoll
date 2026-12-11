@@ -57,10 +57,10 @@ Primary keys are UUID version 7 (`uuid_v7_primary_key :id` in Ash, UUIDv7 from E
 | --- | --- | --- |
 | `title`, `summary` | | Summary is the purpose in plain words |
 | `asset_type` | Asset type | `web_app`, `script`, `snippet`, `prompt`, `llm_artifact`, `bot`, `mcp_server`, `automation`, `internal_api`, `browser_extension`, `dataset`, `document`, `other` |
-| `registered_via` | Registration method | `web_form`, `snippet`, `external_reference`, `mcp`, later `upload`, `repository`, `api`, `discovery`. Set once by `register` |
-| `source_kind` | Source representation | `none`, `inline_text`, `external_url`, later `stored_artifact`, `repository_ref` |
+| `registered_via` | Registration method | `web_form`, `snippet`, `external_reference`, `mcp`, `upload`, later `repository`, `api`, `discovery`. Set once by `register` |
+| `source_kind` | Source representation | `none`, `inline_text`, `external_url`, `stored_artifact`, later `repository_ref` |
 | `external_url` | Source representation | Required when `source_kind = external_url` |
-| (implied) | Storage mechanism | `inline_text` lives in `AssetRevision.content`. External sources store nothing. Not an attribute until a second backend exists |
+| (implied) | Storage mechanism | `inline_text` lives in `AssetRevision.content`. `stored_artifact` lives in `AssetArtifact` (bytes in PostgreSQL behind `ArtifactStorage`; revision `content` is empty). External sources store nothing. Not an attribute until a second backend exists |
 | `execution_environment`, `execution_notes` | Execution environment | `none`, `external_web`, `chat_platform`, `workflow_platform`, `user_machine`, `other`. Documented fact, never provided by Idavoll |
 | `owner_id` | | User, required, set from the actor |
 | `visibility` | | `private` or `teams` |
@@ -71,6 +71,8 @@ Primary keys are UUID version 7 (`uuid_v7_primary_key :id` in Ash, UUIDv7 from E
 Actions: `register`, `update_details`, `replace_content`, `share_with_teams`, `make_private`, `retire`, and reads `my_assets`, `marketplace`, `get`, `all_for_governance`. No generic `update` and no `destroy`.
 
 **AssetRevision** (Ash): an immutable snapshot of internally stored content. It plays the role of the charter's `AssetVersion`. The name avoids a clash with the paper trail's `*_versions` tables (ADR 0006). Attributes: `asset_id`, `number` (1, 2, 3 per asset), `content`, `content_sha256`, `declared_version`, `created_by_id`. Create-only.
+
+**AssetArtifact** (Ash, spec 0010): one per revision of a `stored_artifact` asset. `revision_id` (unique), `asset_id`, `filename` (sanitised), `media_type` (decided from the content), `size_bytes`, `sha256` (bytes), `data` (`bytea`, never selected by default, never in a version table). Written only by the storage module inside the revision's transaction; append-only by trigger, except for an audited redaction of text files. Database checks: 1 byte to 16 MB (uploads are limited to 5 MB in validation, the margin lets redaction lengthen a file), `octet_length(data) = size_bytes`, 32-byte hash. The paper trail of the asset records the type, size and SHA-256 in `details`, never bytes or the file name.
 
 **AccessMethod** (Ash): `asset_id`, `kind` (`open_link`, `copy_content`, `download`, `follow_instructions`, `connect`, `join_or_invite`, `request_access`), `label`, `url`, `instructions`, `position`. Managed through the asset's actions.
 
@@ -95,7 +97,7 @@ Sign-in events are not resource changes. In the first slice they go to the log w
 
 Append-only history must not trap a secret pasted by mistake.
 
-- `Asset.redact` replaces every exact occurrence of a secret in the asset's revisions, notes, external URL, access methods, prerequisites and version `changes` with a marker, and keeps the SHA-256 of each original revision, so the change stays provable without keeping the secret. The owner can redact their own asset. A governance administrator can redact any asset only while holding an active content grant, and must give a reason of at least 10 characters. Each redaction writes an append-only `AssetRedaction` record (who, when, why, secret hash, counts per location, never the secret) in the same transaction. Spec 0007.
+- `Asset.redact` replaces every exact occurrence of a secret in the asset's revisions, notes, external URL, access methods, prerequisites, text files, file names and version `changes` with a marker, and keeps the SHA-256 of each original revision, so the change stays provable without keeping the secret. The owner can redact their own asset. A governance administrator can redact any asset only while holding an active content grant, and must give a reason of at least 10 characters. Each redaction writes an append-only `AssetRedaction` record (who, when, why, secret hash, counts per location, never the secret) in the same transaction. Spec 0007.
 - Retention of version history is configurable. Default is to keep everything. A purge job for history older than a configured period is added when an organisation needs it.
 
 ## 5. Invariants

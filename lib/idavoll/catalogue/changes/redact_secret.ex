@@ -4,7 +4,7 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
   """
   use Ash.Resource.Change
 
-  alias Idavoll.Catalogue.AssetRedaction
+  alias Idavoll.Catalogue.{ArtifactFile, AssetRedaction}
   alias Idavoll.Repo
 
   @redaction_savepoint "idavoll_redaction_rewrites"
@@ -49,6 +49,13 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
           reason,
           replacements,
           history_updates
+        )
+
+      {:error, :too_large} ->
+        Ash.Changeset.add_error(changeset,
+          field: :secret,
+          message:
+            "redaction would make a file larger than 16 MB, or the files of this asset larger than 64 MB, so nothing was changed"
         )
 
       {:error, _} ->
@@ -123,6 +130,9 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
              """,
              [secret, asset_id]
            ),
+         {:ok, files} <- count_files(asset_id, secret),
+         :ok <- check_growth(asset_id, secret, marker),
+         {:ok, filenames} <- count_filenames(asset_id, secret),
          {:ok, usage_notes} <- count_asset_column(:usage_notes, asset_id, secret),
          {:ok, execution_notes} <- count_asset_column(:execution_notes, asset_id, secret),
          {:ok, external_url} <- count_asset_column(:external_url, asset_id, secret),
@@ -150,6 +160,8 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
       {:ok,
        %{
          "revisions" => revisions,
+         "files" => files,
+         "filenames" => filenames,
          "usage_notes" => usage_notes,
          "execution_notes" => execution_notes,
          "external_url" => external_url,
@@ -158,6 +170,59 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
          "history" => history
        }, history_updates}
     end
+  end
+
+  # Only text files are searched; PDF and zip bytes are never rewritten (spec 0010, section 7).
+  defp count_files(asset_id, secret) do
+    count(
+      """
+      SELECT COALESCE(SUM((char_length(t) - char_length(replace(t, $1, ''))) / char_length($1)), 0)
+      FROM (
+        SELECT CASE WHEN media_type = ANY($3) THEN convert_from(data, 'UTF8') ELSE '' END AS t
+        FROM asset_artifacts WHERE asset_id = $2
+      ) files
+      """,
+      [secret, asset_id, ArtifactFile.text_media_types()]
+    )
+  end
+
+  # Redaction may lengthen files: each result up to 16 MB, all of an asset's files up to 64 MB.
+  defp check_growth(asset_id, secret, marker) do
+    result =
+      Repo.query(
+        """
+        SELECT COALESCE(MAX(new_size), 0)::bigint, COALESCE(SUM(new_size), 0)::bigint
+        FROM (
+          SELECT CASE WHEN media_type = ANY($4)
+                   THEN octet_length(replace(convert_from(data, 'UTF8'), $1, $2))
+                   ELSE size_bytes END AS new_size
+          FROM asset_artifacts WHERE asset_id = $3
+        ) files
+        """,
+        [secret, marker, asset_id, ArtifactFile.text_media_types()],
+        log: false
+      )
+
+    case result do
+      {:ok, %{rows: [[largest, total]]}} ->
+        if largest > ArtifactFile.max_redacted_bytes() or
+             total > ArtifactFile.max_redacted_asset_bytes(),
+           do: {:error, :too_large},
+           else: :ok
+
+      _ ->
+        {:error, :redaction_failed}
+    end
+  end
+
+  defp count_filenames(asset_id, secret) do
+    count(
+      """
+      SELECT COALESCE(SUM((char_length(filename) - char_length(replace(filename, $1, ''))) / char_length($1)), 0)
+      FROM asset_artifacts WHERE asset_id = $2
+      """,
+      [secret, asset_id]
+    )
   end
 
   defp lock_asset(asset_id) do
@@ -211,8 +276,8 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
   defp history_replacements(asset_id, secret, marker) do
     case Repo.query(
            """
-           SELECT id, changes FROM assets_versions
-           WHERE version_source_id = $1 AND changes IS NOT NULL
+           SELECT id, changes, details FROM assets_versions
+           WHERE version_source_id = $1 AND (changes IS NOT NULL OR details IS NOT NULL)
            FOR UPDATE
            """,
            [asset_id],
@@ -237,16 +302,24 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
     end
   end
 
-  defp redact_history_row([id, changes], secret, marker) do
-    with {:ok, decoded} <- decode_changes(changes),
-         {:ok, redacted, count} <- redact_json(decoded, secret, marker) do
-      if count == 0 do
-        {:ok, 0, nil}
-      else
-        {:ok, count, {id, Jason.encode!(redacted)}}
-      end
+  defp redact_history_row([id, changes, details], secret, marker) do
+    with {:ok, changes, changes_count} <- redact_column(changes, secret, marker),
+         {:ok, details, details_count} <- redact_column(details, secret, marker) do
+      if changes_count + details_count == 0,
+        do: {:ok, 0, nil},
+        else: {:ok, changes_count + details_count, {id, changes, details}}
     else
       _ -> {:error, :redaction_failed}
+    end
+  end
+
+  # A column that did not change stays nil in the update and is left as it is.
+  defp redact_column(nil, _secret, _marker), do: {:ok, nil, 0}
+
+  defp redact_column(value, secret, marker) do
+    with {:ok, decoded} <- decode_changes(value),
+         {:ok, redacted, count} <- redact_json(decoded, secret, marker) do
+      {:ok, if(count == 0, do: nil, else: Jason.encode!(redacted)), count}
     end
   end
 
@@ -312,6 +385,8 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
 
   defp rewrite_all(asset_id, secret, marker, replacements, history_updates) do
     with :ok <- rewrite_revisions(asset_id, secret, marker, replacements),
+         :ok <- rewrite_files(asset_id, secret, marker, replacements),
+         :ok <- rewrite_filenames(asset_id, secret, marker, replacements),
          :ok <- rewrite_asset_fields(asset_id, secret, marker, replacements),
          :ok <- rewrite_access_methods(asset_id, secret, marker, replacements),
          :ok <- rewrite_prerequisites(asset_id, secret, marker, replacements) do
@@ -336,6 +411,74 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
       )
     else
       :ok
+    end
+  end
+
+  defp rewrite_files(asset_id, secret, marker, replacements) do
+    if Map.has_key?(replacements, "files") do
+      asset_id = Ecto.UUID.dump!(asset_id)
+
+      with :ok <-
+             rewrite_result(
+               Repo.query(
+                 """
+                 UPDATE asset_artifacts
+                 SET data = convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8'),
+                     size_bytes = octet_length(convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8')),
+                     sha256 = sha256(convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8'))
+                 WHERE asset_id = $3 AND media_type = ANY($4)
+                   AND position(convert_to($1, 'UTF8') in data) > 0
+                 """,
+                 [secret, marker, asset_id, ArtifactFile.text_media_types()],
+                 log: false
+               )
+             ) do
+        rewrite_result(
+          Repo.query(
+            """
+            UPDATE asset_revisions r
+            SET original_sha256 = COALESCE(r.original_sha256, r.content_sha256),
+                content_sha256 = encode(a.sha256, 'hex')
+            FROM asset_artifacts a
+            WHERE a.revision_id = r.id AND r.asset_id = $1
+              AND r.content_sha256 <> encode(a.sha256, 'hex')
+            """,
+            [asset_id],
+            log: false
+          )
+        )
+      end
+    else
+      :ok
+    end
+  end
+
+  defp rewrite_filenames(asset_id, secret, marker, replacements) do
+    with true <- Map.has_key?(replacements, "filenames"),
+         {:ok, %{rows: rows}} <-
+           Repo.query(
+             "SELECT id, filename FROM asset_artifacts WHERE asset_id = $1 AND position($2 in filename) > 0",
+             [Ecto.UUID.dump!(asset_id), secret],
+             log: false
+           ) do
+      Enum.reduce_while(rows, :ok, &rename_row(&1, &2, secret, marker))
+    else
+      false -> :ok
+      _ -> {:error, :redaction_failed}
+    end
+  end
+
+  defp rename_row([id, name], :ok, secret, marker) do
+    result =
+      Repo.query(
+        "UPDATE asset_artifacts SET filename = $1 WHERE id = $2",
+        [ArtifactFile.redact_name(name, secret, marker), id],
+        log: false
+      )
+
+    case rewrite_result(result) do
+      :ok -> {:cont, :ok}
+      error -> {:halt, error}
     end
   end
 
@@ -408,10 +551,14 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
   end
 
   defp rewrite_history(updates) do
-    Enum.reduce_while(updates, :ok, fn {id, changes}, :ok ->
+    Enum.reduce_while(updates, :ok, fn {id, changes, details}, :ok ->
       case Repo.query(
-             "UPDATE assets_versions SET changes = $1::jsonb WHERE id = $2",
-             [changes, id],
+             """
+             UPDATE assets_versions
+             SET changes = COALESCE($1::jsonb, changes), details = COALESCE($2::jsonb, details)
+             WHERE id = $3
+             """,
+             [changes, details, id],
              log: false
            ) do
         {:ok, _} -> {:cont, :ok}

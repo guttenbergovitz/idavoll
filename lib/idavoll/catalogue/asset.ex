@@ -26,7 +26,7 @@ defmodule Idavoll.Catalogue.Asset do
     :document,
     :other
   ]
-  @registration_methods [:web_form, :snippet, :external_reference, :mcp]
+  @registration_methods [:web_form, :snippet, :external_reference, :mcp, :upload]
   @execution_environments [
     :none,
     :external_web,
@@ -74,7 +74,7 @@ defmodule Idavoll.Catalogue.Asset do
     attribute :source_kind, :atom do
       allow_nil?(false)
       public?(true)
-      constraints(one_of: [:none, :inline_text, :external_url])
+      constraints(one_of: [:none, :inline_text, :external_url, :stored_artifact])
     end
 
     attribute :external_url, :string do
@@ -175,6 +175,15 @@ defmodule Idavoll.Catalogue.Asset do
         constraints(trim?: false, allow_empty?: true)
       end
 
+      argument :file, :map do
+        allow_nil?(true)
+        sensitive?(true)
+
+        description(
+          "Uploaded file as %{filename:, data:}; only with source kind stored_artifact."
+        )
+      end
+
       argument(:access_methods, {:array, :map}, default: [])
       argument(:prerequisites, {:array, :map}, default: [])
 
@@ -189,6 +198,7 @@ defmodule Idavoll.Catalogue.Asset do
       validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
+      change(Idavoll.Catalogue.Changes.ValidateArtifact)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
@@ -293,9 +303,15 @@ defmodule Idavoll.Catalogue.Asset do
       accept([])
 
       argument :content, :string do
-        allow_nil?(false)
+        allow_nil?(true)
         sensitive?(true)
         constraints(trim?: false, allow_empty?: false, max_length: 65_536)
+      end
+
+      argument :file, :map do
+        allow_nil?(true)
+        sensitive?(true)
+        description("Uploaded file as %{filename:, data:}; only for assets with stored files.")
       end
 
       argument :confirm_secret_risk, :boolean do
@@ -304,14 +320,13 @@ defmodule Idavoll.Catalogue.Asset do
         description("Save although the text looks like it contains a credential (spec 0009).")
       end
 
-      validate(attribute_equals(:source_kind, :inline_text),
-        message: "only pasted content has revisions"
-      )
+      validate(Idavoll.Catalogue.Validations.RevisionMatchesSource)
 
       validate(attribute_does_not_equal(:lifecycle, :retired),
         message: "retired assets cannot be edited"
       )
 
+      change(Idavoll.Catalogue.Changes.ValidateArtifact)
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end

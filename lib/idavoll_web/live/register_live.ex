@@ -9,6 +9,8 @@ defmodule IdavollWeb.RegisterLive do
   alias IdavollWeb.{AssetLabels, AssetParams}
   alias IdavollWeb.SecretWarningComponents, as: SecretWarning
   import SecretWarning, only: [secret_warning: 1]
+  import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
+  alias IdavollWeb.ArtifactComponents
 
   @modes [
     %{
@@ -22,6 +24,12 @@ defmodule IdavollWeb.RegisterLive do
       icon: "lucide-code-xml",
       label: "Paste a snippet",
       hint: "A script, prompt, query or configuration."
+    },
+    %{
+      id: "upload",
+      icon: "lucide-upload",
+      label: "Upload a file",
+      hint: "A document, data file, script or archive."
     },
     %{
       id: "external_reference",
@@ -41,7 +49,9 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:mode, "snippet")
      |> assign(:similar, [])
      |> assign(:secret_hits, [])
+     |> assign(:file_error, nil)
      |> assign(:idempotency_key, Ecto.UUID.generate())
+     |> allow_artifact()
      |> assign_form(%{})}
   end
 
@@ -67,12 +77,25 @@ defmodule IdavollWeb.RegisterLive do
      )}
   end
 
-  def handle_event("save", %{"asset" => params}, socket) do
+  def handle_event("save", %{"asset" => params}, %{assigns: %{mode: "upload"}} = socket) do
+    case ArtifactComponents.read_file(socket) do
+      nil -> {:noreply, assign(socket, :file_error, "Please choose a file to upload.")}
+      file -> save(socket, params, %{"file" => file})
+    end
+  end
+
+  def handle_event("save", %{"asset" => params}, socket), do: save(socket, params, %{})
+
+  def handle_event("dismiss_secret_warning", _params, socket),
+    do: {:noreply, assign(socket, :secret_hits, [])}
+
+  defp save(socket, params, extra) do
     scope = socket.assigns.current_scope
 
     attrs =
       params
       |> action_params(socket.assigns.mode)
+      |> Map.merge(extra)
       |> put_confirmation(params["confirm_secret_risk"])
 
     case Catalogue.register_asset(scope, attrs, idempotency_key: socket.assigns.idempotency_key) do
@@ -86,15 +109,19 @@ defmodule IdavollWeb.RegisterLive do
         {:noreply,
          socket
          |> assign(:secret_hits, SecretWarning.hits(error))
+         |> assign(:file_error, ArtifactComponents.file_error(error))
          |> assign(
            :form,
-           to_form(AshPhoenix.Form.validate(socket.assigns.form.source, attrs, errors: true))
+           to_form(
+             AshPhoenix.Form.validate(
+               socket.assigns.form.source,
+               Map.delete(attrs, "file"),
+               errors: true
+             )
+           )
          )}
     end
   end
-
-  def handle_event("dismiss_secret_warning", _params, socket),
-    do: {:noreply, assign(socket, :secret_hits, [])}
 
   defp registered(socket, asset) do
     socket
@@ -135,7 +162,7 @@ defmodule IdavollWeb.RegisterLive do
         lede="It stays private until you share it. You need no repository, deployment or engineering skill."
         width={:prose}
       >
-        <div class="mb-8 grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3 dark:border-neutral-800 dark:bg-neutral-800">
+        <div class="mb-8 grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-800">
           <button
             :for={m <- @modes}
             id={"mode-#{m.id}"}
@@ -221,6 +248,8 @@ defmodule IdavollWeb.RegisterLive do
               Do not paste passwords, API keys or personal data. People you share with can read it, and Idavoll never runs it.
             </p>
           </div>
+
+          <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
 
           <.input
             field={@form[:external_url]}

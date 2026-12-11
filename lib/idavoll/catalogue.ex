@@ -7,14 +7,28 @@ defmodule Idavoll.Catalogue do
   require Ash.Query
 
   alias Idavoll.Accounts.Scope
-  alias Idavoll.Catalogue.{Asset, AssetRedaction, GovernanceAccess, IdempotencyKey, PendingAction}
+
+  alias Idavoll.Catalogue.{
+    ArtifactFile,
+    ArtifactStorage,
+    Asset,
+    AssetArtifact,
+    AssetRedaction,
+    GovernanceAccess,
+    IdempotencyKey,
+    PendingAction
+  }
+
   alias Idavoll.Repo
 
   @detail_loads [
     :access_methods,
     :prerequisites,
     :shares,
-    revisions: Ash.Query.sort(Idavoll.Catalogue.AssetRevision, number: :desc)
+    revisions:
+      Idavoll.Catalogue.AssetRevision
+      |> Ash.Query.sort(number: :desc)
+      |> Ash.Query.load(:artifact)
   ]
 
   @doc """
@@ -258,10 +272,14 @@ defmodule Idavoll.Catalogue do
   def update_form(%Scope{} = scope, %Asset{} = asset),
     do: AshPhoenix.Form.for_update(asset, :update_details, Scope.ash_opts(scope) ++ [as: "asset"])
 
-  @doc "Stores new pasted content as the next revision. Earlier revisions are kept unchanged."
+  @doc """
+  Stores new pasted content, or the `file:` option (`%{filename:, data:}`), as the next
+  revision. Earlier revisions are kept unchanged.
+  """
   def replace_content(%Scope{} = scope, %Asset{} = asset, content, opts \\ []) do
     input = %{
       content: content,
+      file: Keyword.get(opts, :file),
       confirm_secret_risk: Keyword.get(opts, :confirm_secret_risk, false)
     }
 
@@ -474,6 +492,33 @@ defmodule Idavoll.Catalogue do
     end
   end
 
+  @doc """
+  A slice of the text of a revision already authorised through `get_revision/3`: inline content,
+  or a text file read in bounded chunks from storage. PDF and zip files have no text
+  (`{:error, :binary_artifact}`). Offsets count Unicode code points, as PostgreSQL does for files.
+  """
+  def revision_chunk(
+        %{artifact: %AssetArtifact{media_type: media_type}} = revision,
+        offset,
+        length
+      ) do
+    if ArtifactFile.text?(media_type),
+      do: ArtifactStorage.fetch_text(revision.id, offset, length),
+      else: {:error, :binary_artifact}
+  end
+
+  def revision_chunk(revision, offset, length) do
+    content = revision.content || ""
+    codepoints = String.codepoints(content)
+
+    {:ok,
+     %{
+       text: codepoints |> Enum.slice(offset, length) |> Enum.join(),
+       total_length: length(codepoints),
+       suspicious?: ArtifactFile.suspicious?(content)
+     }}
+  end
+
   defp pick_revision(_revisions, current, nil, _owner?), do: current
 
   defp pick_revision(revisions, _current, number, true),
@@ -481,6 +526,48 @@ defmodule Idavoll.Catalogue do
 
   defp pick_revision(_revisions, %{number: number} = current, number, false), do: current
   defp pick_revision(_revisions, _current, _number, false), do: nil
+
+  @doc """
+  The stored file of a revision for a download (spec 0010, section 4), with the same access
+  rules as reading content: the owner any revision, readers of a shared asset the current one,
+  a governance admin the current one while their own grant is active. Anything else is not found.
+  """
+  def fetch_artifact(%Scope{} = scope, asset_id, revision_id) do
+    with {:ok, _} <- Ecto.UUID.cast(revision_id),
+         {:ok, asset, access} <- readable_asset(scope, asset_id),
+         %{artifact: %{} = artifact} = revision <-
+           pick_revision_by_id(asset.revisions, revision_id, access == :owner),
+         {:ok, data} <- ArtifactStorage.fetch(revision.id) do
+      {:ok,
+       %{
+         asset: asset,
+         revision: revision,
+         artifact: artifact,
+         data: data,
+         access: access
+       }}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  defp readable_asset(scope, asset_id) do
+    case get_asset(scope, asset_id) do
+      {:ok, asset} -> {:ok, asset, if(owner?(scope, asset), do: :owner, else: :member)}
+      {:error, _} -> granted_asset(scope, asset_id)
+    end
+  end
+
+  defp granted_asset(scope, asset_id) do
+    case governance_content(scope, asset_id) do
+      {:ok, asset} -> {:ok, asset, :governance}
+      {:error, _} -> :error
+    end
+  end
+
+  defp pick_revision_by_id([current | _], id, false), do: if(current.id == id, do: current)
+  defp pick_revision_by_id(revisions, id, true), do: Enum.find(revisions, &(&1.id == id))
+  defp pick_revision_by_id([], _id, _owner?), do: nil
 
   @doc """
   Visible assets whose title shares a word with `title`, for "does it exist already?" hints.

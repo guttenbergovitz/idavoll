@@ -22,6 +22,7 @@ defmodule IdavollWeb.AssetParams do
 
   @doc "Source representation chosen by the registration mode; the domain validates it (ADR 0007)."
   def source_kind("snippet", _url), do: "inline_text"
+  def source_kind("upload", _url), do: "stored_artifact"
   def source_kind(_mode, url) when is_binary(url), do: "external_url"
   def source_kind("external_reference", _url), do: "external_url"
   def source_kind(_mode, _url), do: "none"
@@ -36,6 +37,9 @@ defmodule IdavollWeb.AssetParams do
 
   defp access_methods(kind, _url) when kind in ["inline_text", :inline_text],
     do: [%{"kind" => "copy_content", "label" => "Copy", "position" => 0}]
+
+  defp access_methods(kind, _url) when kind in ["stored_artifact", :stored_artifact],
+    do: [%{"kind" => "download", "label" => "Download", "position" => 0}]
 
   defp access_methods(_kind, url) when is_binary(url),
     do: [%{"kind" => "open_link", "label" => "Open", "url" => url, "position" => 0}]

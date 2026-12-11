@@ -1,13 +1,13 @@
 defmodule Idavoll.Catalogue.Changes.CreateNextRevision do
   @moduledoc """
-  Stores new pasted content as the next revision (spec 0002, invariant I7). The asset row is
+  Stores new pasted text or an uploaded file as the next revision (spec 0002, invariant I7). The asset row is
   locked first, so two concurrent edits get consecutive numbers instead of a duplicate.
   """
   use Ash.Resource.Change
 
   import Ecto.Query, only: [from: 2]
 
-  alias Idavoll.Catalogue.AssetRevision
+  alias Idavoll.Catalogue.Revisions
   alias Idavoll.Repo
 
   @impl true
@@ -26,16 +26,13 @@ defmodule Idavoll.Catalogue.Changes.CreateNextRevision do
             select: max(r.number)
         ) || 0
 
-      AssetRevision
-      |> Ash.Changeset.for_create(:create, %{
-        asset_id: asset.id,
-        number: next + 1,
-        content: content,
-        created_by_id: context.actor.id
-      })
-      # Child row of an asset whose update the policy has already authorised.
-      |> Ash.create(authorize?: false)
-      |> case do
+      case Revisions.create(
+             asset,
+             next + 1,
+             context.actor.id,
+             content,
+             changeset.context[:artifact]
+           ) do
         {:ok, _revision} -> {:ok, asset}
         {:error, error} -> {:error, error}
       end

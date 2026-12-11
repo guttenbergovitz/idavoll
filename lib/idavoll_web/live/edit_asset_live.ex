@@ -9,6 +9,8 @@ defmodule IdavollWeb.EditAssetLive do
   alias IdavollWeb.{AssetLabels, AssetParams}
   alias IdavollWeb.SecretWarningComponents, as: SecretWarning
   import SecretWarning, only: [secret_warning: 1]
+  import IdavollWeb.ArtifactComponents, only: [allow_artifact: 1, file_picker: 1]
+  alias IdavollWeb.ArtifactComponents
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -20,6 +22,7 @@ defmodule IdavollWeb.EditAssetLive do
       {:ok,
        socket
        |> assign(:page_title, "Edit #{asset.title}")
+       |> allow_artifact()
        |> assign_asset(asset)}
     else
       _ ->
@@ -40,6 +43,7 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:prerequisites_text, AssetParams.prerequisites_text(asset.prerequisites))
     |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
     |> assign(:content_error, nil)
+    |> assign(:file_error, nil)
     |> assign(:secret_hits, {nil, []})
   end
 
@@ -96,6 +100,36 @@ defmodule IdavollWeb.EditAssetLive do
          |> assign(:content_form, to_form(%{"content" => content}, as: :revision))
          |> assign(:secret_hits, {:content, SecretWarning.hits(error)})
          |> assign(:content_error, content_error(error))}
+    end
+  end
+
+  def handle_event("validate_file", _params, socket),
+    do: {:noreply, assign(socket, :file_error, nil)}
+
+  def handle_event("save_file", params, socket) do
+    case ArtifactComponents.read_file(socket) do
+      nil ->
+        {:noreply, assign(socket, :file_error, "Please choose a file to upload.")}
+
+      file ->
+        confirm? = get_in(params, ["revision", "confirm_secret_risk"]) == "true"
+
+        case Catalogue.replace_content(socket.assigns.current_scope, socket.assigns.asset, nil,
+               file: file,
+               confirm_secret_risk: confirm?
+             ) do
+          {:ok, asset} ->
+            {:noreply,
+             socket
+             |> put_flash(:info, "Saved as a new revision.")
+             |> push_navigate(to: ~p"/assets/#{asset.id}")}
+
+          {:error, error} ->
+            {:noreply,
+             socket
+             |> assign(:secret_hits, {:content, SecretWarning.hits(error)})
+             |> assign(:file_error, ArtifactComponents.file_error(error))}
+        end
     end
   end
 
@@ -206,6 +240,25 @@ defmodule IdavollWeb.EditAssetLive do
           />
           <.button phx-disable-with="Saving…">Save as new revision</.button>
         </.form>
+
+        <form
+          :if={@asset.source_kind == :stored_artifact}
+          id="edit-file-form"
+          phx-change="validate_file"
+          phx-submit="save_file"
+          class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+        >
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :content)}
+            name="revision[confirm_secret_risk]"
+          />
+          <h2 class="mb-2 text-xl font-thin tracking-tight">File</h2>
+          <p class="mb-6 text-sm font-light text-neutral-500">
+            Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
+          </p>
+          <.file_picker id="artifact" upload={@uploads.artifact} error={@file_error} />
+          <.button phx-disable-with="Saving…">Save as new revision</.button>
+        </form>
 
         <div class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800">
           <h2 class="mb-2 text-xl font-thin tracking-tight">Retire</h2>

@@ -14,6 +14,7 @@ defmodule Idavoll.Catalogue.AshDomain do
     resource(Idavoll.Catalogue.Asset)
     resource(Idavoll.Catalogue.AssetRevision)
     resource(Idavoll.Catalogue.AssetRedaction)
+    resource(Idavoll.Catalogue.AssetArtifact)
     resource(Idavoll.Catalogue.AccessMethod)
     resource(Idavoll.Catalogue.Prerequisite)
     resource(Idavoll.Catalogue.AssetShare)
