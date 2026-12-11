@@ -99,6 +99,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T24 | Dev-only tooling reachable in production (Tidewave live evaluation) | E | `tidewave` is an `only: :dev` dependency and its plug is mounted only when the module is loaded. Slice | S20 |
 | T25 | Vulnerable or tampered dependencies | T | Locked dependencies, `mix hex.audit` and `mix deps.audit` in CI, Dependabot, git dependencies pinned to tags. SBOM is bead `idavoll-ahp` | CI |
 | T26 | Usage counters reveal who uses what, or are inflated | I, T | Counts only per asset, kind and day, no person stored (spec 0013). The owner is not counted, one person adds at most 3 counts a minute per asset and kind, only the owner sees the numbers | Usage tests |
+| T27 | Owner confirms a share after the content changed (approval drift) | T | A share request stores a digest of the asset's description, connector details and current revision. Confirmation refuses when it differs, and the request can only be declined (bead idavoll-2be.22) | Approval drift tests |
 
 ## 5. Security regression tests
 

@@ -30,6 +30,12 @@ defmodule Idavoll.Catalogue.PendingAction do
     # The access token that asked, so the owner can tell assistants apart and revoke one.
     attribute(:token_id, :uuid, public?: true)
 
+    # What the asset looked like when this was requested, so the owner confirms what they saw
+    # and a later edit cancels the confirmation (bead idavoll-2be.22). `revision_number` is for
+    # the message, `asset_digest` is what is compared.
+    attribute(:revision_number, :integer, public?: true)
+    attribute(:asset_digest, :string, public?: true)
+
     attribute :status, :atom do
       allow_nil?(false)
       public?(true)
@@ -62,7 +68,16 @@ defmodule Idavoll.Catalogue.PendingAction do
     end
 
     create :request do
-      accept([:asset_id, :action, :params, :requested_via, :token_id])
+      accept([
+        :asset_id,
+        :action,
+        :params,
+        :requested_via,
+        :token_id,
+        :revision_number,
+        :asset_digest
+      ])
+
       change(set_attribute(:requested_by_id, actor(:id)))
 
       change(set_attribute(:expires_at, &Idavoll.Catalogue.PendingAction.default_expiry/0))

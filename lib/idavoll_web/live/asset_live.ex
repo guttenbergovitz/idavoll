@@ -94,11 +94,13 @@ defmodule IdavollWeb.AssetLive do
     assign(socket,
       my_teams: teams,
       shared_ids: Catalogue.shared_team_ids(socket.assigns.asset),
-      pending: pending
+      pending: pending,
+      stale_ids: for(p <- pending, Catalogue.stale_request?(p, socket.assigns.asset), do: p.id)
     )
   end
 
-  defp assign_teams(socket), do: assign(socket, my_teams: [], shared_ids: [], pending: [])
+  defp assign_teams(socket),
+    do: assign(socket, my_teams: [], shared_ids: [], pending: [], stale_ids: [])
 
   defp assign_redactions(%{assigns: %{owner?: true}} = socket) do
     {:ok, redactions} =
@@ -188,6 +190,15 @@ defmodule IdavollWeb.AssetLive do
     case Catalogue.confirm_pending(socket.assigns.current_scope, id) do
       {:ok, _} ->
         {:noreply, socket |> reload() |> put_flash(:info, "Done. The request was confirmed.")}
+
+      {:error, :content_changed} ->
+        {:noreply,
+         socket
+         |> reload()
+         |> put_flash(
+           :error,
+           "This asset changed after it was requested, so nothing was shared. Decline the request and ask again."
+         )}
 
       {:error, _} ->
         {:noreply, socket |> reload() |> put_flash(:error, "That request is no longer open.")}
@@ -290,9 +301,18 @@ defmodule IdavollWeb.AssetLive do
                 <span class="ml-2 text-2xs text-neutral-500">
                   asked {Calendar.strftime(p.inserted_at, "%d %b %Y, %H:%M")} UTC
                 </span>
+                <span
+                  :if={p.id in @stale_ids}
+                  id={"stale-#{p.id}"}
+                  class="mt-1 block text-xs text-red-700 dark:text-red-400"
+                >
+                  This asset changed after it was requested{if p.revision_number,
+                    do: " (it was revision #{p.revision_number})"}. Decline this request and ask again, so you confirm what you see now.
+                </span>
               </span>
               <span class="flex gap-2">
                 <button
+                  :if={p.id not in @stale_ids}
                   id={"confirm-#{p.id}"}
                   type="button"
                   phx-click="confirm_pending"
