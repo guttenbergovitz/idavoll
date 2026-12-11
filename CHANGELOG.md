@@ -5,18 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
+Governance, OAuth for assistants, secret protection and file uploads.
+
 ### Added
 - Idempotent development seeds (`task db-seed`): an administrator, two members, two teams, sample assets and one MCP token printed once. Dev only.
 - OAuth 2.1 sign-in for MCP clients (Claude Desktop, claude.ai, Claude Code, Codex): dynamic registration, consent per client, PKCE, short-lived access tokens and rotating refresh tokens, and a "Connected apps" list on the tokens page (spec 0008, ADR 0011). Production needs `OAUTH2_SIGNING_SECRET`.
 - Governance admins get a metadata-only overview of all assets, asset history, and audited, 15-minute content access with a reason (spec 0006, ADR 0010).
 - Owners, and governance admins holding an active content grant, can redact an accidentally stored secret everywhere in an asset, including revisions and history. Each redaction is recorded with counts only, never the secret (spec 0007).
 - Saving text that looks like a credential (cloud keys, tokens, private keys, password assignments) now warns first: the web shows a warning with "Save anyway", and MCP clients are told to ask the user before retrying with `confirm_secret_risk`. The confirmation is recorded without the secret (spec 0009).
-
 - Upload one file per revision (txt, md, csv, json, yaml, yml, html, js, py, sh, pdf, zip; 5 MB, 25 MB per asset) when registering or editing, with a file card, an escaped text preview, safe downloads, and the secret warning and redaction for text files. Governance admins with an active grant can download and preview the current file. MCP shows file metadata and reads text files (spec 0010).
 
 ### Changed
 - MCP (breaking): the file name is now `file.user_content.name` instead of `file.name`, as it is untrusted text, and `get_asset_content` requires `revision` when `offset` is above 0, so a new upload cannot switch the text mid-read.
 - Redaction may now lengthen a text file up to 16 MB (uploads stay at 5 MB), and redacts the file name too.
+- README rewritten: what Idavoll is, why it exists, what works today and how to run it.
 - Every signed-in screen now shares one page frame and width (title, lede, actions), with a clearer header: Register as a primary action, an active-page indicator and icon buttons for account, sign out and theme.
 - Icons are Lucide throughout, replacing the Heroicons on the landing page.
 
