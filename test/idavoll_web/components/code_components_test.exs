@@ -19,4 +19,12 @@ defmodule IdavollWeb.CodeComponentsTest do
   test "languages without a lexer are plain escaped text" do
     assert CodeComponents.highlight("a < b", :python) == "a &lt; b"
   end
+
+  test "a final line break does not add a numbered line" do
+    assert CodeComponents.line_count("one") == 1
+    assert CodeComponents.line_count("one\n") == 1
+    assert CodeComponents.line_count("one\ntwo") == 2
+    assert CodeComponents.line_count("one\ntwo\n\n") == 3
+    assert CodeComponents.line_count("") == 1
+  end
 end

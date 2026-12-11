@@ -353,7 +353,7 @@ defmodule IdavollWeb.AssetLive do
                   {Base.encode16(@artifact.sha256, case: :lower)}
                 </dd>
               </dl>
-              <div :if={@skill} id="skill-panel" class="mb-4 space-y-4">
+              <div :if={@skill} id="skill-panel" class="mt-8 mb-6 space-y-6">
                 <div>
                   <h3 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Skill</h3>
                   <p id="skill-name" class="mt-1 text-lg font-light">{@skill.name}</p>
@@ -462,9 +462,10 @@ defmodule IdavollWeb.AssetLive do
               <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
                 Notes from the owner
               </h2>
-              <p class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300">
-                {@asset.usage_notes}
-              </p>
+              <p
+                phx-no-format
+                class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300"
+              >{@asset.usage_notes}</p>
             </div>
           </div>
 
