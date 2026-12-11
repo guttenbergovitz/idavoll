@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+Usage counters and a contextual edit form.
+
 ### Added
 - Usage counters: Idavoll counts views, opens, copies, downloads and reads by an assistant for each asset and day, without recording who. Owners see the last 30 days on the asset page, and Discover can order by "Most taken" and shows "N opens". Owners' own visits are not counted (spec 0013).
 
