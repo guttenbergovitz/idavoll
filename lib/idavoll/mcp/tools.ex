@@ -125,7 +125,7 @@ defmodule Idavoll.Mcp.Tools do
       description("""
       Register something the user made. It starts private to them. Ask the user to confirm the details first.
       source: "inline_text" with content for a pasted script, prompt or query; "external_url" with url for something hosted elsewhere; "none" for a description only.
-      Never include passwords, API keys or personal data in content.
+      Never include passwords, API keys or personal data in content. Text that looks like a credential is rejected; ask the user before retrying with confirm_secret_risk.
       """)
 
       argument(:title, :string, allow_nil?: false)
@@ -147,6 +147,12 @@ defmodule Idavoll.Mcp.Tools do
       argument(:runs_in, :atom, allow_nil?: true, constraints: [one_of: @environments])
       argument(:usage_notes, :string, allow_nil?: true)
       argument(:prerequisites, {:array, :string}, default: [])
+
+      argument(:confirm_secret_risk, :boolean,
+        allow_nil?: true,
+        description:
+          "Only set to true after the user has seen the secret warning and agreed to save anyway. Never set it on your own."
+      )
 
       argument(:idempotency_key, :string,
         allow_nil?: true,
@@ -171,7 +177,8 @@ defmodule Idavoll.Mcp.Tools do
                 usage_notes: a[:usage_notes],
                 access_methods: access_methods(a.source, a[:url]),
                 prerequisites:
-                  Enum.map(a[:prerequisites] || [], &%{kind: :other, description: &1})
+                  Enum.map(a[:prerequisites] || [], &%{kind: :other, description: &1}),
+                confirm_secret_risk: a[:confirm_secret_risk] == true
               }
 
               scope = scope(context)
@@ -206,6 +213,12 @@ defmodule Idavoll.Mcp.Tools do
         constraints: [trim?: false, max_length: 65_536]
       )
 
+      argument(:confirm_secret_risk, :boolean,
+        allow_nil?: true,
+        description:
+          "Only set to true after the user has seen the secret warning and agreed to save anyway. Never set it on your own."
+      )
+
       run(fn input, context ->
         case authorize_scope(input) do
           :ok ->
@@ -225,7 +238,9 @@ defmodule Idavoll.Mcp.Tools do
 
               with {:ok, asset} <- Catalogue.get_asset(scope, a.id),
                    {:ok, _} <-
-                     Catalogue.update_asset_and_content(scope, asset, details, a[:content]) do
+                     Catalogue.update_asset_and_content(scope, asset, details, a[:content],
+                       confirm_secret_risk: a[:confirm_secret_risk] == true
+                     ) do
                 detail(scope, a.id)
               end
             end)

@@ -15,6 +15,20 @@ defmodule Idavoll.Mcp.ToolError do
   def from(:idempotency_key_reused),
     do: forbidden("this idempotency key was already used for a different registration")
 
+  def from(%Ash.Error.Invalid{errors: errors} = error) do
+    case Enum.find(errors, &match?(%Idavoll.Catalogue.Errors.SecretRisk{}, &1)) do
+      %{hits: hits} ->
+        forbidden(
+          "this looks like it contains a secret (#{Idavoll.Catalogue.Errors.SecretRisk.describe(hits)}). " <>
+            "Nothing was saved. Ask the user whether to save anyway; removing the secret from the text is safer, " <>
+            "and a leaked key should be revoked at its provider. If the user agrees, retry with confirm_secret_risk: true."
+        )
+
+      nil ->
+        {:error, error}
+    end
+  end
+
   def from(%{__exception__: true} = error), do: {:error, error}
   def from(_other), do: forbidden("the request could not be completed")
 end

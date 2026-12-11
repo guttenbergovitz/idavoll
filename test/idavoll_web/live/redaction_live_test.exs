@@ -24,7 +24,8 @@ defmodule IdavollWeb.RedactionLiveTest do
         registered_via: :snippet,
         source_kind: :inline_text,
         content: "token = #{@secret}",
-        usage_notes: "Use #{@secret} to sign in"
+        usage_notes: "Use #{@secret} to sign in",
+        confirm_secret_risk: true
       })
 
     {:ok, _} = Catalogue.share(scope_for(owner), asset, [team.id])

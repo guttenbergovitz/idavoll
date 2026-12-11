@@ -211,6 +211,36 @@ defmodule IdavollWeb.McpTest do
       assert Repo.query!("SELECT channel FROM assets_versions").rows == [["mcp"]]
     end
 
+    test "a secret in the input is rejected until the user confirms (spec 0009)" do
+      secret = token(user_fixture(), [:read, :write])
+      leaky = "AKIA" <> String.duplicate("Z9", 8)
+      args = snippet_args(%{"content" => "key = #{leaky}"})
+
+      assert {:error, message} = call_tool(secret, "register_asset", args)
+      assert message =~ "content: aws_access_key_id"
+      assert message =~ "Ask the user"
+      refute message =~ leaky
+      assert {:ok, []} = call_tool(secret, "list_my_assets")
+
+      assert {:ok, asset} =
+               call_tool(secret, "register_asset", Map.put(args, "confirm_secret_risk", true))
+
+      assert {:error, message} =
+               call_tool(secret, "update_asset", %{
+                 "id" => asset["id"],
+                 "content" => "k = #{leaky}"
+               })
+
+      assert message =~ "aws_access_key_id"
+
+      assert {:ok, _} =
+               call_tool(secret, "update_asset", %{
+                 "id" => asset["id"],
+                 "content" => "k = #{leaky}",
+                 "confirm_secret_risk" => true
+               })
+    end
+
     test "search and get only reveal what the user may see (S1)" do
       owner = user_fixture()
       {:ok, asset} = call_tool(token(owner, @all), "register_asset", snippet_args())

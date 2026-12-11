@@ -1,0 +1,76 @@
+defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
+  @moduledoc """
+  Warns about credential-like text inside the action itself, so the web and MCP cannot bypass
+  it (spec 0009). Without `confirm_secret_risk` the action fails with `SecretRisk`; with it the
+  paper trail version records the field and pattern names, never the values.
+
+  Only text that this action sets is scanned, so older text is not flagged again on each edit.
+  """
+  use Ash.Resource.Change
+
+  alias Idavoll.Catalogue.Errors.SecretRisk
+  alias Idavoll.Catalogue.SecretScan
+
+  @attributes [:title, :summary, :usage_notes, :execution_notes, :external_url]
+  @nested %{access_methods: ~w(label url instructions)a, prerequisites: ~w(description)a}
+
+  @impl true
+  def change(changeset, _opts, _context) do
+    case SecretScan.scan(texts(changeset)) do
+      [] -> changeset
+      hits -> handle_hits(changeset, hits)
+    end
+  end
+
+  defp handle_hits(changeset, hits) do
+    if Ash.Changeset.get_argument(changeset, :confirm_secret_risk) == true do
+      metadata = Map.get(changeset.context, :paper_trail_metadata, %{})
+
+      confirmed =
+        Enum.map(hits, fn {field, name} ->
+          %{"field" => to_string(field), "pattern" => to_string(name)}
+        end)
+
+      Ash.Changeset.set_context(changeset, %{
+        paper_trail_metadata:
+          Map.update(
+            metadata,
+            :details,
+            %{"secret_warning_confirmed" => confirmed},
+            &Map.put(&1, "secret_warning_confirmed", confirmed)
+          )
+      })
+    else
+      Ash.Changeset.add_error(changeset, SecretRisk.exception(hits: hits))
+    end
+  end
+
+  defp texts(changeset) do
+    attributes =
+      for attribute <- @attributes,
+          Ash.Changeset.changing_attribute?(changeset, attribute),
+          into: %{},
+          do: {attribute, Ash.Changeset.get_attribute(changeset, attribute)}
+
+    arguments =
+      for name <- [:content | Map.keys(@nested)],
+          argument = Ash.Changeset.get_argument(changeset, name),
+          into: %{},
+          do: {name, flatten(name, argument)}
+
+    Map.merge(attributes, arguments)
+  end
+
+  defp flatten(name, items) when is_list(items) do
+    keys = Map.fetch!(@nested, name)
+
+    for item <- items, key <- keys, is_map(item), text = field(item, key), is_binary(text) do
+      text
+    end
+    |> Enum.join("\n")
+  end
+
+  defp flatten(_name, text), do: text
+
+  defp field(map, key), do: Map.get(map, key) || Map.get(map, to_string(key))
+end

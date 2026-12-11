@@ -178,11 +178,18 @@ defmodule Idavoll.Catalogue.Asset do
       argument(:access_methods, {:array, :map}, default: [])
       argument(:prerequisites, {:array, :map}, default: [])
 
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
+
       change(set_attribute(:owner_id, actor(:id)))
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate(Idavoll.Catalogue.Validations.SourceMatchesData)
       change(manage_relationship(:access_methods, type: :create))
       change(manage_relationship(:prerequisites, type: :create))
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateFirstRevision)
     end
 
@@ -263,6 +270,12 @@ defmodule Idavoll.Catalogue.Asset do
       argument(:access_methods, {:array, :map})
       argument(:prerequisites, {:array, :map})
 
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
+
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate(present(:external_url), where: [attribute_equals(:source_kind, :external_url)])
 
@@ -272,6 +285,7 @@ defmodule Idavoll.Catalogue.Asset do
 
       change(manage_relationship(:access_methods, type: :direct_control))
       change(manage_relationship(:prerequisites, type: :direct_control))
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
     end
 
     update :replace_content do
@@ -284,6 +298,12 @@ defmodule Idavoll.Catalogue.Asset do
         constraints(trim?: false, allow_empty?: false, max_length: 65_536)
       end
 
+      argument :confirm_secret_risk, :boolean do
+        default(false)
+        allow_nil?(false)
+        description("Save although the text looks like it contains a credential (spec 0009).")
+      end
+
       validate(attribute_equals(:source_kind, :inline_text),
         message: "only pasted content has revisions"
       )
@@ -292,6 +312,7 @@ defmodule Idavoll.Catalogue.Asset do
         message: "retired assets cannot be edited"
       )
 
+      change(Idavoll.Catalogue.Changes.ScanForSecrets)
       change(Idavoll.Catalogue.Changes.CreateNextRevision)
     end
 

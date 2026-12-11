@@ -7,6 +7,8 @@ defmodule IdavollWeb.RegisterLive do
 
   alias Idavoll.Catalogue
   alias IdavollWeb.{AssetLabels, AssetParams}
+  alias IdavollWeb.SecretWarningComponents, as: SecretWarning
+  import SecretWarning, only: [secret_warning: 1]
 
   @modes [
     %{
@@ -38,6 +40,7 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:modes, @modes)
      |> assign(:mode, "snippet")
      |> assign(:similar, [])
+     |> assign(:secret_hits, [])
      |> assign(:idempotency_key, Ecto.UUID.generate())
      |> assign_form(%{})}
   end
@@ -57,6 +60,7 @@ defmodule IdavollWeb.RegisterLive do
     {:noreply,
      socket
      |> assign(:form, to_form(form))
+     |> assign(:secret_hits, [])
      |> assign(
        :similar,
        Catalogue.similar_assets(socket.assigns.current_scope, params["title"] || "")
@@ -65,7 +69,11 @@ defmodule IdavollWeb.RegisterLive do
 
   def handle_event("save", %{"asset" => params}, socket) do
     scope = socket.assigns.current_scope
-    attrs = action_params(params, socket.assigns.mode)
+
+    attrs =
+      params
+      |> action_params(socket.assigns.mode)
+      |> put_confirmation(params["confirm_secret_risk"])
 
     case Catalogue.register_asset(scope, attrs, idempotency_key: socket.assigns.idempotency_key) do
       {:ok, asset} ->
@@ -74,15 +82,19 @@ defmodule IdavollWeb.RegisterLive do
       {:ok, asset, :replayed} ->
         {:noreply, registered(socket, asset)}
 
-      {:error, _error} ->
+      {:error, error} ->
         {:noreply,
-         assign(
-           socket,
+         socket
+         |> assign(:secret_hits, SecretWarning.hits(error))
+         |> assign(
            :form,
            to_form(AshPhoenix.Form.validate(socket.assigns.form.source, attrs, errors: true))
          )}
     end
   end
+
+  def handle_event("dismiss_secret_warning", _params, socket),
+    do: {:noreply, assign(socket, :secret_hits, [])}
 
   defp registered(socket, asset) do
     socket
@@ -99,6 +111,9 @@ defmodule IdavollWeb.RegisterLive do
 
     assign(socket, :form, to_form(form))
   end
+
+  defp put_confirmation(attrs, "true"), do: Map.put(attrs, "confirm_secret_risk", true)
+  defp put_confirmation(attrs, _), do: attrs
 
   defp action_params(params, mode) do
     source_kind = AssetParams.source_kind(mode, AssetParams.blank_to_nil(params["external_url"]))
@@ -154,6 +169,7 @@ defmodule IdavollWeb.RegisterLive do
         </div>
 
         <.form for={@form} id="register-form" phx-change="validate" phx-submit="save">
+          <.secret_warning hits={@secret_hits} name="asset[confirm_secret_risk]" />
           <.input
             field={@form[:title]}
             label="Name"

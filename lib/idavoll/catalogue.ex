@@ -259,9 +259,14 @@ defmodule Idavoll.Catalogue do
     do: AshPhoenix.Form.for_update(asset, :update_details, Scope.ash_opts(scope) ++ [as: "asset"])
 
   @doc "Stores new pasted content as the next revision. Earlier revisions are kept unchanged."
-  def replace_content(%Scope{} = scope, %Asset{} = asset, content) do
+  def replace_content(%Scope{} = scope, %Asset{} = asset, content, opts \\ []) do
+    input = %{
+      content: content,
+      confirm_secret_risk: Keyword.get(opts, :confirm_secret_risk, false)
+    }
+
     asset
-    |> Ash.Changeset.for_update(:replace_content, %{content: content}, Scope.ash_opts(scope))
+    |> Ash.Changeset.for_update(:replace_content, input, Scope.ash_opts(scope))
     |> Ash.update()
   end
 
@@ -269,10 +274,13 @@ defmodule Idavoll.Catalogue do
   Updates details and, when `content` is given, saves it as the next revision, all or nothing
   (spec 0005, section 2). Returns the reloaded asset.
   """
-  def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content) do
+  def update_asset_and_content(%Scope{} = scope, %Asset{} = asset, details, content, opts \\ []) do
+    details = Map.new(details)
+    details = Map.delete(details, :confirm_secret_risk)
+
     Repo.transaction(fn ->
-      with {:ok, asset} <- maybe_update(scope, asset, details),
-           {:ok, asset} <- maybe_replace(scope, asset, content),
+      with {:ok, asset} <- maybe_update(scope, asset, details, opts),
+           {:ok, asset} <- maybe_replace(scope, asset, content, opts),
            {:ok, asset} <- get_asset(scope, asset.id) do
         asset
       else
@@ -281,11 +289,18 @@ defmodule Idavoll.Catalogue do
     end)
   end
 
-  defp maybe_update(_scope, asset, details) when details == %{}, do: {:ok, asset}
-  defp maybe_update(scope, asset, details), do: update_asset(scope, asset, details)
+  defp maybe_update(_scope, asset, details, _opts) when details == %{}, do: {:ok, asset}
 
-  defp maybe_replace(_scope, asset, nil), do: {:ok, asset}
-  defp maybe_replace(scope, asset, content), do: replace_content(scope, asset, content)
+  defp maybe_update(scope, asset, details, opts),
+    do: update_asset(scope, asset, put_confirmation(details, opts))
+
+  defp maybe_replace(_scope, asset, nil, _opts), do: {:ok, asset}
+
+  defp maybe_replace(scope, asset, content, opts),
+    do: replace_content(scope, asset, content, opts)
+
+  defp put_confirmation(details, opts),
+    do: Map.put(details, :confirm_secret_risk, Keyword.get(opts, :confirm_secret_risk, false))
 
   @doc "Retires an asset: hidden from discovery, kept in My Apps and history. No hard delete."
   def retire_asset(%Scope{} = scope, %Asset{} = asset) do

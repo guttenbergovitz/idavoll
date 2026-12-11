@@ -7,6 +7,8 @@ defmodule IdavollWeb.EditAssetLive do
 
   alias Idavoll.Catalogue
   alias IdavollWeb.{AssetLabels, AssetParams}
+  alias IdavollWeb.SecretWarningComponents, as: SecretWarning
+  import SecretWarning, only: [secret_warning: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -38,6 +40,7 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:prerequisites_text, AssetParams.prerequisites_text(asset.prerequisites))
     |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
     |> assign(:content_error, nil)
+    |> assign(:secret_hits, {nil, []})
   end
 
   @impl true
@@ -47,6 +50,7 @@ defmodule IdavollWeb.EditAssetLive do
     {:noreply,
      socket
      |> assign(:form, to_form(form))
+     |> assign(:secret_hits, {nil, []})
      |> assign(:prerequisites_text, params["prerequisites_text"])}
   end
 
@@ -54,26 +58,32 @@ defmodule IdavollWeb.EditAssetLive do
     case Catalogue.update_asset(
            socket.assigns.current_scope,
            socket.assigns.asset,
-           details(params, socket)
+           confirmed(details(params, socket), params)
          ) do
       {:ok, asset} ->
         {:noreply,
          socket |> put_flash(:info, "Saved.") |> push_navigate(to: ~p"/assets/#{asset.id}")}
 
-      {:error, _} ->
+      {:error, error} ->
         form =
           AshPhoenix.Form.validate(socket.assigns.form.source, details(params, socket),
             errors: true
           )
 
-        {:noreply, assign(socket, :form, to_form(form))}
+        {:noreply,
+         socket
+         |> assign(:secret_hits, {:details, SecretWarning.hits(error)})
+         |> assign(:form, to_form(form))}
     end
   end
 
-  def handle_event("save_content", %{"revision" => %{"content" => content}}, socket) do
+  def handle_event("save_content", %{"revision" => %{"content" => content} = params}, socket) do
     scope = socket.assigns.current_scope
+    confirm? = params["confirm_secret_risk"] == "true"
 
-    case Catalogue.replace_content(scope, socket.assigns.asset, content) do
+    case Catalogue.replace_content(scope, socket.assigns.asset, content,
+           confirm_secret_risk: confirm?
+         ) do
       {:ok, asset} ->
         {:noreply,
          socket
@@ -84,9 +94,13 @@ defmodule IdavollWeb.EditAssetLive do
         {:noreply,
          socket
          |> assign(:content_form, to_form(%{"content" => content}, as: :revision))
+         |> assign(:secret_hits, {:content, SecretWarning.hits(error)})
          |> assign(:content_error, content_error(error))}
     end
   end
+
+  def handle_event("dismiss_secret_warning", _params, socket),
+    do: {:noreply, assign(socket, :secret_hits, {nil, []})}
 
   def handle_event("retire", _params, socket) do
     case Catalogue.retire_asset(socket.assigns.current_scope, socket.assigns.asset) do
@@ -103,10 +117,18 @@ defmodule IdavollWeb.EditAssetLive do
 
   defp details(params, socket), do: AssetParams.details(params, socket.assigns.asset.source_kind)
 
+  defp confirmed(details, params),
+    do: Map.put(details, "confirm_secret_risk", params["confirm_secret_risk"] == "true")
+
+  defp warning_hits({form, hits}, form), do: hits
+  defp warning_hits(_, _), do: []
+
   defp content_error(%Ash.Error.Invalid{} = error) do
-    if Exception.message(error) =~ "length",
-      do: "Must be at most 64 KiB.",
-      else: "Paste the new content."
+    cond do
+      SecretWarning.hits(error) != [] -> nil
+      Exception.message(error) =~ "length" -> "Must be at most 64 KiB."
+      true -> "Paste the new content."
+    end
   end
 
   defp content_error(_), do: "That change could not be saved."
@@ -123,6 +145,10 @@ defmodule IdavollWeb.EditAssetLive do
         width={:prose}
       >
         <.form for={@form} id="edit-asset-form" phx-change="validate" phx-submit="save">
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :details)}
+            name="asset[confirm_secret_risk]"
+          />
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
           <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
           <.input
@@ -162,6 +188,10 @@ defmodule IdavollWeb.EditAssetLive do
           phx-submit="save_content"
           class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
         >
+          <.secret_warning
+            hits={warning_hits(@secret_hits, :content)}
+            name="revision[confirm_secret_risk]"
+          />
           <h2 class="mb-2 text-xl font-thin tracking-tight">Content</h2>
           <p class="mb-6 text-sm font-light text-neutral-500">
             Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.

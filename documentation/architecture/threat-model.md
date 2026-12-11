@@ -77,7 +77,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T12 | Stored XSS through titles, notes, snippets or URLs | T, E | HEEx escapes by default. `raw/1` is never used on user content. No Markdown or HTML rendering in the first slice. Snippets render in `<pre>` as text. `javascript:` and other schemes rejected (I9). Content-Security-Policy enabled before the slice is exposed (bead `idavoll-i7s`). Slice | S11 |
 | T13 | Phishing through external links that look internal | S | Show the destination host next to every external link. Links use `rel="noopener noreferrer"`. Slice | S12 |
 | T14 | Harmful scripts or prompts shared for others to copy and run | T | Idavoll never executes content (I12). Every asset shows its owner and "not reviewed". Copying is the user's explicit action. Slice | S13 |
-| T15 | Secrets pasted into snippets by mistake | I | Registration form warns not to paste secrets. Lightweight detection of common key patterns that warns before saving is proposed (TM-D4). The owner or an administrator can redact a stored secret from revisions and history (domain model 4.1) | S21 |
+| T15 | Secrets pasted into snippets by mistake | I | Registration form warns not to paste secrets. Lightweight detection of common key patterns warns before saving in the web and rejects without confirmation in MCP; the confirmation is recorded by field and pattern name only (TM-D4, spec 0009, S23). The owner or an administrator can redact a stored secret from revisions and history (domain model 4.1) | S21 |
 | T16 | Server-side request forgery through registered URLs | I, E | No server-side fetch in the first slice. Any later preview, validation or import fetch requires an SSRF guard (block private and link-local ranges, re-check after redirects and DNS resolution) and an update of this document. Slice (by absence) | S14 |
 
 ### MCP and assistants
@@ -127,6 +127,7 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | S20 | The production release does not contain Tidewave |
 | S21 | After `redact`, the secret is absent from the revision and version rows, its hash is kept, and the redaction itself is recorded |
 | S22 | A governance administrator cannot read private content through ordinary read actions, only through the audited governance action |
+| S23 | Text that looks like a credential is rejected by `register`, `update_details` and `replace_content` unless `confirm_secret_risk` is set; the version row records field and pattern names, never the value; the scan is linear time |
 
 ## 6. Decisions needed
 
@@ -135,7 +136,7 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | TM-D1 | Human confirmation for consequential MCP operations (charter review D3) | Implemented (spec 0005, section 3): `share_asset` and `retire_asset` create a pending request with the requesting token; only the owner confirms or declines it on the asset page. Registration and edits need no confirmation |
 | TM-D2 | Token defaults | Implemented (spec 0004): scopes `read`, `write`, `manage`; the form preselects `read` and `write`; expiry 30, 90 (default) or 365 days |
 | TM-D3 | Rate limiting | Implemented for MCP (spec 0004): hand-written ETS fixed window, 120 requests per minute per token, per-address limits before authentication. Browser sign-in endpoints are not limited yet (bead idavoll-2be.14). Ceiling: per node |
-| TM-D4 | Secret detection in snippets | Warn, never block, on a short list of common key patterns. Defer if it delays the slice |
+| TM-D4 | Secret detection in snippets | Warn, never block, on a short list of common key patterns. Implemented in spec 0009 |
 | TM-D5 | Governance administrators and private content | Proposed after owner feedback: metadata of all assets is visible to administrators, private content only through `view_content_as_governance` with a reason, recorded in history. Disclosed in the product |
 | TM-D6 | MCP client compatibility (investigated: research 0001, ADR 0008 proposed) | Personal access tokens may not work with every assistant. Before the MCP feature, test the real clients the organisation uses (for example Claude Desktop, Claude Code, Cursor) against the endpoint, including how each one authenticates. If a client requires OAuth for remote MCP servers, ADR 0003 gets an amendment |
 
