@@ -11,9 +11,23 @@
 
 Overall: the signature verification and the core flow (state, nonce, PKCE, session renewal, token hashing) are sound. There is no Critical finding and no way to forge a token or fix a session that I could find. The most important issue is that auto-provisioning and the domain allowlist trust the `email` claim without `email_verified`, which matters most for the bootstrap administrator list.
 
-## Status of findings (2026-12-10)
+## Status of findings (2026-12-11)
 
-Fixed in branch `fix/review-p1` (spec 0001): F1, F4, F5, F7, F8, F9, F10, each with a regression test. Deferred to bead idavoll-2be.14: F2, F3, F6, F11, F12, F13, F14.
+Fixed in branch `fix/review-p1` (spec 0001): F1, F4, F5, F7, F8, F9, F10, each with a regression test.
+
+Fixed in branch `fix/oidc-hardening` (bead idavoll-2be.14), each with a test:
+
+| ID | What changed |
+|----|--------------|
+| F2 | Discovery and signing keys are cached for 10 minutes (`Idavoll.Accounts.OidcCache`). A key id that is not in the cached set triggers one new fetch, at most once a minute. `/auth/oidc/login` and the callback allow 20 requests a minute per address (`:oidc_rate_limit`) and then answer 429. Not done: a cap on the size of the provider's responses (see the `ponytail:` note in `OidcClient`). |
+| F3 | `OIDC_AUTO_PROVISION` defaults to off. Production refuses to boot when it is on and `OIDC_ALLOWED_DOMAINS` is empty. |
+| F6 | A session unused for 12 hours ends, even if its 14 days have not passed. Using it renews the timer (written at most every 5 minutes). Signing in deletes sessions that are expired or idle. The cookie has a `max_age` of 14 days. |
+| F11 | RSA keys under 2048 bits or with a public exponent under 65537 are refused. EC keys must have 32-byte coordinates. Both give `:invalid_signing_key`. |
+| F12 | The session cookie is encrypted, so the browser cannot read `state`, `nonce` and the PKCE verifier. Existing sessions end once. |
+| F13 | `force_ssl` no longer excludes `localhost`. The proxy requirements are in `documentation/security/deployment-hardening.md`. |
+| F14 | Users store the issuer with the subject, unique together. A subject without an issuer (stored earlier) gets the configured issuer at the next sign-in, or at migration time when `OIDC_ISSUER` is set. The same subject from another issuer is a different identity. |
+
+Open (informational): none from this review. The email of a user is still not refreshed from later tokens, and `email_verified` must still be the boolean `true` (F14, both fail closed).
 
 ## 2. Summary table
 

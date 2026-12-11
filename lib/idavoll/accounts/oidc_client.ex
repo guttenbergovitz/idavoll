@@ -11,20 +11,38 @@ defmodule Idavoll.Accounts.OidcClient do
 
   require Logger
 
+  alias Idavoll.Accounts.OidcCache
+
   @timeout_ms 8_000
   # Asymmetric algorithms only: "none" and HMAC (HS*) are rejected, since an HMAC key
   # would be the client secret and "none" carries no signature.
   @allowed_algs ["RS256", "ES256"]
   # Tolerated clock difference between Idavoll and the provider (review 0001, F8).
   @clock_skew_s 60
+  # Discovery and signing keys change rarely. A key that is not in the cached set is looked up
+  # again, but not more often than once a minute (review 0001, F2).
+  @discovery_ttl_ms :timer.minutes(10)
+  @jwks_ttl_ms :timer.minutes(10)
+  @jwks_min_refresh_ms :timer.minutes(1)
+  # RFC 8725 3.5: refuse weak RSA keys.
+  @min_rsa_bits 2048
 
   @doc "The OIDC configuration map, or nil when OIDC is not configured."
   def config, do: Application.get_env(:idavoll, :oidc)
 
   def configured?, do: is_map(config())
 
-  @doc "Fetches the discovery document for `issuer`."
+  @doc "The discovery document for `issuer`, cached for a few minutes."
   def discover(issuer, opts \\ []) when is_binary(issuer) do
+    OidcCache.fetch({:discovery, issuer, cache_scope(opts)}, @discovery_ttl_ms, fn ->
+      fetch_discovery(issuer, opts)
+    end)
+  end
+
+  # Test stubs bring their own `req_options`, so each stub gets its own cache entries.
+  defp cache_scope(opts), do: :erlang.phash2(Keyword.get(opts, :req_options, []))
+
+  defp fetch_discovery(issuer, opts) do
     url = String.trim_trailing(issuer, "/") <> "/.well-known/openid-configuration"
 
     req =
@@ -200,9 +218,9 @@ defmodule Idavoll.Accounts.OidcClient do
     end
   end
 
-  # ponytail: the JWKS is fetched on every login, like discovery. Ceiling: one extra HTTP
-  # round trip per sign-in and no protection against a slow JWKS endpoint beyond the timeout.
-  # Upgrade path: cache keys per issuer with a TTL and refetch on unknown `kid`.
+  # ponytail: no cap on the size of the provider's responses (only an idle timeout). Ceiling: a
+  # hostile or broken provider can send a large body. Upgrade path: stream with `into:` and stop
+  # after a fixed number of bytes.
   # RFC 7515 4.1.11: no critical extensions are understood, so any "crit" header is rejected.
   defp verify_signature(%{"crit" => _}, _input, _signature, _doc, _opts),
     do: {:error, :unsupported_crit}
@@ -221,14 +239,42 @@ defmodule Idavoll.Accounts.OidcClient do
   defp verify_signature(_header, _input, _signature, _doc, _opts),
     do: {:error, :unsupported_alg}
 
-  defp fetch_signing_key(jwks_uri, header, opts) when is_binary(jwks_uri) do
+  defp fetch_signing_key(jwks_uri, header, opts, mode \\ :cached)
+
+  defp fetch_signing_key(jwks_uri, header, opts, mode) when is_binary(jwks_uri) do
+    key = {:jwks, jwks_uri, cache_scope(opts)}
+
+    with {:ok, keys} <- OidcCache.fetch(key, @jwks_ttl_ms, fn -> request_jwks(jwks_uri, opts) end) do
+      case {select_key(keys, header), mode} do
+        {{:error, :signing_key_not_found}, :cached} ->
+          refetch_signing_key(key, jwks_uri, header, opts)
+
+        {result, _mode} ->
+          result
+      end
+    end
+  end
+
+  defp fetch_signing_key(_jwks_uri, _header, _opts, _mode), do: {:error, :missing_jwks_uri}
+
+  # The provider may have rotated its keys. Look again, at most once a minute per key set.
+  defp refetch_signing_key(key, jwks_uri, header, opts) do
+    if (OidcCache.age(key) || @jwks_min_refresh_ms) >= @jwks_min_refresh_ms do
+      OidcCache.delete(key)
+      fetch_signing_key(jwks_uri, header, opts, :refetched)
+    else
+      {:error, :signing_key_not_found}
+    end
+  end
+
+  defp request_jwks(jwks_uri, opts) do
     req =
       Req.new(url: jwks_uri, receive_timeout: @timeout_ms, retry: false, redirect: false)
       |> Req.merge(Keyword.get(opts, :req_options, []))
 
     case Req.get(req) do
       {:ok, %Req.Response{status: 200, body: %{"keys" => keys}}} when is_list(keys) ->
-        select_key(keys, header)
+        {:ok, keys}
 
       {:ok, %Req.Response{status: status}} ->
         {:error, {:jwks_http_error, status}}
@@ -237,8 +283,6 @@ defmodule Idavoll.Accounts.OidcClient do
         {:error, reason}
     end
   end
-
-  defp fetch_signing_key(_jwks_uri, _header, _opts), do: {:error, :missing_jwks_uri}
 
   defp select_key(keys, %{"alg" => alg} = header) do
     kty = if alg == "ES256", do: "EC", else: "RSA"
@@ -268,29 +312,42 @@ defmodule Idavoll.Accounts.OidcClient do
     _ -> {:error, :invalid_signing_key}
   end
 
-  defp verify_with_jwk("RS256", %{"n" => n, "e" => e}, input, signature) do
+  defp verify_with_jwk("RS256", %{"n" => n, "e" => e}, input, signature)
+       when is_binary(n) and is_binary(e) do
     with {:ok, n} <- Base.url_decode64(n, padding: false),
-         {:ok, e} <- Base.url_decode64(e, padding: false) do
+         {:ok, e} <- Base.url_decode64(e, padding: false),
+         true <- strong_rsa_key?(n, e) do
       :crypto.verify(:rsa, :sha256, input, signature, [e, n])
     else
-      _ -> false
+      _ -> {:error, :invalid_signing_key}
     end
   end
 
   defp verify_with_jwk("ES256", %{"crv" => "P-256", "x" => x, "y" => y}, input, signature)
-       when byte_size(signature) == 64 do
+       when is_binary(x) and is_binary(y) and byte_size(signature) == 64 do
     with {:ok, x} <- Base.url_decode64(x, padding: false),
-         {:ok, y} <- Base.url_decode64(y, padding: false) do
+         {:ok, y} <- Base.url_decode64(y, padding: false),
+         32 <- byte_size(x),
+         32 <- byte_size(y) do
       <<r::unsigned-big-integer-size(256), s::unsigned-big-integer-size(256)>> = signature
       # JWS carries ECDSA signatures as raw r || s; :crypto expects DER.
       der = :public_key.der_encode(:"ECDSA-Sig-Value", {:"ECDSA-Sig-Value", r, s})
       :crypto.verify(:ecdsa, :sha256, input, der, [<<4, x::binary, y::binary>>, :secp256r1])
     else
-      _ -> false
+      _ -> {:error, :invalid_signing_key}
     end
   end
 
   defp verify_with_jwk(_alg, _jwk, _input, _signature), do: false
+
+  # A modulus under 2048 bits or a tiny public exponent is not accepted (review 0001, F11).
+  defp strong_rsa_key?(n, e) do
+    bits = (byte_size(n) - leading_zero_bytes(n)) * 8
+    bits >= @min_rsa_bits and :binary.decode_unsigned(e) >= 65_537
+  end
+
+  defp leading_zero_bytes(<<0, rest::binary>>), do: 1 + leading_zero_bytes(rest)
+  defp leading_zero_bytes(_), do: 0
 
   # Stricter than the Ravner original: a missing expected issuer or nonce fails instead of
   # skipping the check, so a caller bug cannot silently disable replay protection.

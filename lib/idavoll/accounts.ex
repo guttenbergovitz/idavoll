@@ -34,16 +34,29 @@ defmodule Idavoll.Accounts do
 
   ## Sessions
 
-  @doc "Creates a session token for `user` and returns the raw token for the session cookie."
+  @doc """
+  Creates a session token for `user` and returns the raw token for the session cookie. Sessions
+  that are expired or idle are deleted at the same time, so the table does not grow without
+  bound and no job runner is needed yet (security review 0001, F6).
+  """
   def create_session_token(%User{} = user) do
+    Repo.delete_all(SessionToken.dead_query())
     {token, record} = SessionToken.build(user)
     Repo.insert!(record)
     token
   end
 
-  @doc "Returns the active user behind a valid, unexpired session token, or nil (threat model T6)."
-  def get_user_by_session_token(token) when is_binary(token),
-    do: Repo.one(SessionToken.user_query(token))
+  @doc """
+  Returns the active user behind a valid session token, or nil (threat model T6). A token that
+  has not expired but was unused for the idle limit no longer works. Using it renews its idle
+  timer.
+  """
+  def get_user_by_session_token(token) when is_binary(token) do
+    with %User{} = user <- Repo.one(SessionToken.user_query(token)) do
+      Repo.update_all(SessionToken.touch_query(token), [])
+      user
+    end
+  end
 
   def get_user_by_session_token(_), do: nil
 
@@ -140,8 +153,10 @@ defmodule Idavoll.Accounts do
   end
 
   defp find_or_link_oidc_user(subject, email, claims, vouched?, config) do
-    case Repo.get_by(User, oidc_subject: subject) do
-      %User{status: :active} = user -> {:ok, user}
+    issuer = issuer(config)
+
+    case find_by_subject(issuer, subject) do
+      %User{status: :active} = user -> adopt_issuer(user, issuer)
       %User{} -> {:error, :account_disabled}
       nil -> link_or_provision(get_user_by_email(email), subject, email, claims, vouched?, config)
     end
@@ -159,18 +174,19 @@ defmodule Idavoll.Accounts do
          _email,
          _claims,
          true,
-         _config
+         config
        ),
-       do: user |> User.link_subject_changeset(subject) |> Repo.update()
+       do: user |> User.link_subject_changeset(subject, issuer(config)) |> Repo.update()
 
   defp link_or_provision(%User{}, _subject, _email, _claims, true, _config),
     do: {:error, :email_linked_to_other_subject}
 
-  defp link_or_provision(nil, subject, email, claims, true, %{auto_provision: true}) do
+  defp link_or_provision(nil, subject, email, claims, true, %{auto_provision: true} = config) do
     %{
       email: email,
       display_name: claims["name"] || display_name_from_email(email),
-      oidc_subject: subject
+      oidc_subject: subject,
+      oidc_issuer: issuer(config)
     }
     |> create_user()
     |> case do
@@ -182,6 +198,24 @@ defmodule Idavoll.Accounts do
 
   defp link_or_provision(nil, _subject, _email, _claims, true, _config),
     do: {:error, :account_not_found}
+
+  # `sub` is unique only within one issuer (security review 0001, F14). A subject stored before
+  # issuers were recorded counts as this issuer's and gets it written on first sign-in.
+  defp find_by_subject(issuer, subject) do
+    from(u in User,
+      where: u.oidc_subject == ^subject and (u.oidc_issuer == ^issuer or is_nil(u.oidc_issuer)),
+      order_by: [asc: is_nil(u.oidc_issuer)],
+      limit: 1
+    )
+    |> Repo.one()
+  end
+
+  defp adopt_issuer(%User{oidc_issuer: nil} = user, issuer),
+    do: user |> User.adopt_issuer_changeset(issuer) |> Repo.update()
+
+  defp adopt_issuer(user, _issuer), do: {:ok, user}
+
+  defp issuer(%{issuer: issuer}) when is_binary(issuer), do: String.trim_trailing(issuer, "/")
 
   defp domain_allowed?(_email, []), do: true
 

@@ -42,4 +42,4 @@ Fixed in this change:
 | F9 Low | `safe_return_to/1` rejects any control character | `/\t/evil.example` falls back to the default page |
 | F10 Low | `code` and `state` are filtered from logs. Provider error text is not logged verbatim. Changesets are not logged | Log lines contain only a reason atom |
 
-Deferred to beads: F2 (rate limiting and caching of discovery and JWKS, threat model TM-D3), F3 (defaults), F6 (idle timeout and purge of expired sessions), F11 (minimum RSA key size), F12 (state cookie replay window), F13 (`force_ssl` settings for the deployment), F14 (issuer stored with the subject, email refresh).
+Deferred to idavoll-2be.14, since fixed (see `documentation/security/0001-oidc-and-session-review.md`): F2 (rate limiting and caching of discovery and JWKS, threat model TM-D3), F3 (defaults), F6 (idle timeout and purge of expired sessions), F11 (minimum RSA key size), F12 (state cookie replay window), F13 (`force_ssl` settings for the deployment), F14 (issuer stored with the subject; the email is still not refreshed).
