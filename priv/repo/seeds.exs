@@ -1,11 +1,4 @@
-# Script for populating the database. You can run it as:
-#
-#     mix run priv/repo/seeds.exs
-#
-# Inside the script, you can read and write to any of your
-# repositories directly:
-#
-#     Idavoll.Repo.insert!(%Idavoll.SomeSchema{})
-#
-# We recommend using the bang functions (`insert!`, `update!`
-# and so on) as they will fail if something goes wrong.
+# Sample data for local development (idempotent). Run with `task db-seed`.
+# Refuses outside :dev unless IDAVOLL_ALLOW_SEEDS=1, and always refuses in :prod.
+Idavoll.DevSeeds.ensure_allowed!(Mix.env(), System.get_env("IDAVOLL_ALLOW_SEEDS"))
+Idavoll.DevSeeds.run()

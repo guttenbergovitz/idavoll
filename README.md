@@ -11,6 +11,8 @@ mise install
 task setup      # Postgres on :5433, deps, DB, assets
 task dev        # http://localhost:4000
 task precommit  # full quality gate
+task db-seed    # sample people, teams and assets (idempotent, dev only)
+task db-reset   # drop, create, migrate and seed
 ```
 
 Sign in at `/sign-in` with any email (development only). `admin@idavoll.local` is a governance administrator and can create teams. Production sign-in uses OpenID Connect, see `.env.example`.

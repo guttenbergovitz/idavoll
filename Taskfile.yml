@@ -30,6 +30,10 @@ tasks:
     desc: Drop, create, migrate and seed the dev database
     cmds: [mix ecto.reset]
 
+  db-seed:
+    desc: Seed the dev database (idempotent)
+    cmds: [mix run priv/repo/seeds.exs]
+
   db-migrate:
     desc: Run pending migrations
     cmds: [mix ecto.migrate]
