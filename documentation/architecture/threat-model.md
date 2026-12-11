@@ -98,6 +98,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T23 | Error pages or logs disclose content, tokens or internals | I | Generic error pages in production. `filter_parameters` covers token, content and secret fields. Slice | S9 |
 | T24 | Dev-only tooling reachable in production (Tidewave live evaluation) | E | `tidewave` is an `only: :dev` dependency and its plug is mounted only when the module is loaded. Slice | S20 |
 | T25 | Vulnerable or tampered dependencies | T | Locked dependencies, `mix hex.audit` and `mix deps.audit` in CI, Dependabot, git dependencies pinned to tags. SBOM is bead `idavoll-ahp` | CI |
+| T26 | Usage counters reveal who uses what, or are inflated | I, T | Counts only per asset, kind and day, no person stored (spec 0013). The owner is not counted, one person adds at most 3 counts a minute per asset and kind, only the owner sees the numbers | Usage tests |
 
 ## 5. Security regression tests
 

@@ -11,6 +11,7 @@ defmodule IdavollWeb.AssetLive do
   alias IdavollWeb.CodeComponents
   import IdavollWeb.ConnectorComponents, only: [connector_panel: 1]
   alias Idavoll.Catalogue.UseGuide
+  alias Idavoll.Usage
   alias IdavollWeb.RedactionComponents, as: Redaction
   import Redaction, only: [redact_form: 1, redaction_history: 1]
 
@@ -18,12 +19,16 @@ defmodule IdavollWeb.AssetLive do
   def mount(%{"id" => id}, _session, socket) do
     case Catalogue.get_asset(socket.assigns.current_scope, id) do
       {:ok, asset} ->
+        # Mount runs once without and once with a connection; only the real visit is counted.
+        if connected?(socket), do: Usage.record(socket.assigns.current_scope, asset, :view)
+
         {:ok,
          socket
          |> assign(:page_title, asset.title)
          |> assign(:asset, asset)
          |> assign(:owner, Accounts.get_user(asset.owner_id))
          |> assign(:owner?, Catalogue.owner?(socket.assigns.current_scope, asset))
+         |> assign_usage()
          |> assign_revision(List.first(asset.revisions))
          |> assign(:redact_form, Redaction.empty_form())
          |> assign(:redact_nonce, 0)
@@ -37,6 +42,12 @@ defmodule IdavollWeb.AssetLive do
          |> push_navigate(to: ~p"/")}
     end
   end
+
+  # Only the owner sees how often the asset is taken (spec 0013). Counts, never people.
+  defp assign_usage(%{assigns: %{owner?: true, asset: asset}} = socket),
+    do: assign(socket, :usage, Usage.totals([asset.id])[asset.id])
+
+  defp assign_usage(socket), do: assign(socket, :usage, nil)
 
   defp assign_revision(socket, revision) do
     artifact = artifact(revision)
@@ -120,7 +131,18 @@ defmodule IdavollWeb.AssetLive do
     |> assign_redactions()
   end
 
+  # Counted only for the person who is not the owner. The link itself is followed by the browser.
   @impl true
+  def handle_event("opened", _params, socket) do
+    Usage.record(socket.assigns.current_scope, socket.assigns.asset, :open)
+    {:noreply, socket}
+  end
+
+  def handle_event("copied", _params, socket) do
+    Usage.record(socket.assigns.current_scope, socket.assigns.asset, :copy)
+    {:noreply, socket}
+  end
+
   def handle_event("redact", %{"redact" => params}, %{assigns: %{owner?: true}} = socket) do
     secret = Map.get(params, "secret", "")
     reason = params |> Map.get("redaction_reason", "") |> blank_to_nil()
@@ -431,6 +453,7 @@ defmodule IdavollWeb.AssetLive do
                     this.el.addEventListener("click", () => {
                       const text = document.getElementById(this.el.dataset.target).textContent
                       navigator.clipboard.writeText(text).then(() => {
+                        this.pushEvent("copied", {})
                         const label = this.el.querySelector("[data-label]")
                         label.textContent = "Copied"
                         setTimeout(() => (label.textContent = "Copy"), 1500)
@@ -446,9 +469,11 @@ defmodule IdavollWeb.AssetLive do
                 Where it lives
               </h2>
               <a
+                id="open-link"
                 href={@asset.external_url}
                 target="_blank"
                 rel="noopener noreferrer"
+                phx-click="opened"
                 class="inline-flex items-center gap-2 border border-neutral-900 px-4 py-2 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
               >
                 <.icon name="lucide-external-link" class="size-4" /> Open
@@ -470,6 +495,26 @@ defmodule IdavollWeb.AssetLive do
           </div>
 
           <aside class="space-y-8 border-t border-neutral-200 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8 dark:border-neutral-800">
+            <div :if={@usage} id="asset-usage-counts">
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                Last 30 days
+              </h2>
+              <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm font-light">
+                <dt class="text-neutral-500">Views</dt>
+                <dd id="usage-view" class="text-right">{@usage.view}</dd>
+                <dt class="text-neutral-500">Opens</dt>
+                <dd id="usage-open" class="text-right">{@usage.open}</dd>
+                <dt class="text-neutral-500">Copies</dt>
+                <dd id="usage-copy" class="text-right">{@usage.copy}</dd>
+                <dt class="text-neutral-500">Downloads</dt>
+                <dd id="usage-download" class="text-right">{@usage.download}</dd>
+                <dt class="text-neutral-500">Read by an assistant</dt>
+                <dd id="usage-mcp" class="text-right">{@usage.mcp}</dd>
+              </dl>
+              <p class="mt-2 text-2xs font-light text-neutral-500">
+                Clicks inside Idavoll by other people. They show interest, not that it worked or who used it.
+              </p>
+            </div>
             <div>
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Platform</h2>
               <p id="asset-platform" class="text-sm font-light">{@asset.platform.name}</p>

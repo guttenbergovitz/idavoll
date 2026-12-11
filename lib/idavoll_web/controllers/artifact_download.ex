@@ -19,6 +19,7 @@ defmodule IdavollWeb.ArtifactDownload do
     with :ok <- RateLimiter.hit({:download, scope.user.id}, limit()),
          {:ok, file} <- Catalogue.fetch_artifact(scope, asset_id, revision_id) do
       log_grant_use(scope, file)
+      count_download(scope, file)
       send_file(conn, file)
     else
       {:error, :rate_limited} ->
@@ -50,6 +51,12 @@ defmodule IdavollWeb.ArtifactDownload do
     encoded = URI.encode(filename, &URI.char_unreserved?/1)
     ~s(attachment; filename="#{ascii}"; filename*=UTF-8''#{encoded})
   end
+
+  # An administrator reading through a governance grant is audited elsewhere, not counted as use.
+  defp count_download(scope, %{access: access, asset: asset}) when access in [:owner, :member],
+    do: Idavoll.Usage.record(scope, asset, :download)
+
+  defp count_download(_scope, _file), do: :ok
 
   # The grant row is the audit record (spec 0006); this line ties a download to it.
   defp log_grant_use(scope, %{access: :governance, asset: asset, revision: revision}) do

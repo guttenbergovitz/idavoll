@@ -2,7 +2,7 @@ defmodule IdavollWeb.DiscoverLive do
   @moduledoc "The internal marketplace: shared assets the user can see (spec 0003)."
   use IdavollWeb, :live_view
 
-  alias Idavoll.{Accounts, Catalogue}
+  alias Idavoll.{Accounts, Catalogue, Usage}
   alias IdavollWeb.AssetLabels
 
   @types Map.new(Idavoll.Catalogue.Asset.asset_types(), &{Atom.to_string(&1), &1})
@@ -17,8 +17,13 @@ defmodule IdavollWeb.DiscoverLive do
     query = params |> Map.get("q", "") |> String.slice(0, 100)
     type = Map.get(@types, params["type"])
 
+    sort = if params["sort"] == "popular", do: "popular", else: "newest"
+
     {:ok, assets} =
       Catalogue.search_marketplace(socket.assigns.current_scope, %{query: query, asset_type: type})
+
+    taken = Usage.taken(Enum.map(assets, & &1.id))
+    assets = sort_assets(assets, taken, sort)
 
     owners =
       assets
@@ -29,7 +34,11 @@ defmodule IdavollWeb.DiscoverLive do
 
     {:noreply,
      socket
-     |> assign(:form, to_form(%{"q" => query, "type" => params["type"] || ""}, as: :search))
+     |> assign(
+       :form,
+       to_form(%{"q" => query, "type" => params["type"] || "", "sort" => sort}, as: :search)
+     )
+     |> assign(:taken, taken)
      |> assign(:count, length(assets))
      |> assign(:owners, owners)
      |> assign(:filtered?, query != "" or type != nil)
@@ -37,10 +46,21 @@ defmodule IdavollWeb.DiscoverLive do
   end
 
   @impl true
-  def handle_event("search", %{"search" => %{"q" => q, "type" => type}}, socket) do
-    params = %{"q" => q, "type" => type} |> Enum.reject(fn {_k, v} -> v == "" end) |> Map.new()
+  def handle_event("search", %{"search" => search}, socket) do
+    params =
+      search
+      |> Map.take(["q", "type", "sort"])
+      |> Enum.reject(fn {key, value} -> value == "" or (key == "sort" and value == "newest") end)
+      |> Map.new()
+
     {:noreply, push_patch(socket, to: ~p"/discover?#{params}")}
   end
+
+  # Most taken first (opens, copies, downloads and assistant reads in 30 days), then newest.
+  defp sort_assets(assets, taken, "popular"),
+    do: Enum.sort_by(assets, &{-Map.get(taken, &1.id, 0), -DateTime.to_unix(&1.updated_at)})
+
+  defp sort_assets(assets, _taken, _newest), do: assets
 
   defp access_label(%{access_methods: [%{kind: :copy_content} | _]}), do: {"lucide-copy", "Copy"}
 
@@ -63,7 +83,7 @@ defmodule IdavollWeb.DiscoverLive do
           id="discover-search"
           phx-change="search"
           phx-submit="search"
-          class="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_16rem]"
+          class="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem_12rem]"
         >
           <label class="sr-only" for="discover-q">Search</label>
           <div class="relative">
@@ -96,6 +116,15 @@ defmodule IdavollWeb.DiscoverLive do
             >
               {label}
             </option>
+          </select>
+          <label class="sr-only" for="discover-sort">Order</label>
+          <select
+            id="discover-sort"
+            name="search[sort]"
+            class="border border-neutral-300 bg-white px-3 py-2.5 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value="newest" selected={@form[:sort].value == "newest"}>Newest</option>
+            <option value="popular" selected={@form[:sort].value == "popular"}>Most taken</option>
           </select>
         </.form>
 
@@ -137,6 +166,13 @@ defmodule IdavollWeb.DiscoverLive do
                   asset.updated_at,
                   "%d %b %Y"
                 )}
+                <span
+                  :if={Map.get(@taken, asset.id, 0) > 0}
+                  id={"taken-#{asset.id}"}
+                  title="Opens, copies, downloads and assistant reads in the last 30 days"
+                >
+                  · {Map.get(@taken, asset.id)} opens
+                </span>
               </span>
               <% {icon, label} = access_label(asset) %>
               <span class="inline-flex shrink-0 items-center gap-1 text-2xs uppercase tracking-widest text-neutral-700 group-hover:text-neutral-900 dark:text-neutral-300 dark:group-hover:text-neutral-100">
