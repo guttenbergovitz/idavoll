@@ -18,6 +18,12 @@ defmodule Idavoll.Mcp.ToolError do
         "this file is a PDF or zip archive and is not available over MCP; get_asset lists its name, size and SHA-256, and the owner can download it in a browser"
       )
 
+  def from(:revision_changed),
+    do:
+      forbidden(
+        "the asset was updated while you were reading it, so that revision is no longer available to you. Start again from offset 0 without a revision to read the current text"
+      )
+
   def from(:revision_required),
     do:
       forbidden(

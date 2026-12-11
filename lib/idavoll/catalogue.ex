@@ -474,20 +474,67 @@ defmodule Idavoll.Catalogue do
   """
   def request_action(%Scope{} = scope, %Asset{} = asset, action, params, opts \\ [])
       when action in [:share_with_teams, :retire] do
-    PendingAction
-    |> Ash.Changeset.for_create(
-      :request,
-      %{
-        asset_id: asset.id,
-        action: action,
-        params: params,
-        requested_via: to_string(scope.channel),
-        token_id: opts[:token_id]
-      },
-      Scope.ash_opts(scope)
-    )
-    |> Ash.create()
+    # Read the asset again, so the digest is of what is stored now and not of a copy in memory.
+    with {:ok, current} <- get_asset(scope, asset.id) do
+      PendingAction
+      |> Ash.Changeset.for_create(
+        :request,
+        %{
+          asset_id: asset.id,
+          action: action,
+          params: params,
+          requested_via: to_string(scope.channel),
+          token_id: opts[:token_id],
+          revision_number: current_revision_number(current),
+          asset_digest: asset_digest(current)
+        },
+        Scope.ash_opts(scope)
+      )
+      |> Ash.create()
+    end
   end
+
+  @doc """
+  A fingerprint of what a person sees when they decide to share an asset: its descriptive
+  fields, the connector details and the current revision. Sharing, platform and lifecycle are
+  left out because the request itself changes them.
+  """
+  def asset_digest(%Asset{} = asset) do
+    revision = List.first(asset.revisions || [])
+
+    [
+      asset.title,
+      asset.summary,
+      asset.asset_type,
+      asset.source_kind,
+      asset.external_url,
+      asset.usage_notes,
+      asset.execution_notes,
+      asset.endpoint_url,
+      asset.auth_method,
+      asset.data_touched,
+      asset.content_language,
+      revision && {revision.number, revision.content_sha256}
+    ]
+    |> :erlang.term_to_binary()
+    |> then(&:crypto.hash(:sha256, &1))
+    |> Base.encode16(case: :lower)
+  end
+
+  defp current_revision_number(%Asset{revisions: [%{number: number} | _]}), do: number
+  defp current_revision_number(_asset), do: nil
+
+  @doc """
+  True when a request to share was made for different content than the asset has now, or cannot
+  be checked (made before digests were recorded). Declining is always possible.
+  """
+  def stale_request?(
+        %PendingAction{action: :share_with_teams, asset_digest: digest},
+        %Asset{} = asset
+      ),
+      do: digest != asset_digest(asset)
+
+  def stale_request?(%PendingAction{}, %Asset{}), do: false
 
   @doc "Open (undecided, unexpired) requests for an asset. Owner only."
   def list_pending(%Scope{} = scope, %Asset{} = asset) do
@@ -513,6 +560,7 @@ defmodule Idavoll.Catalogue do
     Repo.transaction(fn ->
       # The row lock makes a second, concurrent confirmation wait and then find nothing open.
       with {:ok, pending} <- open_pending(scope, id),
+           :ok <- check_unchanged(scope, pending, status),
            {:ok, pending} <-
              pending
              |> Ash.Changeset.for_update(:decide, %{status: status}, Scope.ash_opts(scope))
@@ -523,6 +571,16 @@ defmodule Idavoll.Catalogue do
         {:error, error} -> Repo.rollback(error)
       end
     end)
+  end
+
+  # Confirming a share means "share what I saw". If the asset was edited since, nothing is shared
+  # and the request stays open so it can be declined (bead idavoll-2be.22).
+  defp check_unchanged(_scope, _pending, :declined), do: :ok
+
+  defp check_unchanged(scope, pending, :confirmed) do
+    with {:ok, asset} <- get_asset(scope, pending.asset_id) do
+      if stale_request?(pending, asset), do: {:error, :content_changed}, else: :ok
+    end
   end
 
   defp open_pending(scope, id) do
@@ -623,10 +681,26 @@ defmodule Idavoll.Catalogue do
   def get_revision(%Scope{} = scope, asset_id, number \\ nil) do
     with {:ok, asset} <- get_asset(scope, asset_id),
          [current | _] = revisions <- asset.revisions,
-         %{} = revision <- pick_revision(revisions, current, number, owner?(scope, asset)) do
+         {:ok, revision} <- fetch_revision(revisions, current, number, owner?(scope, asset)) do
       {:ok, asset, revision}
     else
+      {:error, _} = error -> error
       _ -> {:error, :not_found}
+    end
+  end
+
+  # A reader who pinned a revision that has since been replaced is told so, because they got
+  # that number from an earlier response, and the answer shows nothing they could not see.
+  defp fetch_revision(revisions, current, number, owner?) do
+    case pick_revision(revisions, current, number, owner?) do
+      %{} = revision ->
+        {:ok, revision}
+
+      nil when is_integer(number) and number >= 1 and number < current.number ->
+        {:error, :revision_changed}
+
+      nil ->
+        {:error, :not_found}
     end
   end
 
