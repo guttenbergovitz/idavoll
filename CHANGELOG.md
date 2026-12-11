@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Snippets show as code: dark block with language label, line numbers and syntax colours for Elixir, JavaScript and HTML. Owners pick a language (plain text, Elixir, JavaScript, HTML, JSON, Bash, Python, SQL, YAML, Markdown) when registering or editing; MCP uses `language` (spec 0012).
+
 ## [0.5.0] - 2026-12-11
 
 Platform allow-list and registration warnings.

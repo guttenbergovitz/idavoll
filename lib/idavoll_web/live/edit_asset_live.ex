@@ -210,6 +210,14 @@ defmodule IdavollWeb.EditAssetLive do
             label="What kind of thing is it?"
             options={AssetLabels.asset_type_options()}
           />
+          <div :if={@asset.source_kind == :inline_text}>
+            <.input
+              field={@form[:content_language]}
+              type="select"
+              label="Language"
+              options={AssetLabels.language_options()}
+            />
+          </div>
           <.input
             field={@form[:external_url]}
             type="url"

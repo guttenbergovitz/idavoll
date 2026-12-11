@@ -84,3 +84,13 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* Snippet colours (spec 0012): Makeup token classes on the always-dark code block. */
+.highlight .c, .highlight .c1, .highlight .cm, .highlight .cs, .highlight .ch { color: #737373; font-style: italic; }
+.highlight .k, .highlight .kd, .highlight .kn, .highlight .kp, .highlight .kr, .highlight .kc, .highlight .kt, .highlight .ow { color: #c4b5fd; }
+.highlight .s, .highlight .s1, .highlight .s2, .highlight .sb, .highlight .sc, .highlight .sd, .highlight .se, .highlight .sh, .highlight .si, .highlight .sx, .highlight .sr, .highlight .ss, .highlight .sa { color: #86efac; }
+.highlight .m, .highlight .mi, .highlight .mf, .highlight .mh, .highlight .mb, .highlight .mo, .highlight .il { color: #fdba74; }
+.highlight .nf, .highlight .fm, .highlight .nb, .highlight .bp, .highlight .nd { color: #7dd3fc; }
+.highlight .nc, .highlight .nn, .highlight .nt, .highlight .ne { color: #fcd34d; }
+.highlight .na, .highlight .no, .highlight .nv, .highlight .vi { color: #f9a8d4; }
+.highlight .o, .highlight .p, .highlight .pi { color: #a3a3a3; }

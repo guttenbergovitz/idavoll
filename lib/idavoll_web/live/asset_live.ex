@@ -8,6 +8,7 @@ defmodule IdavollWeb.AssetLive do
   alias Idavoll.{Accounts, Catalogue}
   alias IdavollWeb.ArtifactComponents
   alias IdavollWeb.AssetLabels
+  alias IdavollWeb.CodeComponents
   alias IdavollWeb.RedactionComponents, as: Redaction
   import Redaction, only: [redact_form: 1, redaction_history: 1]
 
@@ -343,10 +344,11 @@ defmodule IdavollWeb.AssetLive do
                   </button>
                 </span>
               </div>
-              <pre
+              <CodeComponents.code_block
                 id="asset-snippet"
-                class="max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
-              >{@revision.content}</pre>
+                code={@revision.content}
+                language={@asset.content_language}
+              />
               <script :type={Phoenix.LiveView.ColocatedHook} name=".CopyContent">
                 export default {
                   mounted() {

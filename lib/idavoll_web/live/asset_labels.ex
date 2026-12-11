@@ -26,6 +26,22 @@ defmodule IdavollWeb.AssetLabels do
     other: "Somewhere else"
   ]
 
+  @languages [
+    text: "Plain text",
+    elixir: "Elixir",
+    javascript: "JavaScript",
+    html: "HTML",
+    json: "JSON",
+    bash: "Bash",
+    python: "Python",
+    sql: "SQL",
+    yaml: "YAML",
+    markdown: "Markdown"
+  ]
+
+  def language_options, do: Enum.map(@languages, fn {value, label} -> {label, value} end)
+  def language(value), do: Keyword.get(@languages, value, "Plain text")
+
   def asset_type_options, do: Enum.map(@asset_types, fn {value, label} -> {label, value} end)
   def environment_options, do: Enum.map(@environments, fn {value, label} -> {label, value} end)
 

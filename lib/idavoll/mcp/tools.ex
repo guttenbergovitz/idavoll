@@ -148,6 +148,13 @@ defmodule Idavoll.Mcp.Tools do
         constraints: [trim?: false, max_length: 65_536]
       )
 
+      argument(:language, :atom,
+        allow_nil?: true,
+        constraints: [one_of: Idavoll.Catalogue.Asset.content_languages()],
+        description:
+          "Programming language of a pasted snippet, for syntax colouring. Default: text."
+      )
+
       argument(:url, :string, allow_nil?: true)
       argument(:runs_in, :atom, allow_nil?: true, constraints: [one_of: @environments])
       argument(:usage_notes, :string, allow_nil?: true)
@@ -191,6 +198,7 @@ defmodule Idavoll.Mcp.Tools do
                 source_kind: a.source,
                 content: a[:content],
                 external_url: a[:url],
+                content_language: a[:language] || :text,
                 execution_environment: a[:runs_in] || :none,
                 usage_notes: a[:usage_notes],
                 access_methods: access_methods(a.source, a[:url]),
@@ -238,6 +246,13 @@ defmodule Idavoll.Mcp.Tools do
         constraints: [trim?: false, max_length: 65_536]
       )
 
+      argument(:language, :atom,
+        allow_nil?: true,
+        constraints: [one_of: Idavoll.Catalogue.Asset.content_languages()],
+        description:
+          "Programming language of a pasted snippet, for syntax colouring. Default: text."
+      )
+
       argument(:confirm_secret_risk, :boolean,
         allow_nil?: true,
         description:
@@ -269,7 +284,8 @@ defmodule Idavoll.Mcp.Tools do
                   title: a[:title],
                   summary: a[:summary],
                   usage_notes: a[:usage_notes],
-                  external_url: a[:url]
+                  external_url: a[:url],
+                  content_language: a[:language]
                 }
                 |> Enum.reject(fn {_k, v} -> is_nil(v) end)
                 |> Map.new()

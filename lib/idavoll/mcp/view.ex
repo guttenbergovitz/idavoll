@@ -65,6 +65,7 @@ defmodule Idavoll.Mcp.View do
     |> Map.merge(%{
       "platform" => platform(asset),
       "source" => to_string(asset.source_kind),
+      "language" => to_string(asset.content_language),
       "registered_via" => to_string(asset.registered_via),
       "runs_in" => to_string(asset.execution_environment),
       "revision" => revision && revision.number,

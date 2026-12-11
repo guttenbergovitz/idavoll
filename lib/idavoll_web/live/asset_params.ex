@@ -6,7 +6,7 @@ defmodule IdavollWeb.AssetParams do
   or kinds in the UI. Upgrade path: an editable list once owners ask for more than one way in.
   """
 
-  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id)
+  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id content_language)
 
   @doc "Common descriptive fields plus access methods and prerequisites for `source_kind`."
   def details(params, source_kind) do
