@@ -41,3 +41,6 @@ config :idavoll, oauth2_signing_secret: "test-only-oauth-signing-secret-01234567
 
 # Flow tests share one address; the rate-limit tests set their own limits.
 config :idavoll, :oauth_rate_limits, register: 10_000, token: 10_000
+
+# Sign-in attempts per address and minute. The rate limit test lowers it for itself.
+config :idavoll, :oidc_rate_limit, 10_000

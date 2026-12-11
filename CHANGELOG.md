@@ -11,10 +11,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Skills and agents as asset types. A skill stored as a file must be a `.zip` with `SKILL.md` (front matter with name and description) at its root or in its only top folder. The archive is read in memory, never unpacked; entry count, size, compression ratio and unsafe paths are limited. Blank name and summary are filled from `SKILL.md`. The asset page shows name, description, file list and an escaped `SKILL.md` preview, `SKILL.md` and small text files go through the secret scan, and MCP `get_asset` returns the skill metadata while `get_asset_content` returns the `SKILL.md` text (spec 0011, section 4).
 - Snippets show as code: dark block with language label, line numbers and syntax colours for Elixir, JavaScript and HTML. Owners pick a language (plain text, Elixir, JavaScript, HTML, JSON, Bash, Python, SQL, YAML, Markdown) when registering or editing; MCP uses `language` (spec 0012).
 
+### Security
+- OpenID Connect hardening from security review 0001 (F2, F3, F6, F11, F12, F13, F14). Sign-in answers 429 above 20 attempts a minute per address, and discovery and signing keys are cached. Automatic account creation is off by default, and production refuses to start with it on and no domain allowlist. Sessions end after 12 hours of non-use, and sign-in deletes expired sessions. Weak RSA keys are refused. The session cookie is encrypted. `force_ssl` no longer excludes `localhost`. Users store the identity provider with their subject.
+
 ### Fixed
 - The line numbers of a snippet no longer count an extra line after a final line break, and the owner's notes on an asset page no longer start with a blank gap.
 
 ### Changed
+- Upgrade notes: `OIDC_AUTO_PROVISION` now defaults to `false`, so set it (with `OIDC_ALLOWED_DOMAINS`) if new users should be created at their first sign-in. Everyone is signed out once because the session cookie is now encrypted. Run the migration with `OIDC_ISSUER` set, see `documentation/security/deployment-hardening.md`.
 - The registration page first shows only the "What is it?" choices. The form appears once one is chosen.
 - Links and connector addresses may no longer contain a user name or password.
 - The owner's own notes on an asset page are titled "Notes from the owner", the platform field reads "Where does it live?", and the type `llm_artifact` is labelled "AI assistant on another platform".

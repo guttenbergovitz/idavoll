@@ -15,7 +15,8 @@ defmodule Idavoll.AccountsFixtures do
     |> User.create_changeset(%{
       email: Map.get(attrs, :email, unique_email()),
       display_name: Map.get(attrs, :display_name, "Test User"),
-      oidc_subject: Map.get(attrs, :oidc_subject)
+      oidc_subject: Map.get(attrs, :oidc_subject),
+      oidc_issuer: Map.get(attrs, :oidc_issuer)
     })
     |> Repo.insert!()
   end

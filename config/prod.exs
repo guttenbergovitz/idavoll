@@ -8,16 +8,13 @@ import Config
 config :idavoll, IdavollWeb.Endpoint, cache_static_manifest: "priv/static/cache_manifest.json"
 
 # Force using SSL in production. This also sets the "strict-security-transport" header,
-# known as HSTS. If you have a health check endpoint, you may want to exclude it below.
-# Note `:force_ssl` is required to be set at compile-time.
-config :idavoll, IdavollWeb.Endpoint,
-  force_ssl: [
-    rewrite_on: [:x_forwarded_proto],
-    exclude: [
-      # paths: ["/health"],
-      hosts: ["localhost", "127.0.0.1"]
-    ]
-  ]
+# known as HSTS. Note `:force_ssl` is required to be set at compile-time.
+#
+# Nothing is excluded: a request with `Host: localhost` is redirected like any other (security
+# review 0001, F13). `rewrite_on` trusts `X-Forwarded-Proto`, so the reverse proxy in front of
+# Idavoll must set or strip that header itself and the application port must not be reachable
+# any other way (documentation/security/deployment-hardening.md).
+config :idavoll, IdavollWeb.Endpoint, force_ssl: [rewrite_on: [:x_forwarded_proto]]
 
 # Do not print debug messages in production
 config :idavoll, secure_cookies: true

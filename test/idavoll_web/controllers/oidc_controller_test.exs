@@ -73,6 +73,32 @@ defmodule IdavollWeb.OidcControllerTest do
     |> OidcTestKeys.sign("RS256", "k1", key)
   end
 
+  test "login and callback are rate limited per address (review F2)", %{conn: conn} do
+    Application.put_env(:idavoll, :oidc_rate_limit, 3)
+    on_exit(fn -> Application.put_env(:idavoll, :oidc_rate_limit, 10_000) end)
+    conn = %{conn | remote_ip: {10, 77, 0, System.unique_integer([:positive]) |> rem(250)}}
+
+    for _ <- 1..3, do: assert(redirected_to(get(conn, ~p"/auth/oidc/login"), 302))
+
+    limited = get(recycle(conn), ~p"/auth/oidc/login")
+    assert response(limited, 429) =~ "Too many"
+    assert get_resp_header(limited, "retry-after") == ["60"]
+
+    callback = get(recycle(conn), ~p"/auth/oidc/callback", %{"state" => "x", "code" => "c"})
+    assert response(callback, 429)
+  end
+
+  test "the session cookie is encrypted, so state and nonce are not readable (review F12)", %{
+    conn: conn
+  } do
+    {conn, query} = start_login(conn)
+    cookie = conn.resp_cookies["_idavoll_key"]
+    assert String.starts_with?(cookie.value, "XCP.")
+    refute cookie.value =~ query["state"]
+    assert cookie.max_age == 14 * 24 * 60 * 60
+    refute Map.get(cookie, :http_only) == false
+  end
+
   test "sign-in page offers the configured provider", %{conn: conn} do
     assert conn |> get(~p"/sign-in") |> html_response(200) =~ "Continue with Example SSO"
   end
