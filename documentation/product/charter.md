@@ -265,7 +265,7 @@ Do not confuse passing tests with functional correctness. No placeholder impleme
 
 The core stays independently deployable and useful without proprietary infrastructure. Provide: installation instructions, container distribution, configuration docs, integration development guide, contribution guidelines, security disclosure policy, example organisation and assets, public architecture docs, extensible adapter contracts.
 
-Evaluate Apache-2.0, MPL-2.0 and AGPL-3.0 and record the recommendation in an ADR. **No irreversible licensing decision without project owner approval.** Never embed employer-specific credentials, business data, internal URLs or proprietary requirements.
+Evaluate Apache-2.0, MPL-2.0 and AGPL-3.0 and record the recommendation in an ADR. **No irreversible licensing decision without project owner approval.** Decided 2026-12-12: MIT (ADR 0013). Never embed employer-specific credentials, business data, internal URLs or proprietary requirements.
 
 ## 20. Initial agent instructions
 
