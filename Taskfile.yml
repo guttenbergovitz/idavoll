@@ -66,6 +66,19 @@ tasks:
     desc: Static type check
     cmds: [mix dialyzer]
 
+  image:
+    desc: Build the release image and its SBOM (_build/sbom/sbom.spdx.json)
+    vars:
+      VERSION:
+        sh: grep -m1 'version:' mix.exs | sed -E 's/.*"(.+)".*/\1/'
+    cmds:
+      - docker build -t idavoll:{{.VERSION}} -t idavoll:latest .
+      - rm -rf _build/sbom-export
+      - docker buildx build --sbom=true --output type=local,dest=_build/sbom-export .
+      - mkdir -p _build/sbom
+      - mv _build/sbom-export/sbom*.json _build/sbom/
+      - rm -rf _build/sbom-export
+
   audit:
     desc: Hex and dependency vulnerability audit
     cmds:
