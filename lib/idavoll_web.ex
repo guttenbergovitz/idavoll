@@ -17,6 +17,10 @@ defmodule IdavollWeb do
   those modules here.
   """
 
+  # Web may use every core module except the Repo (see `Idavoll`). Tests reach the endpoint and
+  # the helpers directly, so everything stays exported.
+  use Boundary, deps: [Idavoll], exports: :all
+
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
 
   def router do
