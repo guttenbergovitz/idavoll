@@ -14,6 +14,7 @@ defmodule Idavoll.Catalogue do
     Asset,
     AssetArtifact,
     AssetRedaction,
+    Category,
     GovernanceAccess,
     IdempotencyKey,
     PendingAction,
@@ -25,6 +26,7 @@ defmodule Idavoll.Catalogue do
 
   @detail_loads [
     :platform,
+    :category,
     :access_methods,
     :prerequisites,
     :shares,
@@ -159,6 +161,64 @@ defmodule Idavoll.Catalogue do
     |> Ash.update()
   end
 
+  @doc "Selectable categories by name; `include_retired: true` lists retired ones too (spec 0014)."
+  def list_categories(%Scope{} = scope, opts \\ []) do
+    query =
+      Category
+      |> Ash.Query.for_read(:read, %{}, Scope.ash_opts(scope))
+      |> Ash.Query.sort(name: :asc)
+
+    query =
+      if Keyword.get(opts, :include_retired, false),
+        do: query,
+        else: Ash.Query.filter(query, is_nil(retired_at))
+
+    Ash.read(query)
+  end
+
+  @doc "Adds a category. Governance admins only."
+  def add_category(%Scope{} = scope, params) do
+    Category
+    |> Ash.Changeset.for_create(:add, Map.new(params), Scope.ash_opts(scope))
+    |> Ash.create()
+  end
+
+  @doc "Retires a category: it can no longer be chosen; assets that have it keep it."
+  def retire_category(%Scope{} = scope, %Category{} = category) do
+    category
+    |> Ash.Changeset.for_update(:retire, %{}, Scope.ash_opts(scope))
+    |> Ash.update()
+  end
+
+  @doc "A selectable category by its stable key, for MCP."
+  def get_category_by_key(%Scope{} = scope, key) when is_binary(key) do
+    with {:ok, categories} <- list_categories(scope),
+         %Category{} = category <- Enum.find(categories, &(&1.key == key)) do
+      {:ok, category}
+    else
+      _ -> {:error, :unknown_category}
+    end
+  end
+
+  @doc """
+  Tags in use on assets the scope can see (its own and those shared with it), most used first,
+  for suggestions in the forms. Tags of assets the scope cannot see never appear (spec 0014).
+  """
+  def known_tags(%Scope{} = scope, limit \\ 50) do
+    with {:ok, own} <- list_my_assets(scope),
+         {:ok, shared} <- search_marketplace(scope) do
+      (own ++ shared)
+      |> Enum.uniq_by(& &1.id)
+      |> Enum.flat_map(& &1.tags)
+      |> Enum.frequencies()
+      |> Enum.sort_by(fn {tag, count} -> {-count, tag} end)
+      |> Enum.take(limit)
+      |> Enum.map(&elem(&1, 0))
+    else
+      _ -> []
+    end
+  end
+
   @doc "Opens a time-boxed content grant for a governance admin; the reason is required (ADR 0010)."
   def open_governance_access(%Scope{} = scope, asset_id, reason) do
     GovernanceAccess
@@ -170,20 +230,24 @@ defmodule Idavoll.Catalogue do
     |> Ash.create()
   end
 
-  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`, `:platform_id` and `:flagged` (on a currently prohibited platform, derived)."
+  @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`, `:platform_id`, `:category_id` and `:flagged` (on a currently prohibited platform, derived)."
   def list_governance_assets(%Scope{} = scope, filters \\ %{}) do
     Asset
     |> Ash.Query.for_read(:governance_index, %{}, Scope.ash_opts(scope))
     |> filter_visibility(filters[:visibility])
     |> filter_lifecycle(filters[:lifecycle])
     |> filter_platform(filters[:platform_id])
+    |> filter_category(filters[:category_id])
     |> filter_flagged(filters[:flagged])
-    |> Ash.Query.load(:platform)
+    |> Ash.Query.load([:platform, :category])
     |> Ash.read()
   end
 
   defp filter_platform(query, nil), do: query
   defp filter_platform(query, id), do: Ash.Query.filter(query, platform_id == ^id)
+
+  defp filter_category(query, nil), do: query
+  defp filter_category(query, id), do: Ash.Query.filter(query, category_id == ^id)
 
   defp filter_flagged(query, true), do: Ash.Query.filter(query, platform.status == :prohibited)
   defp filter_flagged(query, _), do: query
@@ -384,6 +448,7 @@ defmodule Idavoll.Catalogue do
   def list_my_assets(%Scope{} = scope) do
     Asset
     |> Ash.Query.for_read(:my_assets, %{}, Scope.ash_opts(scope))
+    |> Ash.Query.load(:category)
     |> Ash.read()
   end
 
@@ -621,14 +686,19 @@ defmodule Idavoll.Catalogue do
 
   @doc """
   The marketplace: shared, non-retired assets the scope can see, newest first (spec 0003).
-  `filters` accepts `:query` (words in title or summary) and `:asset_type`.
+  `filters` accepts `:query` (words in title or summary), `:asset_type`, `:category_id` and `:tag`.
   """
   def search_marketplace(%Scope{} = scope, filters \\ %{}) do
-    args = %{query: blank_to_nil(filters[:query]), asset_type: filters[:asset_type]}
+    args = %{
+      query: blank_to_nil(filters[:query]),
+      asset_type: filters[:asset_type],
+      category_id: filters[:category_id],
+      tag: blank_to_nil(filters[:tag])
+    }
 
     Asset
     |> Ash.Query.for_read(:marketplace, args, Scope.ash_opts(scope))
-    |> Ash.Query.load(:access_methods)
+    |> Ash.Query.load([:access_methods, :category])
     |> Ash.read()
   end
 

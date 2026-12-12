@@ -50,6 +50,11 @@ defmodule IdavollWeb.RegisterLiveTest do
     assert has_element?(show, "#copy-content[data-target=asset-snippet]")
   end
 
+  defp other_category_id(user) do
+    {:ok, other} = Catalogue.get_category_by_key(scope_for(user), "other")
+    other.id
+  end
+
   test "requires sign-in" do
     assert {:error, {:redirect, %{to: "/sign-in"}}} = live(build_conn(), ~p"/assets/new")
   end
@@ -134,6 +139,8 @@ defmodule IdavollWeb.RegisterLiveTest do
       "execution_environment" => "user_machine",
       "usage_notes" => "Run it on Mondays.",
       "content_language" => "text",
+      "tags" => [],
+      "category_id" => other_category_id(user),
       "registered_via" => "snippet",
       "source_kind" => "inline_text",
       "external_url" => nil,

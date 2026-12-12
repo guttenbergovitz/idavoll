@@ -18,22 +18,38 @@ defmodule Idavoll.Mcp.Tools do
   actions do
     action :search_assets, {:array, :map} do
       description(
-        "Search assets shared with your teams by words in the name or purpose. Use before registering, to avoid duplicates."
+        "Search assets shared with your teams by words in the name or purpose, and optionally by kind, category and tag. Use before registering, to avoid duplicates."
       )
 
       argument(:query, :string, allow_nil?: true, constraints: [max_length: 100])
       argument(:kind, :atom, allow_nil?: true, constraints: [one_of: @kinds])
+
+      argument(:category, :string,
+        allow_nil?: true,
+        constraints: [max_length: 40],
+        description: "Only this area of work, as a category key (see register_asset)."
+      )
+
+      argument(:tag, :string,
+        allow_nil?: true,
+        constraints: [max_length: 30],
+        description: "Only assets with this tag."
+      )
 
       run(fn input, context ->
         case authorize_scope(input) do
           :ok ->
             run_tool(fn ->
               scope = scope(context)
+              a = input.arguments
 
-              with {:ok, assets} <-
+              with {:ok, category} <- category_params(scope, a[:category]),
+                   {:ok, assets} <-
                      Catalogue.search_marketplace(scope, %{
-                       query: input.arguments[:query],
-                       asset_type: input.arguments[:kind]
+                       query: a[:query],
+                       asset_type: a[:kind],
+                       category_id: category[:category_id],
+                       tag: a[:tag]
                      }) do
                 {:ok, Enum.map(assets, &View.summary(&1, owners(assets)))}
               end
@@ -176,6 +192,21 @@ defmodule Idavoll.Mcp.Tools do
           "Connectors and MCP servers: what data it can reach, in plain words. Ask the user."
       )
 
+      argument(:category, :string,
+        allow_nil?: true,
+        constraints: [max_length: 40],
+        description:
+          "The area of work, as a category key such as finance, hr-and-people, sales, customer-service, operations, reporting-and-data, documents-and-writing, engineering-and-it, marketing, legal-and-compliance or other. Default: other."
+      )
+
+      argument(:tags, {:array, :string},
+        allow_nil?: true,
+        # Empty entries are dropped in `tag_params/1` rather than refused.
+        constraints: [max_length: 20, items: [allow_empty?: true, max_length: 60]],
+        description:
+          "Up to 10 short tags, for example [\"excel\", \"month-end\"]. They are cleaned to lower case letters, digits and dashes. When updating, the list replaces the earlier tags."
+      )
+
       argument(:url, :string, allow_nil?: true)
       argument(:runs_in, :atom, allow_nil?: true, constraints: [one_of: @environments])
       argument(:usage_notes, :string, allow_nil?: true)
@@ -233,10 +264,13 @@ defmodule Idavoll.Mcp.Tools do
 
               scope = scope(context)
 
-              with {:ok, platform} <- platform_params(scope, a[:platform]) do
+              with {:ok, platform} <- platform_params(scope, a[:platform]),
+                   {:ok, category} <- category_params(scope, a[:category]) do
                 params =
                   params
                   |> Map.merge(platform)
+                  |> Map.merge(category)
+                  |> Map.merge(tag_params(a[:tags]))
                   |> Map.put(:confirm_platform_risk, a[:confirm_platform_risk] == true)
 
                 case Catalogue.register_asset(scope, params, idempotency_key: a[:idempotency_key]) do
@@ -298,6 +332,21 @@ defmodule Idavoll.Mcp.Tools do
           "Connectors and MCP servers: what data it can reach, in plain words. Ask the user."
       )
 
+      argument(:category, :string,
+        allow_nil?: true,
+        constraints: [max_length: 40],
+        description:
+          "The area of work, as a category key such as finance, hr-and-people, sales, customer-service, operations, reporting-and-data, documents-and-writing, engineering-and-it, marketing, legal-and-compliance or other. Default: other."
+      )
+
+      argument(:tags, {:array, :string},
+        allow_nil?: true,
+        # Empty entries are dropped in `tag_params/1` rather than refused.
+        constraints: [max_length: 20, items: [allow_empty?: true, max_length: 60]],
+        description:
+          "Up to 10 short tags, for example [\"excel\", \"month-end\"]. They are cleaned to lower case letters, digits and dashes. When updating, the list replaces the earlier tags."
+      )
+
       argument(:confirm_secret_risk, :boolean,
         allow_nil?: true,
         description:
@@ -340,11 +389,15 @@ defmodule Idavoll.Mcp.Tools do
 
               with {:ok, asset} <- Catalogue.get_asset(scope, a.id),
                    {:ok, platform} <- platform_params(scope, a[:platform]),
+                   {:ok, category} <- category_params(scope, a[:category]),
                    {:ok, _} <-
                      Catalogue.update_asset_and_content(
                        scope,
                        asset,
-                       Map.merge(details, platform),
+                       details
+                       |> Map.merge(platform)
+                       |> Map.merge(category)
+                       |> Map.merge(tag_params(a[:tags])),
                        a[:content],
                        confirm_secret_risk: a[:confirm_secret_risk] == true,
                        confirm_platform_risk: a[:confirm_platform_risk] == true
@@ -474,6 +527,27 @@ defmodule Idavoll.Mcp.Tools do
   end
 
   # The key becomes a platform id; an unknown key lists the valid ones.
+  defp category_params(_scope, nil), do: {:ok, %{}}
+
+  defp category_params(scope, key) do
+    case Catalogue.get_category_by_key(scope, key) do
+      {:ok, category} ->
+        {:ok, %{category_id: category.id}}
+
+      {:error, :unknown_category} ->
+        {:ok, categories} = Catalogue.list_categories(scope)
+
+        ToolError.forbidden(
+          "unknown category. Use one of these keys: #{Enum.map_join(categories, ", ", & &1.key)}"
+        )
+    end
+  end
+
+  defp tag_params(nil), do: %{}
+
+  defp tag_params(tags) when is_list(tags),
+    do: %{tags: Enum.reject(tags, &(not is_binary(&1) or String.trim(&1) == ""))}
+
   defp platform_params(_scope, nil), do: {:ok, %{}}
 
   defp platform_params(scope, key) do

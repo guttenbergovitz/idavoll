@@ -66,6 +66,7 @@ defmodule Idavoll.Catalogue.Asset do
 
     references do
       reference(:platform, on_delete: :restrict)
+      reference(:category, on_delete: :restrict)
     end
   end
 
@@ -107,6 +108,13 @@ defmodule Idavoll.Catalogue.Asset do
       public?(true)
       default(:text)
       constraints(one_of: @content_languages)
+    end
+
+    # Free tags written by the owner, cleaned by NormaliseTags (spec 0014).
+    attribute :tags, {:array, :string} do
+      allow_nil?(false)
+      public?(true)
+      default([])
     end
 
     attribute :external_url, :string do
@@ -171,6 +179,12 @@ defmodule Idavoll.Catalogue.Asset do
   end
 
   relationships do
+    belongs_to :category, Idavoll.Catalogue.Category do
+      allow_nil?(false)
+      public?(true)
+      attribute_writable?(true)
+    end
+
     belongs_to :platform, Idavoll.Catalogue.Platform do
       allow_nil?(false)
       public?(true)
@@ -215,6 +229,8 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :category_id,
+        :tags,
         :content_language,
         :registered_via,
         :source_kind,
@@ -259,6 +275,8 @@ defmodule Idavoll.Catalogue.Asset do
 
       change(set_attribute(:owner_id, actor(:id)))
       change(Idavoll.Catalogue.Changes.ResolvePlatform)
+      change(Idavoll.Catalogue.Changes.ResolveCategory)
+      change(Idavoll.Catalogue.Changes.NormaliseTags)
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :external_url})
       validate({Idavoll.Catalogue.Validations.HttpUrl, attribute: :endpoint_url})
       validate(Idavoll.Catalogue.Validations.ConnectorDetails)
@@ -284,6 +302,7 @@ defmodule Idavoll.Catalogue.Asset do
             :title,
             :asset_type,
             :platform_id,
+            :category_id,
             :owner_id,
             :visibility,
             :lifecycle,
@@ -308,6 +327,7 @@ defmodule Idavoll.Catalogue.Asset do
             :title,
             :asset_type,
             :platform_id,
+            :category_id,
             :owner_id,
             :visibility,
             :lifecycle,
@@ -342,6 +362,8 @@ defmodule Idavoll.Catalogue.Asset do
         :summary,
         :asset_type,
         :platform_id,
+        :category_id,
+        :tags,
         :content_language,
         :external_url,
         :execution_environment,
@@ -377,6 +399,8 @@ defmodule Idavoll.Catalogue.Asset do
       end
 
       change(Idavoll.Catalogue.Changes.ResolvePlatform)
+      change(Idavoll.Catalogue.Changes.ResolveCategory)
+      change(Idavoll.Catalogue.Changes.NormaliseTags)
       change(manage_relationship(:access_methods, type: :direct_control))
       change(manage_relationship(:prerequisites, type: :direct_control))
       change(Idavoll.Catalogue.Changes.ScanForSecrets)
@@ -437,6 +461,8 @@ defmodule Idavoll.Catalogue.Asset do
     read :marketplace do
       argument(:query, :string, allow_nil?: true, constraints: [max_length: 100])
       argument(:asset_type, :atom, allow_nil?: true, constraints: [one_of: @asset_types])
+      argument(:category_id, :uuid, allow_nil?: true)
+      argument(:tag, :string, allow_nil?: true, constraints: [max_length: 30])
       filter(expr(visibility == :teams and lifecycle != :retired))
       prepare(Idavoll.Catalogue.Preparations.MarketplaceSearch)
     end

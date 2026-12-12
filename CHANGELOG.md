@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- Categories and tags. Every asset has one category from a list governance administrators manage (Finance, HR and people, Sales and nine more; new ones at `/governance/categories`), and up to 10 free tags written by the owner. The forms suggest tags already in use. Discover filters by area of work and by tag, tags on cards and asset pages link to Discover, and the governance overview filters by category. MCP uses `category` and `tags` and `search_assets` filters by both. Existing assets are in "Other" (spec 0014).
+
 ## [0.8.0] - 2026-12-12
 
 Client addresses behind a reverse proxy, and no OAuth rows in debug query logs.
