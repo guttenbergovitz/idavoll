@@ -50,7 +50,9 @@ jobs:
 
       - run: mix deps.get
       - run: mix format --check-formatted
-      - run: mix compile --warnings-as-errors
+      # --force: the cached _build can predate a compiler change. The boundary checks then see only
+      # the recompiled modules and report false warnings (0.13.0 to 0.13.2). Deps stay cached.
+      - run: mix compile --force --warnings-as-errors
       - run: mix credo --strict
       - run: mix sobelow --config
       - run: mix hex.audit
