@@ -56,6 +56,14 @@ if issuer = System.get_env("OIDC_ISSUER") do
     }
 end
 
+# Reverse proxies whose X-Forwarded-For is believed (bead idavoll-2be.32): addresses or CIDR
+# ranges, comma separated. Leave empty when Idavoll is reached directly.
+config :idavoll,
+  trusted_proxies:
+    System.get_env("TRUSTED_PROXIES", "")
+    |> String.split(",", trim: true)
+    |> Enum.map(&String.trim/1)
+
 if admins = System.get_env("IDAVOLL_BOOTSTRAP_ADMINS") do
   config :idavoll,
     bootstrap_admins:
