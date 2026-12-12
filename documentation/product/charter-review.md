@@ -12,7 +12,7 @@ Confirmed (checked in this repo or in `../ravner`):
 
 Assumptions not yet verified:
 
-- Ravner can supply the observed facts and evidence that charter section 13 lists. Verification is bead `idavoll-z1q`.
+- Ravner can supply the observed facts and evidence that charter section 13 lists. Checked 2026-12-12 (bead `idavoll-z1q`): partly. Inventory is readable over REST and MCP, findings arrive only as alerts, and there are no inventory events. See `documentation/architecture/ravner-integration-contracts.md`.
 - Ménagerai and VibeStack exist as described and are relevant. Assessment is bead `idavoll-m10`. Nothing in this review depends on them.
 - Employees will register software voluntarily if registration is easier than Shadow IT. This is the central product bet and is untested (see risk R1).
 
