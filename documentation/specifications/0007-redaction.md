@@ -52,3 +52,12 @@ Implementation notes: the forms and history live in `IdavollWeb.RedactionCompone
 - Permissions: owner yes, other member no, admin without grant no, admin with grant and reason yes, short admin reason no.
 - Other assets containing the same string are untouched.
 - LiveView: owner and admin forms, count shown, secret not present in the rendered page.
+
+## Hardening (bead idavoll-2be.29, 2026-12-12)
+
+1. **Keyed fingerprint.** `secret_sha256` now holds an HMAC-SHA256 of the secret with a key derived from `secret_key_base`, and the marker shows its first 8 hex characters. A plain SHA-256 of a short or guessable secret could be confirmed by hashing guesses; the keyed form cannot be checked without the application key. The column keeps its name; records made before this change hold a plain hash.
+2. **Field limits.** The marker (19 characters) is longer than a short secret. If replacing would push a revision past 64 KiB or a field past its limit (name 120, description 500, usage notes 4,000, notes on where it runs 1,000, links and connector address 2,048, data statement 1,000 characters), nothing changes and the message says which field to shorten first.
+3. **More places.** The name, description, connector address and data statement are redacted like the other fields, and the paper trail copies of them too. Tags that contain the secret (compared in their cleaned, lower-case form) are removed, because a marker is not a valid tag.
+4. **What redaction cannot do.** It rewrites what Idavoll stores now. Backups, the PostgreSQL write-ahead log, replicas, logs shipped elsewhere and copies people already downloaded keep the secret. Redaction never replaces revoking the secret at its provider; the redaction form says so.
+5. **Known ceiling.** The append-only triggers allow rewrites while the transaction-local setting `idavoll.redaction` is on. Any code running with the application's database role could set it. The upgrade path is a separate, restricted role or a `SECURITY DEFINER` function (`ponytail:` note in `RedactSecret`).
+

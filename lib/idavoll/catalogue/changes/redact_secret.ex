@@ -1,6 +1,15 @@
 defmodule Idavoll.Catalogue.Changes.RedactSecret do
   @moduledoc """
   Replaces one exact secret throughout an asset and records counts without persisting the secret.
+
+  The record keeps a keyed fingerprint (HMAC-SHA256 with a key derived from the application's
+  `secret_key_base`), not a plain SHA-256: a short or guessable secret cannot be confirmed by
+  hashing candidates from the record alone (bead idavoll-2be.29). The column keeps its old name
+  `secret_sha256`; records made before this change hold a plain hash.
+
+  Redaction rewrites what Idavoll stores now. It cannot reach backups, the PostgreSQL WAL,
+  replicas, logs shipped elsewhere or copies people already downloaded, so it never replaces
+  revoking the secret at its provider.
   """
   use Ash.Resource.Change
 
@@ -8,6 +17,19 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
   alias Idavoll.Repo
 
   @redaction_savepoint "idavoll_redaction_rewrites"
+
+  # Field limits a rewrite must respect, because the marker can be longer than the secret.
+  @content_limit 65_536
+  @column_limits %{
+    title: 120,
+    summary: 500,
+    usage_notes: 4000,
+    execution_notes: 1000,
+    external_url: 2048,
+    endpoint_url: 2048,
+    data_touched: 1000
+  }
+  @columns Map.keys(@column_limits)
 
   @impl true
   def change(changeset, _opts, context) do
@@ -22,7 +44,7 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
 
   defp schedule(changeset, secret, context) do
     asset_id = Ash.Changeset.get_attribute(changeset, :id)
-    hash = :crypto.hash(:sha256, secret) |> Base.encode16(case: :lower)
+    hash = fingerprint(secret)
     marker = "[redacted:#{binary_part(hash, 0, 8)}]"
     reason = Ash.Changeset.get_argument(changeset, :reason)
 
@@ -31,6 +53,13 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
     |> Ash.Changeset.before_action(fn changeset ->
       prepare_in_action(changeset, context.actor, asset_id, secret, marker, hash, reason)
     end)
+  end
+
+  @doc "The keyed fingerprint stored for a redacted secret (64 hex characters)."
+  def fingerprint(secret, key_base \\ IdavollWeb.Endpoint.config(:secret_key_base)) do
+    key = Plug.Crypto.KeyGenerator.generate(key_base, "idavoll redaction fingerprint")
+
+    :crypto.mac(:hmac, :sha256, key, secret) |> Base.encode16(case: :lower)
   end
 
   defp prepare_in_action(changeset, actor, asset_id, secret, marker, hash, reason) do
@@ -56,6 +85,13 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
           field: :secret,
           message:
             "redaction would make a file larger than 16 MB, or the files of this asset larger than 64 MB, so nothing was changed"
+        )
+
+      {:error, {:field_too_long, field}} ->
+        Ash.Changeset.add_error(changeset,
+          field: :secret,
+          message:
+            "the marker that replaces the secret is longer than the secret, and the #{field_label(field)} would become too long, so nothing was changed. Shorten it first, then redact again"
         )
 
       {:error, _} ->
@@ -132,10 +168,10 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
            ),
          {:ok, files} <- count_files(asset_id, secret),
          :ok <- check_growth(asset_id, secret, marker),
+         :ok <- check_field_lengths(asset_id, secret, marker),
          {:ok, filenames} <- count_filenames(asset_id, secret),
-         {:ok, usage_notes} <- count_asset_column(:usage_notes, asset_id, secret),
-         {:ok, execution_notes} <- count_asset_column(:execution_notes, asset_id, secret),
-         {:ok, external_url} <- count_asset_column(:external_url, asset_id, secret),
+         {:ok, columns} <- count_asset_columns(asset_id, secret),
+         {:ok, tags} <- count_tags(asset_id, secret),
          {:ok, access_methods} <-
            count(
              """
@@ -158,17 +194,15 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
            ),
          {:ok, history, history_updates} <- history_replacements(asset_id, secret, marker) do
       {:ok,
-       %{
+       Map.merge(columns, %{
          "revisions" => revisions,
          "files" => files,
          "filenames" => filenames,
-         "usage_notes" => usage_notes,
-         "execution_notes" => execution_notes,
-         "external_url" => external_url,
+         "tags" => tags,
          "access_methods" => access_methods,
          "prerequisites" => prerequisites,
          "history" => history
-       }, history_updates}
+       }), history_updates}
     end
   end
 
@@ -236,35 +270,85 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
     end
   end
 
-  defp count_asset_column(:usage_notes, asset_id, secret) do
+  defp count_asset_columns(asset_id, secret) do
+    Enum.reduce_while(@columns, {:ok, %{}}, fn column, {:ok, acc} ->
+      case count_asset_column(column, asset_id, secret) do
+        {:ok, n} -> {:cont, {:ok, Map.put(acc, Atom.to_string(column), n)}}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  # `column` comes from @columns only, never from input.
+  defp count_asset_column(column, asset_id, secret) when column in @columns do
     count(
       """
-      SELECT (char_length(COALESCE(usage_notes, '')) - char_length(replace(COALESCE(usage_notes, ''), $1, ''))) / char_length($1)
+      SELECT (char_length(COALESCE(#{column}, '')) - char_length(replace(COALESCE(#{column}, ''), $1, ''))) / char_length($1)
       FROM assets WHERE id = $2
       """,
       [secret, asset_id]
     )
   end
 
-  defp count_asset_column(:execution_notes, asset_id, secret) do
-    count(
-      """
-      SELECT (char_length(COALESCE(execution_notes, '')) - char_length(replace(COALESCE(execution_notes, ''), $1, ''))) / char_length($1)
-      FROM assets WHERE id = $2
-      """,
-      [secret, asset_id]
-    )
+  # Tags are stored cleaned (lower case, letters, digits, dashes), so they are matched against the
+  # cleaned secret and a tag that contains it is removed rather than rewritten.
+  defp count_tags(asset_id, secret) do
+    case tag_needle(secret) do
+      nil ->
+        {:ok, 0}
+
+      needle ->
+        count(
+          "SELECT count(*)::bigint FROM assets, unnest(tags) t WHERE id = $2 AND position($1 in t) > 0",
+          [needle, asset_id]
+        )
+    end
   end
 
-  defp count_asset_column(:external_url, asset_id, secret) do
-    count(
-      """
-      SELECT (char_length(COALESCE(external_url, '')) - char_length(replace(COALESCE(external_url, ''), $1, ''))) / char_length($1)
-      FROM assets WHERE id = $2
-      """,
-      [secret, asset_id]
-    )
+  defp tag_needle(secret) do
+    case Idavoll.Catalogue.Changes.NormaliseTags.normalise([secret]) do
+      [needle] when byte_size(needle) >= 2 -> needle
+      _ -> nil
+    end
   end
+
+  # The marker is longer than a short secret, so a rewrite can push a field past its limit.
+  defp check_field_lengths(asset_id, secret, marker) do
+    checks =
+      Enum.map(@column_limits, fn {column, limit} ->
+        "COALESCE(char_length(replace(#{column}, $1, $2)), 0) > #{limit}"
+      end)
+
+    query = """
+    SELECT #{Enum.join(checks, ", ")},
+      COALESCE((SELECT MAX(octet_length(replace(content, $1, $2))) FROM asset_revisions WHERE asset_id = $3), 0) > #{@content_limit}
+    FROM assets WHERE id = $3
+    """
+
+    case Repo.query(query, [secret, marker, asset_id], log: false) do
+      {:ok, %{rows: [flags]}} -> first_too_long(flags)
+      _ -> {:error, :redaction_failed}
+    end
+  end
+
+  # The flags come back in the order of @column_limits, then the revision content.
+  defp first_too_long(flags) do
+    names = Enum.map(@column_limits, &elem(&1, 0)) ++ [:content]
+
+    case Enum.find(Enum.zip(names, flags), fn {_name, flag} -> flag end) do
+      nil -> :ok
+      {name, true} -> {:error, {:field_too_long, name}}
+    end
+  end
+
+  defp field_label(:content), do: "text of a revision (64 KiB)"
+  defp field_label(:title), do: "name (120 characters)"
+  defp field_label(:summary), do: "description (500 characters)"
+  defp field_label(:usage_notes), do: "usage notes (4,000 characters)"
+  defp field_label(:execution_notes), do: "notes on where it runs (1,000 characters)"
+  defp field_label(:external_url), do: "link (2,048 characters)"
+  defp field_label(:endpoint_url), do: "connector address (2,048 characters)"
+  defp field_label(:data_touched), do: "data statement (1,000 characters)"
 
   defp count(query, params) do
     case Repo.query(query, params, log: false) do
@@ -483,24 +567,37 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
   end
 
   defp rewrite_asset_fields(asset_id, secret, marker, replacements) do
-    if Enum.any?(
-         ["usage_notes", "execution_notes", "external_url"],
-         &Map.has_key?(replacements, &1)
-       ) do
+    columns = Enum.filter(@columns, &Map.has_key?(replacements, Atom.to_string(&1)))
+
+    with :ok <- rewrite_columns(asset_id, secret, marker, columns) do
+      remove_tags(asset_id, secret, replacements)
+    end
+  end
+
+  defp rewrite_columns(_asset_id, _secret, _marker, []), do: :ok
+
+  defp rewrite_columns(asset_id, secret, marker, columns) do
+    sets = Enum.map_join(columns, ", ", &"#{&1} = replace(#{&1}, $1, $2)")
+
+    rewrite_result(
+      Repo.query(
+        "UPDATE assets SET #{sets} WHERE id = $3",
+        [secret, marker, Ecto.UUID.dump!(asset_id)],
+        log: false
+      )
+    )
+  end
+
+  defp remove_tags(asset_id, secret, replacements) do
+    if Map.has_key?(replacements, "tags") do
       rewrite_result(
         Repo.query(
           """
           UPDATE assets
-          SET usage_notes = replace(usage_notes, $1, $2),
-              execution_notes = replace(execution_notes, $1, $2),
-              external_url = replace(external_url, $1, $2)
-          WHERE id = $3 AND (
-            position($1 in COALESCE(usage_notes, '')) > 0 OR
-            position($1 in COALESCE(execution_notes, '')) > 0 OR
-            position($1 in COALESCE(external_url, '')) > 0
-          )
+          SET tags = ARRAY(SELECT t FROM unnest(tags) t WHERE position($1 in t) = 0)
+          WHERE id = $2
           """,
-          [secret, marker, Ecto.UUID.dump!(asset_id)],
+          [tag_needle(secret), Ecto.UUID.dump!(asset_id)],
           log: false
         )
       )
@@ -567,6 +664,10 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
     end)
   end
 
+  # ponytail: the append-only triggers let rewrites through when the transaction-local setting
+  # `idavoll.redaction` is on, and only this module sets it. Ceiling: any code with the
+  # application's database role could set it too. Upgrade path: run the rewrites as a separate,
+  # restricted database role (or a SECURITY DEFINER function) that alone may update the tables.
   defp with_redaction_flag(rewrite_fun) do
     with {:ok, previous} <- current_redaction_flag(),
          :ok <- sql_result(Repo.query("SAVEPOINT #{@redaction_savepoint}", [], log: false)) do
