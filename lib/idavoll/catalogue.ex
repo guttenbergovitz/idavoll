@@ -16,6 +16,8 @@ defmodule Idavoll.Catalogue do
     AssetRedaction,
     Category,
     GovernanceAccess,
+    GovernanceAccessRevocation,
+    GovernanceContentRead,
     IdempotencyKey,
     PendingAction,
     Platform,
@@ -232,6 +234,36 @@ defmodule Idavoll.Catalogue do
 
   @doc "All assets, metadata only, for governance admins (spec 0006, section 1). Filters: `:visibility`, `:lifecycle`, `:platform_id`, `:category_id` and `:flagged` (on a currently prohibited platform, derived)."
   def list_governance_assets(%Scope{} = scope, filters \\ %{}) do
+    scope |> governance_query(filters) |> Ash.read()
+  end
+
+  @governance_page_size 50
+
+  @doc """
+  One page of `list_governance_assets/2`, newest first (bead idavoll-2be.26): `%{assets:,
+  page:, pages:, total:}`. Pages start at 1; a page past the end is the last page.
+
+  ponytail: offset pagination. Ceiling: deep pages get slower and an asset added while paging
+  shifts the rest by one. Upgrade path: keyset pagination on `inserted_at` and `id`.
+  """
+  def page_governance_assets(%Scope{} = scope, filters \\ %{}, page \\ 1) do
+    query = governance_query(scope, filters)
+
+    with {:ok, total} <- Ash.count(query) do
+      pages = max(div(total + @governance_page_size - 1, @governance_page_size), 1)
+      page = page |> max(1) |> min(pages)
+
+      with {:ok, assets} <-
+             query
+             |> Ash.Query.offset((page - 1) * @governance_page_size)
+             |> Ash.Query.limit(@governance_page_size)
+             |> Ash.read() do
+        {:ok, %{assets: assets, page: page, pages: pages, total: total}}
+      end
+    end
+  end
+
+  defp governance_query(scope, filters) do
     Asset
     |> Ash.Query.for_read(:governance_index, %{}, Scope.ash_opts(scope))
     |> filter_visibility(filters[:visibility])
@@ -240,7 +272,6 @@ defmodule Idavoll.Catalogue do
     |> filter_category(filters[:category_id])
     |> filter_flagged(filters[:flagged])
     |> Ash.Query.load([:platform, :category])
-    |> Ash.read()
   end
 
   defp filter_platform(query, nil), do: query
@@ -437,11 +468,68 @@ defmodule Idavoll.Catalogue do
     |> Ash.read()
   end
 
-  @doc "Who opened which grant and why, for governance admins only."
+  @doc "Who opened which grant and why, with its revocation and reads, for governance admins only."
   def list_governance_accesses(%Scope{} = scope, asset_id) do
     GovernanceAccess
     |> Ash.Query.for_read(:for_asset, %{asset_id: asset_id}, Scope.ash_opts(scope))
+    |> Ash.Query.load([:revocation, :reads])
     |> Ash.read()
+  end
+
+  @doc """
+  Ends a grant before it expires (bead idavoll-2be.26). Recorded as its own row, since grants are
+  append-only. Any governance administrator may end any grant; ending one twice is refused.
+  """
+  def revoke_governance_access(%Scope{} = scope, access_id) do
+    GovernanceAccessRevocation
+    |> Ash.Changeset.for_create(
+      :revoke,
+      %{access_id: access_id, channel: to_string(scope.channel)},
+      Scope.ash_opts(scope)
+    )
+    |> Ash.create()
+  end
+
+  @doc """
+  The scope user's own grant for an asset that is open now: not expired and not ended. `nil`
+  when there is none.
+  """
+  def active_governance_access(%Scope{user: %{id: admin_id}} = scope, asset_id) do
+    case list_governance_accesses(scope, asset_id) do
+      {:ok, accesses} ->
+        now = DateTime.utc_now()
+
+        Enum.find(accesses, fn access ->
+          access.admin_id == admin_id and is_nil(access.revocation) and
+            DateTime.compare(access.expires_at, now) == :gt
+        end)
+
+      _ ->
+        nil
+    end
+  end
+
+  def active_governance_access(_scope, _asset_id), do: nil
+
+  @doc """
+  Records that the administrator actually read content under their open grant (bead
+  idavoll-2be.26): `:view` on the governance page or `:download` of a file. Without an open grant
+  nothing is recorded, since nothing could be read.
+  """
+  def record_governance_read(%Scope{} = scope, asset_id, kind) when kind in [:view, :download] do
+    case active_governance_access(scope, asset_id) do
+      nil ->
+        {:error, :no_active_access}
+
+      access ->
+        GovernanceContentRead
+        |> Ash.Changeset.for_create(
+          :record,
+          %{access_id: access.id, kind: kind},
+          Scope.ash_opts(scope)
+        )
+        |> Ash.create()
+    end
   end
 
   @doc "The scope user's own assets, newest first, including retired ones (spec 0002)."

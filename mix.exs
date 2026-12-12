@@ -4,7 +4,7 @@ defmodule Idavoll.MixProject do
   def project do
     [
       app: :idavoll,
-      version: "0.11.0",
+      version: "0.12.0",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
@@ -129,7 +129,9 @@ defmodule Idavoll.MixProject do
         "credo --strict",
         "sobelow --config",
         "test",
-        "dialyzer"
+        "dialyzer",
+        # Known advisories in locked dependencies (0.11.0 found two only through `task audit`).
+        "cmd mix hex.audit"
       ]
     ]
   end
