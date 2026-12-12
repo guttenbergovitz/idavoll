@@ -79,6 +79,8 @@ Dependencies are added only for a documented need. Prefer the standard library, 
 
 Semantic Versioning, with the version in `mix.exs`. Before 1.0.0 a minor version may break things.
 
+Release only from a green `develop`: push it, then check CI (`gh run list --branch develop --limit 1`, or `gh run watch <id> --exit-status`). A green local `mix precommit` is not enough, because CI builds on a clean runner. 0.13.0 to 0.13.2 shipped while CI was red.
+
 ```sh
 git flow release start X.Y.Z
 # bump mix.exs, move Unreleased in CHANGELOG.md to "## [X.Y.Z] - YYYY-MM-DD", commit
