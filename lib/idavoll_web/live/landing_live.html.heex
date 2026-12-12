@@ -1,10 +1,7 @@
 <Layouts.app flash={@flash} current_scope={@current_scope}>
-  <%!-- Public landing for visitors who are not signed in. No auth exists yet (Phase 0), so no login CTA. --%>
+  <%!-- Public landing for visitors who are not signed in. Signed-in people are sent to Find. --%>
   <section id="landing-hero" class="mx-auto max-w-6xl px-6 py-24">
     <div class="max-w-2xl">
-      <p class="mb-6 inline-block border border-neutral-300 px-3 py-1 text-xs uppercase tracking-widest text-neutral-500 dark:border-neutral-700">
-        Early development · Phase 0
-      </p>
       <h1 class="text-5xl font-thin leading-tight tracking-tight">
         Create. Share. <br />
         <span class="font-normal">Govern.</span>

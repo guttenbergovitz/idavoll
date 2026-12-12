@@ -33,7 +33,7 @@ Non-administrators who open a governance address are sent to the home page with 
 
 ## Teams and memberships (`/teams`)
 
-The page is titled "My Team" in the navigation and "Teams" on the page. Every signed-in person can read all teams and their members.
+The page is called "Teams" in the navigation and "Teams and their members" on the page. Every signed-in person can read all teams and their members.
 
 | Action | Who can do it |
 | --- | --- |

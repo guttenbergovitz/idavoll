@@ -28,3 +28,13 @@ Ravner has a mature design system (Synergy): hairline borders, a neutral grey sc
 - New screens start from `<.page>` and existing components. Deviations from the frame need a reason in review.
 - Tokens drift from Ravner unless someone checks. Track Ravner's `app.css` token changes when touching shared tokens.
 - Components are cheap to change now and costly to standardise later, so keep them few and documented in code (`@doc`).
+
+## Amendment 1 (2026-12-12): readable forms and body text
+
+Spec 0015 (owner decision) changes point 1 for forms and body text, because most Idavoll users do not work in IT:
+
+- Form field labels are sentence case, normal weight, at least 14 px, `neutral-700` (`neutral-200` dark).
+- Body text, hints and warnings are at least 14 px and no lighter than `neutral-600` (`neutral-300` dark). `text-2xs` is for metadata such as dates and counts only.
+- Uppercase tracked micro-labels stay for section headings and eyebrows, so Idavoll still looks like Ravner's family.
+
+The shared components (`CoreComponents`, `Layouts` and the form components) carry the change, so governance pages pick it up without a redesign.

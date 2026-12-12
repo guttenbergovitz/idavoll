@@ -204,7 +204,7 @@ defmodule IdavollWeb.CoreComponents do
     |> input()
   end
 
-  @field_class "border border-neutral-300 bg-white px-3 py-2 text-sm font-light outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-neutral-100"
+  @field_class "border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-neutral-100"
   @field_error "border-red-600 dark:border-red-500"
 
   def input(%{type: "hidden"} = assigns) do
@@ -229,7 +229,7 @@ defmodule IdavollWeb.CoreComponents do
           disabled={@rest[:disabled]}
           form={@rest[:form]}
         />
-        <span class="flex items-center gap-2 text-sm font-light">
+        <span class="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
           <input
             type="checkbox"
             id={@id}
@@ -252,7 +252,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-2xs uppercase tracking-widest text-neutral-500">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
         <select
           id={@id}
           name={@name}
@@ -275,7 +275,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-2xs uppercase tracking-widest text-neutral-500">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
         <textarea
           id={@id}
           name={@name}
@@ -298,7 +298,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-2xs uppercase tracking-widest text-neutral-500">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
         <input
           type={@type}
           name={@name}
@@ -319,7 +319,7 @@ defmodule IdavollWeb.CoreComponents do
   # Helper used by inputs to generate form errors
   defp error(assigns) do
     ~H"""
-    <p class="mt-1.5 flex items-center gap-2 text-sm font-light text-red-600 dark:text-red-400">
+    <p class="mt-1.5 flex items-center gap-2 text-sm text-red-700 dark:text-red-400">
       <.icon name="lucide-circle-exclamation-point" class="size-4" />
       {render_slot(@inner_block)}
     </p>
@@ -488,7 +488,7 @@ defmodule IdavollWeb.CoreComponents do
           <p
             :if={@lede}
             id={@lede_id}
-            class="mt-4 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400"
+            class="mt-4 max-w-xl text-base font-light leading-relaxed text-neutral-600 dark:text-neutral-300"
           >
             {@lede}
           </p>
