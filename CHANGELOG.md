@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-12
+
+Complete documentation by audience, and corrected "How it works" copy.
+
 ### Added
 - Guides for each audience: a user guide, an MCP guide with the full tool reference, an administrator guide, a configuration reference for every environment variable, and a development guide. The README links to them by task.
 
