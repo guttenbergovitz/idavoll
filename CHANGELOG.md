@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Documentation: the Ravner integration contracts are verified and written down (`documentation/architecture/ravner-integration-contracts.md`), the access methods are checked against GitHub Copilot Spaces, Power Apps, Power Automate, Slack and Teams, and the README, roadmap and documentation index describe what is built today.
+
 ## [0.13.0] - 2026-12-12
 
 Compile-time enforcement of the web and core layers.

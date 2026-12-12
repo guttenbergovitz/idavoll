@@ -119,10 +119,31 @@ No additional infrastructure beyond PostgreSQL and Oban.
 - OpenAI, "Creating a GPT": https://help.openai.com/en/articles/8554397-creating-a-gpt (retirement notice, sharing and workspace limits).
 - Anthropic, "Project visibility and sharing": https://support.claude.com/en/articles/9519189-project-visibility-and-sharing (organisation, invite and group sharing; owners can disable sharing).
 - Microsoft, "Share agents with other users": https://learn.microsoft.com/en-us/microsoft-copilot-studio/admin-share-bots (per-user licence, security groups, identity-bound connections).
+- GitHub Docs, "Collaborating with others using GitHub Copilot Spaces": https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/copilot-spaces/collaborate-with-others (organisation and personal sharing, roles, link sharing).
+- Microsoft, "Share a canvas app with your organization": https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/share-app, and "Security in Microsoft Dataverse": https://learn.microsoft.com/en-us/power-platform/admin/wp-security (users and security groups, Dataverse roles).
+- Microsoft, "Guide to cloud flow sharing and permissions": https://learn.microsoft.com/en-us/power-automate/guide-to-cloud-flow-sharing-permissions, and "Manage shared flows with users outside an environment": https://learn.microsoft.com/en-us/power-automate/manage-shared-flows-with-users-outside-environment (co-owner and run-only, own connections, environment membership).
+- Slack Help Center, "Manage app approval for your workspace": https://slack.com/help/articles/222386767-Manage-app-approval-for-your-workspace, and "Add apps to your Slack workspace": https://slack.com/help/articles/202035138 (approval, requests, restricted apps).
+- Microsoft, "Manage custom app policies and settings": https://learn.microsoft.com/en-us/microsoftteams/teams-custom-app-policies-and-settings, and "Overview of app policies": https://learn.microsoft.com/en-us/microsoftteams/app-policies (custom app upload and admin approval).
 
-## 7. Platforms not yet checked
+## 7. Remaining platforms (checked 2026-12-12, bead `idavoll-cqa`)
 
-Only OpenAI, Anthropic and Microsoft Copilot Studio were read for this document. The access-method vocabulary and prerequisite fields are therefore based on three platforms and are provisional. Still to check before the model is final (tracked in beads): Google Gemini Gems, GitHub Copilot, Power Apps and Power Automate, Zapier and n8n, and bot installation in Slack and Microsoft Teams. Record findings here with source URLs and adjust sections 3.1 and 3.2 if they do not fit.
+Gemini Gems, Zapier and n8n were checked for the use guides in spec 0011 (sources there). The remaining platforms were read from vendor documentation on 2026-12-12:
+
+| Platform | How a colleague gets it | What gates access | Fits as |
+| --- | --- | --- | --- |
+| GitHub Copilot Spaces | Organisation-owned spaces are shared with members, teams or a base role (viewer, editor, admin). Personal spaces can be shared with users or with anyone who has the link. Viewers only see the sources they can already reach. | GitHub organisation membership, Copilot access, access to the repositories the space draws on. | Open link. Prerequisites: account, group. |
+| Power Apps (canvas apps) | The maker shares the app with users or an Entra ID security group, as user or co-owner. | A Power Apps licence that matches the app, Dataverse security roles for Dataverse data, and access to the app's connections and data. | Open link. Prerequisites: licence, group. |
+| Power Automate (cloud flows) | Shared as co-owner (edit) or run-only user, or exported as a package that the colleague imports into their own environment. | Environment membership (required since June 2025), and connections: run-only users may have to bring their own connection. | Open link, or Download for an exported package. Prerequisites: group, account. |
+| Slack apps and bots | A member installs or adds the app. When the workspace requires app approval, the member requests it and a workspace owner approves it. Restricted apps cannot be requested. | Workspace or organisation app approval. | Join or invite, or Follow instructions. Prerequisite: other ("needs admin approval"). |
+| Microsoft Teams apps and bots | A custom app is uploaded by a user if the setup policy allows it, or submitted to the organisation's catalogue for admin approval. | Teams app permission and setup policies set by the admin. | Join or invite, or Follow instructions. Prerequisite: other ("needs admin approval"). |
+
+Conclusions:
+
+- **Access methods.** The seven access methods in section 3.1 cover every platform checked. No new method is needed. Power Automate's two routes, run the shared flow or import a copy, map to Open link and Download.
+- **Licence, group and account.** These prerequisite kinds cover the Microsoft and GitHub cases. Power Platform environment membership and Copilot Spaces organisation membership are both "group".
+- **Admin approval is a recurring gate without its own kind.** Slack app approval, Teams app policies, Claude's switch for project sharing and Gemini's Drive sharing rules all mean "an administrator must allow this first". Today the owner records it as `other`, which search cannot tell apart from anything else. Proposed: add an `admin_approval` prerequisite kind when an owner or a search use case needs to filter on it. Until then `other` with a clear description is enough.
+- **Own connections.** Zapier, Make, n8n and Power Automate (run-only, "Provided by run-only user") all make the colleague connect their own accounts. That is an `account` prerequisite. The use guides already tell the user to connect their own accounts.
+- **Platforms.** Power Apps, Power Automate, GitHub, Slack and Teams are not in the default platform list. Administrators can add them (ADR 0012). They have no vendor-specific use guide yet, so the general guide applies.
 
 ## 8. Open questions
 
