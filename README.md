@@ -89,4 +89,4 @@ Decisions and their reasoning are in `documentation/adr/`.
 
 ## Licence
 
-No licence file yet, same as Ravner: all rights reserved until the project owner decides (see `documentation/adr/` and beads).
+MIT, see [`LICENSE`](LICENSE). Copyright (c) 2026 Krzysztof Krzyś. The decision is recorded in [ADR 0013](documentation/adr/0013-mit-licence.md).

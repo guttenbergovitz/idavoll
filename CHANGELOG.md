@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-12
+
+MIT licence.
+
+### Changed
+- Idavoll is now released under the MIT licence (`LICENSE`, ADR 0013). Until now the repository had no licence, which meant all rights reserved.
+
 ## [0.10.0] - 2026-12-12
 
 Checked "How to use it" steps for nine vendors.
