@@ -18,6 +18,9 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
 
   @redaction_savepoint "idavoll_redaction_rewrites"
 
+  # Same pattern as ArtifactStorage.Postgres, for the stored control-character flag.
+  @suspicious "[\\x01-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F\\u202A-\\u202E\\u2066-\\u2069]"
+
   # Field limits a rewrite must respect, because the marker can be longer than the secret.
   @content_limit 65_536
   @column_limits %{
@@ -509,11 +512,13 @@ defmodule Idavoll.Catalogue.Changes.RedactSecret do
                  UPDATE asset_artifacts
                  SET data = convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8'),
                      size_bytes = octet_length(convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8')),
-                     sha256 = sha256(convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8'))
+                     sha256 = sha256(convert_to(replace(convert_from(data, 'UTF8'), $1, $2), 'UTF8')),
+                     text_length = char_length(replace(convert_from(data, 'UTF8'), $1, $2)),
+                     text_suspicious = replace(convert_from(data, 'UTF8'), $1, $2) ~ $5
                  WHERE asset_id = $3 AND media_type = ANY($4)
                    AND position(convert_to($1, 'UTF8') in data) > 0
                  """,
-                 [secret, marker, asset_id, ArtifactFile.text_media_types()],
+                 [secret, marker, asset_id, ArtifactFile.text_media_types(), @suspicious],
                  log: false
                )
              ) do

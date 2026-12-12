@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- Text files store their length and whether they contain control characters, so an assistant reading a long file in chunks no longer makes Idavoll count and scan the whole file for every chunk.
+
 ## [0.9.1] - 2026-12-12
 
 Redaction hardening and a database cap on new files.
