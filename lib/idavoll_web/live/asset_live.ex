@@ -33,6 +33,7 @@ defmodule IdavollWeb.AssetLive do
          |> assign_revision(List.first(asset.revisions))
          |> assign(:redact_form, Redaction.empty_form())
          |> assign(:redact_nonce, 0)
+         |> assign(:leak_open, false)
          |> assign_teams()
          |> assign_redactions()}
 
@@ -159,8 +160,11 @@ defmodule IdavollWeb.AssetLive do
           put_flash(socket, :error, Redaction.error_message(error))
       end
 
-    {:noreply, reset_redact_form(socket)}
+    {:noreply, socket |> reset_redact_form() |> assign(:leak_open, true)}
   end
+
+  def handle_event("toggle_leak", _params, socket),
+    do: {:noreply, update(socket, :leak_open, &(!&1))}
 
   def handle_event("share", params, socket) do
     scope = socket.assigns.current_scope
@@ -228,6 +232,10 @@ defmodule IdavollWeb.AssetLive do
 
   defp blank_to_nil(_), do: nil
 
+  defp visibility_label(:private, true), do: "Private: only you can see it"
+  defp visibility_label(:private, false), do: "Private"
+  defp visibility_label(_shared, _owner?), do: "Shared with teams"
+
   @impl true
   # Owners can open earlier revisions (spec 0002). Others always see the current one.
   def handle_params(
@@ -260,7 +268,7 @@ defmodule IdavollWeb.AssetLive do
         <:meta>
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>
           <span class="text-neutral-300 dark:text-neutral-600">·</span>
-          <span id="asset-visibility">{if @asset.visibility == :private, do: "Private", else: "Shared"}</span>
+          <span id="asset-visibility">{visibility_label(@asset.visibility, @owner?)}</span>
           <span class="text-neutral-300 dark:text-neutral-600">·</span>
           <span id="asset-lifecycle" class="capitalize">{@asset.lifecycle}</span>
           <span
@@ -269,6 +277,7 @@ defmodule IdavollWeb.AssetLive do
           >
             Not reviewed
           </span>
+          <span id="asset-not-reviewed-note" class="text-neutral-500">nobody has checked it yet</span>
           <.tag_links tags={@asset.tags} id="asset-tags" />
         </:meta>
         <:actions>
@@ -339,6 +348,18 @@ defmodule IdavollWeb.AssetLive do
 
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
+            <section :if={@asset.prerequisites != []} id="asset-prerequisites">
+              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                You will need
+              </h2>
+              <ul class="space-y-1 text-sm leading-relaxed">
+                <li :for={p <- @asset.prerequisites} class="flex gap-2">
+                  <.icon name="lucide-check" class="mt-0.5 size-4 shrink-0 text-neutral-500" />
+                  {p.description}
+                </li>
+              </ul>
+            </section>
+
             <section id="how-to-use" aria-labelledby="how-to-use-title">
               <h2
                 id="how-to-use-title"
@@ -442,7 +463,7 @@ defmodule IdavollWeb.AssetLive do
             <div :if={@revision && !@artifact} id="asset-content">
               <div class="mb-3 flex items-center justify-between">
                 <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
-                  Snippet · revision {@revision.number}
+                  The text · revision {@revision.number}
                 </h2>
                 <span class="flex gap-2">
                   <a
@@ -517,6 +538,54 @@ defmodule IdavollWeb.AssetLive do
           </div>
 
           <aside class="space-y-8 border-t border-neutral-200 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8 dark:border-neutral-800">
+            <form
+              :if={@owner? and @asset.lifecycle != :retired}
+              id="share-form"
+              phx-submit="share"
+              class="space-y-3"
+            >
+              <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Who can see it</h2>
+              <p :if={@my_teams == []} class="text-sm font-light text-neutral-500">
+                You are not in a team yet. <.link
+                  navigate={~p"/teams"}
+                  class="underline underline-offset-2"
+                >See teams</.link>.
+              </p>
+              <label :for={t <- @my_teams} class="flex items-center gap-2 text-sm font-light">
+                <input
+                  type="checkbox"
+                  name="team_ids[]"
+                  value={t.id}
+                  checked={t.id in @shared_ids}
+                  id={"share-team-#{t.id}"}
+                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                /> Everyone in {t.name}
+              </label>
+              <.button :if={@my_teams != []} class="w-full">Save sharing</.button>
+              <p class="text-sm text-neutral-600 dark:text-neutral-300">
+                Untick every team to keep it to yourself.
+              </p>
+            </form>
+            <div>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Area</h2>
+              <.link
+                id="asset-category"
+                navigate={~p"/discover?#{%{category: @asset.category.key}}"}
+                class="text-sm font-light underline-offset-4 hover:underline"
+              >
+                {@asset.category.name}
+              </.link>
+            </div>
+            <div>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Made with</h2>
+              <p id="asset-platform" class="text-sm font-light">{@asset.platform.name}</p>
+            </div>
+            <div>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Runs in</h2>
+              <p class="text-sm font-light">
+                {AssetLabels.environment(@asset.execution_environment)}
+              </p>
+            </div>
             <div :if={@usage} id="asset-usage-counts">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
                 Last 30 days
@@ -537,53 +606,6 @@ defmodule IdavollWeb.AssetLive do
                 Clicks inside Idavoll by other people. They show interest, not that it worked or who used it.
               </p>
             </div>
-            <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Category</h2>
-              <.link
-                id="asset-category"
-                navigate={~p"/discover?#{%{category: @asset.category.key}}"}
-                class="text-sm font-light underline-offset-4 hover:underline"
-              >
-                {@asset.category.name}
-              </.link>
-            </div>
-            <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Platform</h2>
-              <p id="asset-platform" class="text-sm font-light">{@asset.platform.name}</p>
-            </div>
-            <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Runs in</h2>
-              <p class="text-sm font-light">
-                {AssetLabels.environment(@asset.execution_environment)}
-              </p>
-            </div>
-            <form
-              :if={@owner? and @asset.lifecycle != :retired}
-              id="share-form"
-              phx-submit="share"
-              class="space-y-3"
-            >
-              <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Share with</h2>
-              <p :if={@my_teams == []} class="text-sm font-light text-neutral-500">
-                You are not in a team yet. <.link
-                  navigate={~p"/teams"}
-                  class="underline underline-offset-2"
-                >See teams</.link>.
-              </p>
-              <label :for={t <- @my_teams} class="flex items-center gap-2 text-sm font-light">
-                <input
-                  type="checkbox"
-                  name="team_ids[]"
-                  value={t.id}
-                  checked={t.id in @shared_ids}
-                  id={"share-team-#{t.id}"}
-                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
-                />
-                {t.name}
-              </label>
-              <.button :if={@my_teams != []} class="w-full">Save sharing</.button>
-              <p class="text-xs font-light text-neutral-500">Untick every team to make it private.</p>
-            </form>
             <div :if={@owner? and length(@asset.revisions) > 1} id="asset-revisions">
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Revisions</h2>
               <ul class="space-y-1 text-sm font-light">
@@ -605,10 +627,24 @@ defmodule IdavollWeb.AssetLive do
                 </li>
               </ul>
             </div>
-            <div :if={@owner?} id="asset-redaction">
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
-                Redact a secret
-              </h2>
+            <button
+              :if={@owner?}
+              type="button"
+              id="leak-toggle"
+              phx-click="toggle_leak"
+              aria-expanded={to_string(@leak_open)}
+              aria-controls="asset-redaction"
+              class="flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+            >
+              <.icon
+                name={if @leak_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
+                class="size-4"
+              /> Something leaked?
+            </button>
+            <div :if={@owner?} id="asset-redaction" hidden={!@leak_open} class="-mt-4">
+              <p class="mb-3 text-sm text-neutral-600 dark:text-neutral-300">
+                Pasted a password or key by mistake? Remove it from every revision here, then change it where it came from.
+              </p>
               <p
                 :if={@artifact && !@preview}
                 id="redaction-binary-note"
@@ -621,17 +657,6 @@ defmodule IdavollWeb.AssetLive do
                 Redaction history
               </h3>
               <.redaction_history id="redaction-history" redactions={@redactions} />
-            </div>
-            <div id="asset-prerequisites">
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
-                You will need
-              </h2>
-              <p :if={@asset.prerequisites == []} class="text-sm font-light text-neutral-500">
-                Nothing listed.
-              </p>
-              <ul class="space-y-1 text-sm font-light">
-                <li :for={p <- @asset.prerequisites}>— {p.description}</li>
-              </ul>
             </div>
           </aside>
         </section>
