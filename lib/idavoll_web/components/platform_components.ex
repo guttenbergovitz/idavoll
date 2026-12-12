@@ -88,7 +88,7 @@ defmodule IdavollWeb.PlatformComponents do
     <p
       :if={@platform && @platform.status == :review}
       id="platform-note"
-      class="-mt-2 mb-4 flex items-start gap-2 text-xs font-light text-neutral-500"
+      class="-mt-2 mb-4 flex items-start gap-2 text-sm text-neutral-600 dark:text-neutral-300"
     >
       <.icon name="lucide-info" class="size-4 shrink-0" />
       {@platform.name} is still being reviewed by your governance team. You can register here; the rules may change.

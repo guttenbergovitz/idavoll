@@ -41,7 +41,7 @@ defmodule IdavollWeb.TagComponents do
       <p
         :if={@suggestions != []}
         id={"#{@id_prefix}-tag-suggestions"}
-        class="-mt-2 mb-4 text-xs font-light text-neutral-500"
+        class="-mt-2 mb-4 text-sm text-neutral-600 dark:text-neutral-300"
       >
         In use: {Enum.join(Enum.take(@suggestions, 12), ", ")}
       </p>

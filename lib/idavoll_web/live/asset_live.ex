@@ -367,7 +367,7 @@ defmodule IdavollWeb.AssetLive do
               >
                 How to use it
               </h2>
-              <ol class="space-y-2 text-sm font-light leading-relaxed">
+              <ol class="space-y-2 text-base leading-relaxed">
                 <li
                   :for={{step, index} <- Enum.with_index(@guide.steps, 1)}
                   class="flex gap-3"
@@ -376,7 +376,7 @@ defmodule IdavollWeb.AssetLive do
                   <span>{step}</span>
                 </li>
               </ol>
-              <p id="how-to-use-source" class="mt-3 text-2xs font-light text-neutral-500">
+              <p id="how-to-use-source" class="mt-3 text-sm text-neutral-600 dark:text-neutral-300">
                 <%= if @guide.verified_on do %>
                   Checked on
                   <time datetime={Date.to_iso8601(@guide.verified_on)}>{Calendar.strftime(
@@ -602,7 +602,7 @@ defmodule IdavollWeb.AssetLive do
                 <dt class="text-neutral-500">Read by an assistant</dt>
                 <dd id="usage-mcp" class="text-right">{@usage.mcp}</dd>
               </dl>
-              <p class="mt-2 text-2xs font-light text-neutral-500">
+              <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
                 Clicks inside Idavoll by other people. They show interest, not that it worked or who used it.
               </p>
             </div>
