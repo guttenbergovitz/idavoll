@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-12
+
+Ending governance grants early, a log of content reads, and a paged governance overview.
+
 ### Added
 - Governance administrators can end a content grant before it expires, their own or a colleague's. The access log shows when a grant was ended and by whom, and every time content was actually read under it (shown on the page or downloaded).
 - The governance overview shows 50 assets a page.
