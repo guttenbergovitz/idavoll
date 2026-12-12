@@ -45,7 +45,7 @@ defmodule IdavollWeb.UserAuth do
 
   def redirect_if_signed_in(conn, _opts) do
     if signed_in?(conn.assigns[:current_scope]) do
-      conn |> redirect(to: ~p"/my-apps") |> halt()
+      conn |> redirect(to: ~p"/discover") |> halt()
     else
       conn
     end
@@ -90,11 +90,12 @@ defmodule IdavollWeb.UserAuth do
     # can turn "/\t/evil.example" into "//evil.example" (security review 0001, F9).
     if String.starts_with?(rest, ["/", "\\"]) or String.contains?(path, "\\") or
          path =~ ~r/[\x00-\x1f\x7f]/,
-       do: ~p"/my-apps",
+       do: ~p"/discover",
        else: path
   end
 
-  def safe_return_to(_), do: ~p"/my-apps"
+  # Find is home for signed-in people (spec 0015, section 4).
+  def safe_return_to(_), do: ~p"/discover"
 
   defp renew_session(conn) do
     delete_csrf_token()

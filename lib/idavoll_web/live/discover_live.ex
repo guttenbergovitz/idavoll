@@ -96,6 +96,11 @@ defmodule IdavollWeb.DiscoverLive do
         title="What colleagues share"
         lede="Tools, scripts, prompts and apps shared with your teams. Check before you build another one."
       >
+        <:actions>
+          <.button id="discover-share" variant="primary" navigate={~p"/assets/new"}>
+            <.icon name="lucide-plus" class="size-4" /> Share something you made
+          </.button>
+        </:actions>
         <.form
           for={@form}
           id="discover-search"

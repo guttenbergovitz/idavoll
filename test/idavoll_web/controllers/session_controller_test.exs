@@ -10,13 +10,13 @@ defmodule IdavollWeb.SessionControllerTest do
     assert html =~ ~s(id="dev-sign-in-form")
   end
 
-  test "dev sign-in starts a session and lands on My Apps", %{conn: conn} do
+  test "dev sign-in starts a session and lands on Find", %{conn: conn} do
     conn = post(conn, ~p"/dev/sign-in", %{"email" => "ada@example.com"})
-    assert redirected_to(conn) == ~p"/my-apps"
+    assert redirected_to(conn) == ~p"/discover"
     assert get_session(conn, :user_token)
 
-    conn = conn |> recycle() |> get(~p"/my-apps")
-    assert html_response(conn, 200) =~ "What you added"
+    conn = conn |> recycle() |> get(~p"/discover")
+    assert html_response(conn, 200) =~ "What colleagues share"
   end
 
   test "signed-out visitors are sent to sign-in and come back afterwards", %{conn: conn} do
@@ -52,7 +52,7 @@ defmodule IdavollWeb.SessionControllerTest do
           "/\t/evil.example",
           nil
         ] do
-      assert UserAuth.safe_return_to(bad) == "/my-apps"
+      assert UserAuth.safe_return_to(bad) == "/discover"
     end
   end
 

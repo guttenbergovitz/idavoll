@@ -46,7 +46,10 @@ defmodule IdavollWeb.Layouts do
         class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-4"
       >
         <div class="flex flex-wrap items-center gap-x-10 gap-y-2">
-          <.link navigate={~p"/"} class="shrink-0 text-lg font-light uppercase tracking-[0.2em]">
+          <.link
+            navigate={if @current_scope, do: ~p"/discover", else: ~p"/"}
+            class="shrink-0 text-lg font-light uppercase tracking-[0.2em]"
+          >
             idavoll
           </.link>
           <ul class="flex items-center gap-6 text-sm font-light tracking-wide">

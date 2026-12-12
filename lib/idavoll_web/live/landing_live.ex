@@ -48,6 +48,10 @@ defmodule IdavollWeb.LandingLive do
   ]
 
   @impl true
+  # The landing page is for people who are not signed in; everyone else starts at Find.
+  def mount(_params, _session, %{assigns: %{current_scope: %{user: %{}}}} = socket),
+    do: {:ok, push_navigate(socket, to: ~p"/discover")}
+
   def mount(_params, _session, socket) do
     {:ok,
      socket
