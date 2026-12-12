@@ -18,13 +18,14 @@ The aim is to make the sensible path the easy one, so people share things in the
 
 ## What it does today
 
-- **Register** snippets, external links and uploaded files (up to 5 MB), with a summary, usage notes and a full revision history.
-- **Share** with chosen teams, and browse or search what others have shared.
+- **Register** snippets, external links, uploaded files (up to 5 MB), skills and agents (zip, checked on upload) and connectors, with a summary, usage notes, a category, tags and a full revision history.
+- **Guide** colleagues with "How to use it" steps for the platform the asset was made on, with the vendor source and the date the steps were checked.
+- **Share** with chosen teams, and browse or search what others have shared. Owners see how often their asset was opened, copied or downloaded (counts only, never who).
 - **Use from an AI assistant** through MCP: Claude Code and Codex connect with a personal token, and clients that speak OAuth 2.1 can register themselves (not yet tested against a hosted assistant).
 - **Catch mistakes:** warns before saving text that looks like a password or API key, and can remove a leaked secret from every revision afterwards.
 - **Oversee:** governance administrators see every asset, who owns it and how it changed. Reading private content needs a stated reason and expires after 15 minutes.
 
-Not built yet: risk classification, policy checks, usage analytics, a Backstage exporter and the Ravner integration. Idavoll is in Phase 1 (see `documentation/roadmap.md`) and is not ready for production use. Each feature has a specification in `documentation/specifications/` that says what was built and how it was verified.
+Not built yet: risk classification, policy checks, usage analytics beyond per-asset counts, a Backstage exporter and the Ravner integration (its contracts are checked, see `documentation/architecture/ravner-integration-contracts.md`). Idavoll is in Phase 1 (see `documentation/roadmap.md`) and is not ready for production use. Each feature has a specification in `documentation/specifications/` that says what was built and how it was verified.
 
 ## Quick start
 

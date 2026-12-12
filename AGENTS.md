@@ -2,15 +2,16 @@
 
 Open-source, self-hosted Citizen Software Asset Management (CSAM) control plane: **Create. Share. Govern.** Elixir 1.19 / OTP 28, Phoenix 1.8, LiveView, Ecto, PostgreSQL (Oban added when the first durable job needs it). Sibling of `../ravner` (companion; optional integration, never a shared database).
 
-## Status: Phase 0 (foundations)
+## Status: Phase 1 (first vertical slice)
 
-Product stance (charter Amendment 1): enablement-first. Registration, sharing, discovery and actual access are the core journey, MCP is one interface among several, governance is progressive and mostly deferred. No domain code yet. Do **not** begin bulk implementation. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
+Product stance (charter Amendment 1): enablement-first. Registration, sharing, discovery and actual access are the core journey, MCP is one interface among several, governance is progressive and mostly deferred. The slice is built (see `documentation/roadmap.md` and `README.md`); Phase 2 governance and Phase 3 integrations have not started. Work from beads, one task at a time. Product mandate lives in `documentation/product/charter.md`; deviations need an ADR in `documentation/adr/`. Challenge the mandate where its assumptions are weak.
 
 ## Workflow & DX
 
 - Toolchain pinned in `.tool-versions` (mise/asdf). `task --list` shows every command; `task setup` bootstraps, `task dev` starts Postgres + Phoenix.
 - Local Postgres: `task compose-up` (host port **5433**, override with `IDAVOLL_DB_PORT`).
 - Finish every change with `mix precommit` (= `task precommit`): compile `--warnings-as-errors`, format check, `credo --strict`, `sobelow --config`, tests, dialyzer, `hex.audit`. Judge it by its exit status: after failing tests it still runs the later steps and prints dialyzer's "passed".
+- Layering is enforced by the `boundary` compiler: `IdavollWeb` may use `Idavoll` but not `Idavoll.Repo`, the core never calls `IdavollWeb` (except reading `IdavollWeb.Endpoint` config), and `Idavoll.Application` sits above both. After the first pull with boundary, run `mix compile --force` once.
 - Dependency audits: `task audit`. Add dependencies only with a documented requirement.
 - **Conventional Commits**: `feat|fix|refactor|perf|test|docs|chore|ci|build(scope): imperative summary` (<72 chars). Topic branches `feature|fix|chore|docs/<slug>` into `main`.
 - **Versioning**: Semantic Versioning, version in `mix.exs`. Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog sections: Added, Changed, Deprecated, Removed, Fixed, Security) in the same branch. Releases use `git flow release start X.Y.Z`: bump `mix.exs`, move Unreleased to `## [X.Y.Z] - YYYY-MM-DD`, tag `vX.Y.Z`.
