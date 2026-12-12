@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-12
+
+Container image and single-host deployment, a working HTTPS redirect for localhost, and patched dependencies.
+
 ### Added
 - Container image and single-host deployment: a Phoenix release `Dockerfile` (Debian slim, non-root, `tini`, OCI labels), `compose.prod.yml` with PostgreSQL that runs migrations before each start, `.env.prod.example`, `task image` with an SPDX SBOM, and `documentation/operations/deployment.md`.
 - Tests refuse a database that is not on this machine unless `ALLOW_REMOTE_TEST_DB=1`.
