@@ -348,7 +348,7 @@ defmodule Idavoll.Catalogue.Asset do
           id == ^arg(:id) and
             exists(
               governance_accesses,
-              admin_id == ^actor(:id) and expires_at > now()
+              admin_id == ^actor(:id) and expires_at > now() and not exists(revocation, true)
             )
         )
       )
@@ -524,7 +524,7 @@ defmodule Idavoll.Catalogue.Asset do
           ^actor(:role) == :governance_admin and
             exists(
               governance_accesses,
-              admin_id == ^actor(:id) and expires_at > now()
+              admin_id == ^actor(:id) and expires_at > now() and not exists(revocation, true)
             )
         )
       )

@@ -129,7 +129,9 @@ defmodule Idavoll.MixProject do
         "credo --strict",
         "sobelow --config",
         "test",
-        "dialyzer"
+        "dialyzer",
+        # Known advisories in locked dependencies (0.11.0 found two only through `task audit`).
+        "cmd mix hex.audit"
       ]
     ]
   end

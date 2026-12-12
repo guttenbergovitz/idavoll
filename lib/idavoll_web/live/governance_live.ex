@@ -17,7 +17,8 @@ defmodule IdavollWeb.GovernanceLive do
        |> assign(:form, to_form(%{}, as: :filters))
        |> assign(:platforms, platforms(socket))
        |> assign(:categories, categories(socket))
-       |> load(%{})}
+       |> assign(:params, %{})
+       |> load(1)}
     else
       {:ok,
        socket
@@ -28,10 +29,21 @@ defmodule IdavollWeb.GovernanceLive do
 
   @impl true
   def handle_event("filter", %{"filters" => params}, socket) do
-    {:noreply, socket |> assign(:form, to_form(params, as: :filters)) |> load(params)}
+    # A new filter starts again at the first page.
+    {:noreply,
+     socket |> assign(:form, to_form(params, as: :filters)) |> assign(:params, params) |> load(1)}
   end
 
-  defp load(socket, params) do
+  def handle_event("page", %{"page" => page}, socket) do
+    case Integer.parse(page) do
+      {page, ""} -> {:noreply, load(socket, page)}
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp load(socket, page) do
+    params = socket.assigns.params
+
     filters = %{
       visibility: atom(params["visibility"]),
       lifecycle: atom(params["lifecycle"]),
@@ -40,10 +52,11 @@ defmodule IdavollWeb.GovernanceLive do
       flagged: params["flagged"] == "true"
     }
 
-    {:ok, assets} = Catalogue.list_governance_assets(socket.assigns.current_scope, filters)
+    {:ok, %{assets: assets, page: page, pages: pages, total: total}} =
+      Catalogue.page_governance_assets(socket.assigns.current_scope, filters, page)
 
     socket
-    |> assign(:count, length(assets))
+    |> assign(count: total, page: page, pages: pages)
     |> stream(:assets, assets, reset: true, dom_id: &"governance-asset-#{&1.id}")
   end
 
@@ -191,6 +204,35 @@ defmodule IdavollWeb.GovernanceLive do
             </.link>
           </li>
         </ul>
+
+        <nav
+          :if={@pages > 1}
+          id="governance-pages"
+          aria-label="Pages"
+          class="mt-6 flex items-center justify-between text-xs"
+        >
+          <button
+            id="governance-previous"
+            type="button"
+            phx-click="page"
+            phx-value-page={@page - 1}
+            disabled={@page == 1}
+            class="cursor-pointer uppercase tracking-widest underline underline-offset-4 disabled:cursor-default disabled:no-underline disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <span id="governance-page-number" class="text-neutral-500">Page {@page} of {@pages}</span>
+          <button
+            id="governance-next"
+            type="button"
+            phx-click="page"
+            phx-value-page={@page + 1}
+            disabled={@page == @pages}
+            class="cursor-pointer uppercase tracking-widest underline underline-offset-4 disabled:cursor-default disabled:no-underline disabled:opacity-40"
+          >
+            Next
+          </button>
+        </nav>
       </.page>
     </Layouts.app>
     """

@@ -26,4 +26,4 @@ Governance admins must oversee all assets, but invariant I3 keeps private conten
 
 - Owners cannot detect governance access themselves, so oversight of admins rests on the grant log and whoever audits governance. Revisit with owner visibility if the user base grows or trust demands it.
 - The 15-minute window is a constant; make it configurable only when a requirement appears.
-- Early revocation is not built. Add it if an incident shows the need.
+- Early revocation was added on 2026-12-12 (bead idavoll-2be.26) as its own append-only row, so grants stay unchanged. Actual reads under a grant (content shown, file downloaded) are recorded as well, so the log says what was done with access, not only that it was opened.
