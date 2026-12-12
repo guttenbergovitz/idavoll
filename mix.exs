@@ -4,7 +4,7 @@ defmodule Idavoll.MixProject do
   def project do
     [
       app: :idavoll,
-      version: "0.13.2",
+      version: "0.13.3",
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,

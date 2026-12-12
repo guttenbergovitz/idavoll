@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-12
+
+CI is green again.
+
 ### Fixed
 - CI failed at compile since 0.13.0: a cached build from before the `boundary` compiler made it report false warnings about `Idavoll.Repo` and `IdavollWeb.Endpoint`. CI now compiles the project from scratch.
 
