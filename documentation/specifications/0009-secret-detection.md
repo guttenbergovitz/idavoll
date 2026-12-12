@@ -6,7 +6,7 @@
 
 ## Scope
 
-In: a warning, never a block, when a registration or edit contains text that looks like a credential, in the web forms and in MCP.
+In: a warning, never a block, when a registration or edit contains text that looks like a credential, in the web forms and in MCP. Over MCP the warning is an error that saves nothing until the call is repeated with `confirm_secret_risk: true` (spec 0004), so the user still decides.
 Out: scanning existing assets, entropy based detection, blocking, scanning uploaded files (spec for uploads), automatic redaction.
 
 ## 1. Detection

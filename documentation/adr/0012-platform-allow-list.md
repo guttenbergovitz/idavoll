@@ -1,6 +1,6 @@
 # ADR 0012: Platform as a first-class attribute with an administrator-managed allow-list
 
-- Status: proposed (owner approved the design on 2026-12-11)
+- Status: accepted (owner approved the design on 2026-12-11; implemented in 0.5.0, spec 0011)
 - Date: 2026-12-11
 - Spec: `documentation/specifications/0011-platforms-skills-and-guided-use.md`
 - Amends: ADR 0005 (asset concepts), the `execution_environment` field stays but no longer carries the platform
