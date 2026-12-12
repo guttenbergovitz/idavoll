@@ -6,9 +6,13 @@ defmodule Idavoll.CatalogueRedactionTest do
   import Idavoll.AccountsFixtures
 
   alias Idavoll.{Catalogue, Repo}
+  alias Idavoll.Catalogue.Changes.RedactSecret
 
   @secret "sensitive-value"
-  @marker "[redacted:423138f9]"
+
+  # The marker carries the start of the keyed fingerprint (bead idavoll-2be.29).
+  @key_base Application.compile_env!(:idavoll, [IdavollWeb.Endpoint, :secret_key_base])
+  @marker "[redacted:#{binary_part(RedactSecret.fingerprint(@secret, @key_base), 0, 8)}]"
 
   setup do
     owner = user_fixture()
@@ -98,8 +102,10 @@ defmodule Idavoll.CatalogueRedactionTest do
     assert %DateTime{} = record.inserted_at
     assert record.replacements == replacements
 
-    assert record.secret_sha256 ==
-             "423138f96007988c1dea6ef482c5f6b35e261a0e13df8dc34992ba8ba8a7f0b2"
+    # A keyed fingerprint, not the plain SHA-256 anyone could compute from a guess.
+    assert record.secret_sha256 == RedactSecret.fingerprint(@secret)
+    refute record.secret_sha256 == :crypto.hash(:sha256, @secret) |> Base.encode16(case: :lower)
+    assert String.length(record.secret_sha256) == 64
 
     refute contains_secret?(Map.from_struct(record), @secret)
 
@@ -112,7 +118,7 @@ defmodule Idavoll.CatalogueRedactionTest do
 
     assert content == "first #{@marker} last"
     assert original_sha256 == "d7224820c36de508fd68108e18e6754c31b7b3cecc123cba1034fb2af3f888e2"
-    assert content_sha256 == "f2582775ba632d04671d917b3cd3ea87ccc88964018451a96df411c3e5dd4ff2"
+    assert content_sha256 == :crypto.hash(:sha256, content) |> Base.encode16(case: :lower)
 
     assert {:ok, %{rows: history_rows}} =
              Repo.query(
@@ -137,7 +143,7 @@ defmodule Idavoll.CatalogueRedactionTest do
     secret = "a\"b\\c!雪"
 
     marker =
-      "[redacted:#{:crypto.hash(:sha256, secret) |> Base.encode16(case: :lower) |> binary_part(0, 8)}]"
+      "[redacted:#{RedactSecret.fingerprint(secret) |> binary_part(0, 8)}]"
 
     {:ok, asset} =
       register_asset(scope_for(owner), "Escaped secret asset", %{
@@ -177,7 +183,7 @@ defmodule Idavoll.CatalogueRedactionTest do
     assert redacted.execution_notes == notes
 
     assert redacted.usage_notes ==
-             "actual [redacted:#{:crypto.hash(:sha256, secret) |> Base.encode16(case: :lower) |> binary_part(0, 8)}]"
+             "actual [redacted:#{RedactSecret.fingerprint(secret) |> binary_part(0, 8)}]"
 
     assert {:ok, %{rows: rows}} =
              Repo.query(
@@ -201,13 +207,13 @@ defmodule Idavoll.CatalogueRedactionTest do
     assert {:ok, redacted} = Catalogue.get_asset(scope_for(owner), asset.id)
 
     expected_hash =
-      :crypto.hash(:sha256, secret) |> Base.encode16(case: :lower) |> binary_part(0, 8)
+      RedactSecret.fingerprint(secret) |> binary_part(0, 8)
 
     expected_content = "left[redacted:#{expected_hash}]right"
     assert [%{content: ^expected_content}] = redacted.revisions
   end
 
-  test "redaction leaves the asset title unchanged", %{owner: owner} do
+  test "redaction also removes the secret from the title (bead idavoll-2be.29)", %{owner: owner} do
     title = "Payroll #{@secret} helper"
 
     {:ok, asset} =
@@ -215,7 +221,8 @@ defmodule Idavoll.CatalogueRedactionTest do
 
     assert {:ok, _} = Catalogue.redact(scope_for(owner), asset.id, @secret)
     assert {:ok, redacted} = Catalogue.get_asset(scope_for(owner), asset.id)
-    assert redacted.title == title
+    assert redacted.title == "Payroll #{@marker} helper"
+    refute redacted.title == title
     assert [%{content: "source #{@marker} content"}] = redacted.revisions
 
     assert {:ok, %{rows: rows}} =
@@ -382,7 +389,9 @@ defmodule Idavoll.CatalogueRedactionTest do
 
                assert {:ok, redacted} = Catalogue.get_asset(scope, asset.id)
 
-               assert [%{content: "new [redacted:423138f9] content"}, %{content: "safe original"}] =
+               expected = "new #{@marker} content"
+
+               assert [%{content: ^expected}, %{content: "safe original"}] =
                         redacted.revisions
 
                assert {:ok, [record]} = Catalogue.list_redactions(scope, asset)

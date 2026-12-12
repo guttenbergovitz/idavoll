@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-12
+
+Redaction hardening and a database cap on new files.
+
+### Security
+- Redaction records keep a keyed fingerprint of the secret instead of a plain SHA-256, so a guessed secret cannot be confirmed from the record. Redaction now also cleans the name, description, connector address, data statement and tags, refuses a change that would push a field or a revision past its limit, and the form says that backups and downloaded copies are not reached.
+- The database refuses a new file over 5 MB, not only the application.
+
 ## [0.9.0] - 2026-12-12
 
 Categories and tags for finding things.

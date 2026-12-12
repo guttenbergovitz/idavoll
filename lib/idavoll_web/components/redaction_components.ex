@@ -34,7 +34,7 @@ defmodule IdavollWeb.RedactionComponents do
         required={@reason_required}
       />
       <p class="mb-4 text-2xs font-light text-neutral-500">
-        Every exact occurrence in this asset is replaced, including earlier revisions and history. This cannot be undone.
+        Every exact occurrence in this asset is replaced, including earlier revisions and history. This cannot be undone. It does not reach backups or copies people already downloaded, so revoke the secret at its provider as well.
       </p>
       <.button id={"#{@id}-button"} variant="primary">
         <.icon name="lucide-eraser" class="size-4" /> Redact
