@@ -24,7 +24,7 @@ Fixed in branch `fix/oidc-hardening` (bead idavoll-2be.14), each with a test:
 | F6 | A session unused for 12 hours ends, even if its 14 days have not passed. Using it renews the timer (written at most every 5 minutes). Signing in deletes sessions that are expired or idle. The cookie has a `max_age` of 14 days. |
 | F11 | RSA keys under 2048 bits or with a public exponent under 65537 are refused. EC keys must have 32-byte coordinates. Both give `:invalid_signing_key`. |
 | F12 | The session cookie is encrypted, so the browser cannot read `state`, `nonce` and the PKCE verifier. Existing sessions end once. |
-| F13 | `force_ssl` no longer excludes `localhost`. The proxy requirements are in `documentation/security/deployment-hardening.md`. |
+| F13 | `force_ssl` no longer excludes `localhost` or `127.0.0.1`. The first change (0.8.0) only removed the explicit list, so Plug.SSL fell back to its default, which excludes both; since 0.11.0 `exclude: []` is set explicitly and a test checks the redirect. The proxy requirements are in `documentation/security/deployment-hardening.md`. |
 | F14 | Users store the issuer with the subject, unique together. A subject without an issuer (stored earlier) gets the configured issuer at the next sign-in, or at migration time when `OIDC_ISSUER` is set. The same subject from another issuer is a different identity. |
 
 Open (informational): none from this review. The email of a user is still not refreshed from later tokens, and `email_verified` must still be the boolean `true` (F14, both fail closed).

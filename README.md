@@ -72,9 +72,11 @@ Decisions and their reasoning are in `documentation/adr/`.
 
 ## Running in production
 
+Build the container image with `task image` and run it with `compose.prod.yml`: see [`documentation/operations/deployment.md`](documentation/operations/deployment.md).
+
 - **Sign-in:** configure OpenID Connect as described in `.env.example`.
 - **OAuth:** set `OAUTH2_SIGNING_SECRET` to at least 32 random bytes, for example `openssl rand -base64 48`. The application refuses to start without it.
-- **Reverse proxy:** rate limits key on the connection address, so behind a proxy all clients currently share one limit. Trusted-proxy resolution is planned.
+- **Reverse proxy:** set `TRUSTED_PROXIES` to the proxy's address, so rate limits see each client rather than the proxy (see `documentation/security/deployment-hardening.md`).
 - **Uploaded files** (spec 0010): one file per revision, up to 5 MB, and 25 MB per asset, stored in PostgreSQL. Idavoll never opens or runs a file and serves downloads as attachments with a restrictive CSP. It does **not** scan for malware. If your policy requires it, scan at the network edge or add a hook before the file reaches `Idavoll.Catalogue.ArtifactStorage`.
 - **Backups:** file bytes live in the main database, so size the database and backups for them. A redaction (spec 0007) rewrites live data only. Earlier backups still contain the original text, and a leaked credential must still be revoked at its source.
 - **Logging:** run at `info` level. Debug query logs can contain request data.

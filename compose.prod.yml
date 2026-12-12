@@ -1,0 +1,42 @@
+# Idavoll with its database, for a single host (bead idavoll-jnj). Put a reverse proxy with TLS
+# in front of port 4000 and read documentation/operations/deployment.md first.
+#
+#   cp .env.prod.example .env.prod   # then fill it in
+#   docker compose -f compose.prod.yml --env-file .env.prod up -d --build
+#
+# A staging instance is the same file with its own env file and project name:
+#   docker compose -p idavoll-stage -f compose.prod.yml --env-file .env.stage up -d --build
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: idavoll
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: idavoll
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U idavoll -d idavoll"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: idavoll:${IDAVOLL_VERSION:-latest}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Migrations run before every start; they are idempotent.
+    command: ["sh", "-c", "/app/bin/migrate && exec /app/bin/server"]
+    env_file: ${IDAVOLL_ENV_FILE:-.env.prod}
+    environment:
+      DATABASE_URL: ecto://idavoll:${POSTGRES_PASSWORD}@db/idavoll
+    ports:
+      # Bound to localhost: only the reverse proxy on this host should reach it (TRUSTED_PROXIES).
+      - "127.0.0.1:${IDAVOLL_PORT:-4000}:4000"
+    restart: unless-stopped
+
+volumes:
+  db_data:
