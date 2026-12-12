@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-12
+
+Faster chunked reads of long text files.
+
 ### Changed
 - Text files store their length and whether they contain control characters, so an assistant reading a long file in chunks no longer makes Idavoll count and scan the whole file for every chunk.
 
