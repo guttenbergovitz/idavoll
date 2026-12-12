@@ -18,7 +18,8 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
     :execution_notes,
     :external_url,
     :endpoint_url,
-    :data_touched
+    :data_touched,
+    :tags
   ]
   @nested %{access_methods: ~w(label url instructions)a, prerequisites: ~w(description)a}
 
@@ -58,7 +59,7 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
       for attribute <- @attributes,
           Ash.Changeset.changing_attribute?(changeset, attribute),
           into: %{},
-          do: {attribute, Ash.Changeset.get_attribute(changeset, attribute)}
+          do: {attribute, text(Ash.Changeset.get_attribute(changeset, attribute))}
 
     arguments =
       for name <- [:content | Map.keys(@nested)],
@@ -66,7 +67,11 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
           into: %{},
           do: {name, flatten(name, argument)}
 
-    attributes |> Map.merge(arguments) |> put_file_text(changeset) |> put_skill_text(changeset)
+    attributes
+    |> Map.merge(arguments)
+    |> put_raw_tags(changeset)
+    |> put_file_text(changeset)
+    |> put_skill_text(changeset)
   end
 
   # The name is always scanned; only the bytes of text files are (spec 0010, section 2).
@@ -82,6 +87,15 @@ defmodule Idavoll.Catalogue.Changes.ScanForSecrets do
     do: Map.put(texts, :file, text)
 
   defp put_skill_text(texts, _changeset), do: texts
+
+  defp put_raw_tags(%{tags: _} = texts, %{context: %{raw_tags: raw}}) when is_list(raw),
+    do: Map.put(texts, :tags, text(Enum.filter(raw, &is_binary/1)))
+
+  defp put_raw_tags(texts, _changeset), do: texts
+
+  # Tags are a list; the scan reads text.
+  defp text(list) when is_list(list), do: Enum.join(list, " ")
+  defp text(value), do: value
 
   defp flatten(name, items) when is_list(items) do
     keys = Map.fetch!(@nested, name)

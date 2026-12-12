@@ -16,6 +16,7 @@ defmodule IdavollWeb.GovernanceLive do
        |> assign(:page_title, "Governance")
        |> assign(:form, to_form(%{}, as: :filters))
        |> assign(:platforms, platforms(socket))
+       |> assign(:categories, categories(socket))
        |> load(%{})}
     else
       {:ok,
@@ -35,6 +36,7 @@ defmodule IdavollWeb.GovernanceLive do
       visibility: atom(params["visibility"]),
       lifecycle: atom(params["lifecycle"]),
       platform_id: blank_to_nil(params["platform_id"]),
+      category_id: blank_to_nil(params["category_id"]),
       flagged: params["flagged"] == "true"
     }
 
@@ -43,6 +45,13 @@ defmodule IdavollWeb.GovernanceLive do
     socket
     |> assign(:count, length(assets))
     |> stream(:assets, assets, reset: true, dom_id: &"governance-asset-#{&1.id}")
+  end
+
+  defp categories(socket) do
+    {:ok, categories} =
+      Catalogue.list_categories(socket.assigns.current_scope, include_retired: true)
+
+    categories
   end
 
   defp platforms(socket) do
@@ -73,6 +82,13 @@ defmodule IdavollWeb.GovernanceLive do
             class="inline-flex items-center gap-2 text-xs uppercase tracking-wide underline underline-offset-4"
           >
             <.icon name="lucide-layers" class="size-4" /> Platforms
+          </.link>
+          <.link
+            id="governance-categories-link"
+            navigate={~p"/governance/categories"}
+            class="inline-flex items-center gap-2 text-xs uppercase tracking-wide underline underline-offset-4"
+          >
+            <.icon name="lucide-folder-tree" class="size-4" /> Categories
           </.link>
           <span class="inline-flex items-center gap-2 text-xs font-light text-neutral-500">
             <.icon name="lucide-shield-check" class="size-4" /> Governance access is audited
@@ -108,6 +124,12 @@ defmodule IdavollWeb.GovernanceLive do
             options={[{"All platforms", ""} | Enum.map(@platforms, &{&1.name, &1.id})]}
           />
           <.input
+            field={@form[:category_id]}
+            type="select"
+            label="Category"
+            options={[{"All categories", ""} | Enum.map(@categories, &{&1.name, &1.id})]}
+          />
+          <.input
             field={@form[:flagged]}
             type="select"
             label="Flag"
@@ -137,7 +159,7 @@ defmodule IdavollWeb.GovernanceLive do
                   {asset.title}
                 </p>
                 <p class="mt-1 text-2xs uppercase tracking-widest text-neutral-500">
-                  {AssetLabels.asset_type(asset.asset_type)} · {asset.platform.name}
+                  {AssetLabels.asset_type(asset.asset_type)} · {asset.category.name} · {asset.platform.name}
                 </p>
               </div>
               <div class="flex shrink-0 flex-wrap items-center gap-3 text-2xs uppercase tracking-widest text-neutral-500">

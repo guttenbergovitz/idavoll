@@ -29,13 +29,22 @@ defmodule Idavoll.Mcp.View do
       "visibility" => to_string(asset.visibility),
       "lifecycle" => to_string(asset.lifecycle),
       "updated_at" => DateTime.to_iso8601(asset.updated_at),
+      "category" => category(asset),
       "user_content" => %{
         "title" => clean(asset.title, :title),
         "summary" => clean(asset.summary, :summary),
-        "owner" => owner_name(owners, asset.owner_id)
+        "owner" => owner_name(owners, asset.owner_id),
+        # Owner-written, so untrusted like the title.
+        "tags" => Enum.map(asset.tags || [], &clean(&1, :label))
       }
     }
   end
+
+  # The category list is managed by governance admins; the key is stable, the name is shown.
+  defp category(%{category: %{key: key, name: name}}),
+    do: %{"key" => key, "user_content" => %{"name" => clean(name, :label)}}
+
+  defp category(_asset), do: nil
 
   @doc """
   Metadata of a stored file; its bytes never appear in `get_asset`. The name was chosen by the

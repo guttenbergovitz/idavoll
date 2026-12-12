@@ -10,6 +10,7 @@ defmodule IdavollWeb.AssetLive do
   alias IdavollWeb.AssetLabels
   alias IdavollWeb.CodeComponents
   import IdavollWeb.ConnectorComponents, only: [connector_panel: 1]
+  import IdavollWeb.TagComponents, only: [tag_links: 1]
   alias Idavoll.Catalogue.UseGuide
   alias Idavoll.Usage
   alias IdavollWeb.RedactionComponents, as: Redaction
@@ -268,6 +269,7 @@ defmodule IdavollWeb.AssetLive do
           >
             Not reviewed
           </span>
+          <.tag_links tags={@asset.tags} id="asset-tags" />
         </:meta>
         <:actions>
           <.button
@@ -534,6 +536,16 @@ defmodule IdavollWeb.AssetLive do
               <p class="mt-2 text-2xs font-light text-neutral-500">
                 Clicks inside Idavoll by other people. They show interest, not that it worked or who used it.
               </p>
+            </div>
+            <div>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Category</h2>
+              <.link
+                id="asset-category"
+                navigate={~p"/discover?#{%{category: @asset.category.key}}"}
+                class="text-sm font-light underline-offset-4 hover:underline"
+              >
+                {@asset.category.name}
+              </.link>
             </div>
             <div>
               <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Platform</h2>

@@ -14,6 +14,7 @@ defmodule IdavollWeb.RegisterLive do
   alias IdavollWeb.PlatformComponents
   import IdavollWeb.ConnectorComponents, only: [connector_fields: 1, connector_form?: 2]
   import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
+  import IdavollWeb.TagComponents, only: [category_and_tags_fields: 1]
 
   @modes [
     %{
@@ -117,6 +118,8 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:platform_risk, nil)
      |> assign(:confirmed, %{})
      |> assign(:platforms, platforms(socket))
+     |> assign(:categories, categories(socket))
+     |> assign(:tag_suggestions, Catalogue.known_tags(socket.assigns.current_scope))
      |> assign(:file_error, nil)
      |> assign(:idempotency_key, Ecto.UUID.generate())
      |> allow_artifact()
@@ -238,6 +241,11 @@ defmodule IdavollWeb.RegisterLive do
       )
 
     assign(socket, :form, to_form(form))
+  end
+
+  defp categories(socket) do
+    {:ok, categories} = Catalogue.list_categories(socket.assigns.current_scope)
+    categories
   end
 
   defp platforms(socket) do
@@ -465,6 +473,12 @@ defmodule IdavollWeb.RegisterLive do
             <.platform_note platform={
               PlatformComponents.selected(@platforms, @form.params["platform_id"])
             } />
+            <.category_and_tags_fields
+              form={@form}
+              categories={@categories}
+              tags_text={@form.params["tags_text"] || ""}
+              suggestions={@tag_suggestions}
+            />
             <.input
               field={@form[:usage_notes]}
               type="textarea"
