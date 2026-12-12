@@ -72,7 +72,7 @@ So an asset documents *access requirements* as structured data: required platfor
 | Who can see and retrieve the entry and any stored content | Idavoll | Enforces visibility. First MVP: private or shared with named teams. |
 | Who can use the underlying application, bot or artifact | The hosting platform | Documents the requirement and offers "Request access". Does not enforce. |
 
-Idavoll never claims to grant access it does not control. A "Request access" action sends a notification to the owner; it does not provision anything.
+Idavoll never claims to grant access it does not control. Planned: a "Request access" action that notifies the owner without provisioning anything. Not built yet: the `request_access` kind exists in the data model, but the forms and MCP do not create it, the asset page has no such button and Idavoll sends no notifications (checked 2026-12-12). Today the asset page names the owner to ask.
 
 ### 3.4 Usage signals
 

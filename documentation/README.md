@@ -1,5 +1,15 @@
 # Documentation
 
+Guides, by audience:
+
+- `guides/user-guide.md`: registering, sharing, finding and using assets in the web interface.
+- `guides/mcp.md`: connecting an AI assistant (tokens, OAuth), the full tool reference, limits and troubleshooting.
+- `guides/administrator-guide.md`: roles, teams, platforms, categories, governance content access, redaction and audit.
+- `operations/configuration.md`: every environment variable and fixed limit.
+- `development.md`: set-up, quality gate, code layout, enforced rules, tests and releases.
+
+Reference and background:
+
 - `product/charter.md`: foundational mandate, with Amendment 1 on top.
 - `product/charter-review.md`: decisions D1 to D11 and the first vertical slice.
 - `product/alternatives-assessment.md`: alternatives judged against Idavoll's goals.

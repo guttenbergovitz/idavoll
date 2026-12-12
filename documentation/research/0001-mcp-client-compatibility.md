@@ -29,7 +29,7 @@ Further facts from the sources:
 ## Conclusions
 
 1. A personal access token sent as `Authorization: Bearer` is enough for developer CLIs (Claude Code confirmed, Codex configurable). This keeps per-person identity and audit, as ADR 0003 requires.
-2. If the server advertises OAuth metadata it cannot honour, clients start an OAuth flow and fail with confusing errors (Codex printed a registration failure). Until Idavoll is an OAuth authorisation server it must not advertise one: answer 401 with `WWW-Authenticate: Bearer realm="idavoll"` and no `resource_metadata`.
+2. If the server advertises OAuth metadata it cannot honour, clients start an OAuth flow and fail with confusing errors (Codex printed a registration failure). Until Idavoll is an OAuth authorisation server it must not advertise one: answer 401 with `WWW-Authenticate: Bearer realm="idavoll"` and no `resource_metadata`. (Resolved: Idavoll became an OAuth authorisation server in ADR 0011 and now advertises `resource_metadata`.)
 3. Per-person access from Claude Desktop and claude.ai needs Idavoll to act as an OAuth 2.1 authorisation server for MCP (PKCE, dynamic client registration, refresh tokens, protected resource metadata at both the root and the path-suffixed well-known URLs), with sign-in delegated to the existing OIDC login. It also needs the deployment to be reachable from Anthropic's cloud. This is a substantial security surface and a deployment decision, not a detail of the MCP feature.
 4. Accept handshake-based protocol revisions (at least `2025-06-18` and `2025-11-25`) as well as the current revision.
 
