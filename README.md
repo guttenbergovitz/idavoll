@@ -18,7 +18,7 @@ The aim is to make the sensible path the easy one, so people share things in the
 
 ## What it does today
 
-- **Register** snippets, external links, uploaded files (up to 5 MB), skills and agents (zip, checked on upload) and connectors, with a summary, usage notes, a category, tags and a full revision history.
+- **Share** snippets, external links, uploaded files (up to 5 MB), skills and agents (zip, checked on upload) and connectors, with a summary, usage notes, a category, tags and a full revision history.
 - **Guide** colleagues with "How to use it" steps for the platform the asset was made on, with the vendor source and the date the steps were checked.
 - **Share** with chosen teams, and browse or search what others have shared. Owners see how often their asset was opened, copied or downloaded (counts only, never who).
 - **Use from an AI assistant** through MCP: Claude Code and Codex connect with a personal token, and clients that speak OAuth 2.1 can register themselves (not yet tested against a hosted assistant).
@@ -67,7 +67,7 @@ Decisions and their reasoning are in `documentation/adr/`.
 
 | If you want to | Read |
 | --- | --- |
-| Register, share and find assets | [User guide](documentation/guides/user-guide.md) |
+| Share and find things colleagues made | [User guide](documentation/guides/user-guide.md) |
 | Connect an AI assistant, or see every MCP tool | [MCP guide](documentation/guides/mcp.md) |
 | Run governance: teams, platforms, categories, content access, redaction, audit | [Administrator guide](documentation/guides/administrator-guide.md) |
 | Install, upgrade and back up | [Deployment](documentation/operations/deployment.md) and [deployment hardening](documentation/security/deployment-hardening.md) |

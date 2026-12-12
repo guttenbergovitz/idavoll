@@ -1,5 +1,5 @@
 defmodule IdavollWeb.MyAppsLive do
-  @moduledoc "My Apps: everything the signed-in user registered, newest first (spec 0002)."
+  @moduledoc "My things: everything the signed-in user registered, newest first (spec 0002)."
   use IdavollWeb, :live_view
 
   alias Idavoll.Catalogue
@@ -11,7 +11,7 @@ defmodule IdavollWeb.MyAppsLive do
 
     {:ok,
      socket
-     |> assign(:page_title, "My Apps")
+     |> assign(:page_title, "My things")
      |> assign(:count, length(assets))
      |> stream(:assets, assets)}
   end
@@ -20,15 +20,15 @@ defmodule IdavollWeb.MyAppsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:my_apps}>
-      <.page eyebrow="My Apps" title="What you registered">
+      <.page eyebrow="My things" title="What you added">
         <:actions>
           <.button navigate={~p"/assets/new"} variant="primary">
-            <.icon name="lucide-plus" class="size-4" /> Register
+            <.icon name="lucide-plus" class="size-4" /> Share something
           </.button>
         </:actions>
 
         <p :if={@count == 0} id="my-apps-empty" class="text-sm font-light text-neutral-500">
-          Nothing yet. <.link navigate={~p"/assets/new"} class="underline underline-offset-2">Register something you made</.link>.
+          Nothing yet. <.link navigate={~p"/assets/new"} class="underline underline-offset-2">Share something you made</.link>.
         </p>
 
         <ul

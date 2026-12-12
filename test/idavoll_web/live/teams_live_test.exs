@@ -54,7 +54,7 @@ defmodule IdavollWeb.TeamsLiveTest do
 
   test "the header shows the signed-in user and sign-out", %{conn: conn} do
     {:ok, view, _html} =
-      conn |> log_in_user(user_fixture(display_name: "Ada Lovelace")) |> live(~p"/")
+      conn |> log_in_user(user_fixture(display_name: "Ada Lovelace")) |> live(~p"/discover")
 
     assert has_element?(view, "#nav-user", "Ada Lovelace")
     assert has_element?(view, "#nav-sign-out")

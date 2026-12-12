@@ -68,13 +68,13 @@ defmodule IdavollWeb.ArtifactComponents do
   def file_picker(assigns) do
     ~H"""
     <div id={"#{@id}-picker"} class="mb-6">
-      <label for={@upload.ref} class="mb-2 block text-xs uppercase tracking-wide">File</label>
+      <label for={@upload.ref} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">The file</label>
       <.live_file_input
         upload={@upload}
         id={"#{@id}-input"}
         class="block w-full cursor-pointer border border-neutral-300 bg-white px-3 py-2 text-xs file:mr-4 file:border-0 file:bg-neutral-100 file:px-3 file:py-1 dark:border-neutral-700 dark:bg-neutral-900 dark:file:bg-neutral-800"
       />
-      <p class="mt-2 text-2xs font-light text-neutral-500">
+      <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
         Up to 5 MB. Text, CSV, JSON, YAML, Markdown, HTML, scripts, PDF or zip. Idavoll never opens or runs it.
       </p>
       <ul :if={@upload.entries != []} id={"#{@id}-entries"} class="mt-3 space-y-1 text-xs font-light">
@@ -87,10 +87,15 @@ defmodule IdavollWeb.ArtifactComponents do
           </span>
         </li>
       </ul>
-      <p :for={err <- upload_errors(@upload)} class="mt-2 text-xs text-red-600">
+      <p :for={err <- upload_errors(@upload)} class="mt-2 text-sm text-red-700 dark:text-red-400">
         {upload_error(err)}
       </p>
-      <p :if={@error} id={"#{@id}-error"} role="alert" class="mt-2 text-xs text-red-600">
+      <p
+        :if={@error}
+        id={"#{@id}-error"}
+        role="alert"
+        class="mt-2 text-sm text-red-700 dark:text-red-400"
+      >
         {@error}
       </p>
     </div>

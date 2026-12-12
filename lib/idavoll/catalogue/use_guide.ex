@@ -73,7 +73,7 @@ defmodule Idavoll.Catalogue.UseGuide do
     guide(:text, nil, nil, [
       "Read the text first. Idavoll only stores it and never runs it.",
       "Choose Copy, or Download to keep it as a file.",
-      "Use it where the owner says it runs. Check the notes and what you need first, below.",
+      "Use it where the owner says it runs. Check what you need first and the owner's notes on this page.",
       "Ask the owner if anything is unclear."
     ])
   end
@@ -92,7 +92,7 @@ defmodule Idavoll.Catalogue.UseGuide do
     guide(:file, nil, nil, [
       "Choose Download. Idavoll gives you the file exactly as the owner uploaded it.",
       "Open it with a program you trust. Be careful with files that ask to run macros or scripts.",
-      "Check the notes and what you need first, below. Ask the owner if anything is unclear."
+      "Check what you need first and the owner's notes on this page. Ask the owner if anything is unclear."
     ])
   end
 
@@ -209,13 +209,13 @@ defmodule Idavoll.Catalogue.UseGuide do
       "Choose Open. The thing lives on #{name}, so it opens in a new tab outside Idavoll.",
       "Sign in with your work account if you are asked.",
       "If you cannot get in, ask the owner shown on this page to give you access there. Idavoll cannot do that for you.",
-      "Check the notes and what you need first, below."
+      "Check what you need first and the owner's notes on this page."
     ])
   end
 
   defp pick(_asset, _key, _name) do
     guide(:describe, nil, nil, [
-      "Read what it is for and the notes below.",
+      "Read what it does and the owner's notes on this page.",
       "Ask the owner shown on this page how to get access to it."
     ])
   end

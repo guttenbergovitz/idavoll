@@ -1,6 +1,6 @@
 defmodule IdavollWeb.TeamsLive do
   @moduledoc """
-  "My Team": teams, their members, and membership management.
+  Teams: teams, their members, and membership management.
   Buttons are hints only; Ash policies decide every change (ADR 0006, threat model T5).
   """
   use IdavollWeb, :live_view
@@ -16,7 +16,7 @@ defmodule IdavollWeb.TeamsLive do
 
     {:ok,
      socket
-     |> assign(:page_title, "My Team")
+     |> assign(:page_title, "Teams")
      |> assign(:admin?, Accounts.User.governance_admin?(scope.user))
      |> assign(:team_count, length(teams))
      |> assign(:users_by_id, users_by_id(teams))
@@ -123,8 +123,8 @@ defmodule IdavollWeb.TeamsLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:teams}>
       <.page
-        eyebrow="My Team"
-        title="Teams"
+        eyebrow="Teams"
+        title="Teams and their members"
         lede="Assets can be shared with teams. Maintainers decide who belongs to their team."
       >
         <.form

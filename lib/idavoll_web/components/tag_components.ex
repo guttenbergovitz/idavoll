@@ -26,14 +26,14 @@ defmodule IdavollWeb.TagComponents do
         field={@form[:category_id]}
         value={@form[:category_id].value || fallback_id(@categories)}
         type="select"
-        label="What area of work is it for?"
+        label="Area"
         options={category_options(@categories, @current_category_id)}
       />
       <.input
         name="asset[tags_text]"
         id={"#{@id_prefix}_tags_text"}
         type="text"
-        label="Tags (separated by commas, up to 10)"
+        label="Tags (words that help people find it, separated by commas)"
         value={@tags_text}
         placeholder="excel, month-end, invoices"
         errors={tag_errors(@form)}
@@ -41,7 +41,7 @@ defmodule IdavollWeb.TagComponents do
       <p
         :if={@suggestions != []}
         id={"#{@id_prefix}-tag-suggestions"}
-        class="-mt-2 mb-4 text-xs font-light text-neutral-500"
+        class="-mt-2 mb-4 text-sm text-neutral-600 dark:text-neutral-300"
       >
         In use: {Enum.join(Enum.take(@suggestions, 12), ", ")}
       </p>

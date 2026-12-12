@@ -33,6 +33,15 @@ defmodule Idavoll.DevSeedsTest do
     assert assets >= 6
   end
 
+  test "the sample script runs on the user's own computer" do
+    capture_io(fn -> DevSeeds.run() end)
+    alice = Accounts.get_user_by_email("alice@idavoll.local")
+    {:ok, mine} = Catalogue.list_my_assets(Idavoll.Accounts.Scope.for_user(alice))
+
+    assert %{execution_environment: :user_machine} =
+             Enum.find(mine, &(&1.title == "Weekly report script"))
+  end
+
   test "refuses to run in production" do
     assert_raise RuntimeError, ~r/production/, fn -> DevSeeds.ensure_allowed!(:prod, "1") end
 
