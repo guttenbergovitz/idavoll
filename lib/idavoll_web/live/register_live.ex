@@ -5,7 +5,7 @@ defmodule IdavollWeb.RegisterLive do
   """
   use IdavollWeb, :live_view
 
-  alias Idavoll.Catalogue
+  alias Idavoll.{Accounts, Catalogue}
   alias IdavollWeb.{AssetLabels, AssetParams}
   alias IdavollWeb.SecretWarningComponents, as: SecretWarning
   import SecretWarning, only: [secret_warning: 1]
@@ -121,6 +121,9 @@ defmodule IdavollWeb.RegisterLive do
      |> assign(:categories, categories(socket))
      |> assign(:tag_suggestions, Catalogue.known_tags(socket.assigns.current_scope))
      |> assign(:file_error, nil)
+     |> assign(:details_open, false)
+     |> assign(:share_ids, [])
+     |> assign(:my_teams, my_teams(socket))
      |> assign(:idempotency_key, Ecto.UUID.generate())
      |> allow_artifact()
      |> assign_form(%{})}
@@ -147,7 +150,7 @@ defmodule IdavollWeb.RegisterLive do
      |> assign_form(params)}
   end
 
-  def handle_event("validate", %{"asset" => params}, socket) do
+  def handle_event("validate", %{"asset" => params} = all, socket) do
     form =
       AshPhoenix.Form.validate(
         socket.assigns.form.source,
@@ -157,6 +160,7 @@ defmodule IdavollWeb.RegisterLive do
     {:noreply,
      socket
      |> assign(:form, to_form(form))
+     |> assign(:share_ids, share_ids(socket, all))
      |> assign(:secret_hits, [])
      |> assign(:platform_risk, nil)
      |> assign(:confirmed, %{})
@@ -166,14 +170,18 @@ defmodule IdavollWeb.RegisterLive do
      )}
   end
 
-  def handle_event("save", %{"asset" => params}, %{assigns: %{mode: "upload"}} = socket) do
+  def handle_event("save", %{"asset" => params} = all, %{assigns: %{mode: "upload"}} = socket) do
     case ArtifactComponents.read_file(socket) do
       nil -> {:noreply, assign(socket, :file_error, "Please choose a file to upload.")}
-      file -> save(socket, params, %{"file" => file})
+      file -> save(socket, params, %{"file" => file}, share_ids(socket, all))
     end
   end
 
-  def handle_event("save", %{"asset" => params}, socket), do: save(socket, params, %{})
+  def handle_event("save", %{"asset" => params} = all, socket),
+    do: save(socket, params, %{}, share_ids(socket, all))
+
+  def handle_event("toggle_details", _params, socket),
+    do: {:noreply, update(socket, :details_open, &(!&1))}
 
   def handle_event("dismiss_secret_warning", _params, socket),
     do: {:noreply, assign(socket, :secret_hits, [])}
@@ -189,7 +197,13 @@ defmodule IdavollWeb.RegisterLive do
 
   defp kind_def(kind), do: Enum.find(@kinds, &(&1.id == kind))
 
-  defp save(socket, params, extra) do
+  # Only teams the person belongs to; anything else in the request is ignored.
+  defp share_ids(socket, params) do
+    mine = MapSet.new(socket.assigns.my_teams, & &1.id)
+    for id <- List.wrap(params["share_team_ids"]), id in mine, uniq: true, do: id
+  end
+
+  defp save(socket, params, extra, team_ids) do
     scope = socket.assigns.current_scope
     # Confirming one warning must survive the other one still being open.
     confirmed = AssetParams.confirmations(socket.assigns.confirmed, params)
@@ -202,15 +216,17 @@ defmodule IdavollWeb.RegisterLive do
 
     case Catalogue.register_asset(scope, attrs, idempotency_key: socket.assigns.idempotency_key) do
       {:ok, asset} ->
-        {:noreply, registered(socket, asset)}
+        {:noreply, registered(socket, asset, team_ids)}
 
       {:ok, asset, :replayed} ->
-        {:noreply, registered(socket, asset)}
+        {:noreply, registered(socket, asset, team_ids)}
 
       {:error, error} ->
         {:noreply,
          socket
          |> assign(:confirmed, confirmed)
+         |> assign(:share_ids, team_ids)
+         |> assign(:details_open, socket.assigns.details_open or details_error?(error))
          |> assign(:secret_hits, SecretWarning.hits(error))
          |> assign(:platform_risk, PlatformComponents.risk(error))
          |> assign(:file_error, ArtifactComponents.file_error(error))
@@ -227,10 +243,37 @@ defmodule IdavollWeb.RegisterLive do
     end
   end
 
-  defp registered(socket, asset) do
+  defp registered(socket, asset, []) do
     socket
-    |> put_flash(:info, "Registered. Only you can see it until you share it.")
+    |> put_flash(:info, "Saved. Only you can see it until you share it.")
     |> push_navigate(to: ~p"/assets/#{asset.id}")
+  end
+
+  # ponytail: register, then share, as two audited actions (spec 0015, section 2.3). Ceiling: if
+  # sharing fails the asset stays private, which is the safe side. Upgrade path: one action.
+  defp registered(socket, asset, team_ids) do
+    flash =
+      case Catalogue.share(socket.assigns.current_scope, asset, team_ids) do
+        {:ok, _} -> {:info, "Saved and shared with your team."}
+        {:error, _} -> {:error, "Saved, but it could not be shared. It is private for now."}
+      end
+
+    socket
+    |> put_flash(elem(flash, 0), elem(flash, 1))
+    |> push_navigate(to: ~p"/assets/#{asset.id}")
+  end
+
+  # Fields under "More details" (spec 0015, section 2.4).
+  @detail_fields ~w(asset_type content_language external_url execution_environment platform_id category_id tags usage_notes prerequisites)a
+
+  defp details_error?(%{errors: errors}) when is_list(errors),
+    do: Enum.any?(errors, &(Map.get(&1, :field) in @detail_fields))
+
+  defp details_error?(_error), do: false
+
+  defp my_teams(socket) do
+    {:ok, teams} = Accounts.list_my_teams(socket.assigns.current_scope)
+    teams
   end
 
   defp assign_form(socket, params) do
@@ -258,10 +301,17 @@ defmodule IdavollWeb.RegisterLive do
 
     params
     |> AssetParams.details(source_kind)
+    |> default_kind()
     |> Map.put("registered_via", mode)
     |> Map.put("source_kind", source_kind)
     |> then(&if(mode == "snippet", do: Map.put(&1, "content", params["content"]), else: &1))
   end
+
+  # "Something else" no longer has to pick a kind before saving (spec 0015, section 2.5).
+  defp default_kind(%{"asset_type" => type} = attrs) when is_binary(type) and type != "",
+    do: attrs
+
+  defp default_kind(attrs), do: Map.put(attrs, "asset_type", "other")
 
   attr :id_prefix, :string, required: true
   attr :items, :list, required: true
@@ -317,7 +367,7 @@ defmodule IdavollWeb.RegisterLive do
       <.page
         eyebrow="Share something"
         title="Share something you made"
-        lede="It stays private until you share it. You need no repository, deployment or engineering skill."
+        lede="Only you see it unless you choose a team. No technical knowledge needed."
         width={:prose}
       >
         <h2 id="kind-heading" class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
@@ -400,23 +450,8 @@ defmodule IdavollWeb.RegisterLive do
               name="asset[execution_environment]"
               value={kind_def(@kind).environment}
             />
-            <.input
-              :if={!guided?(@kind)}
-              field={@form[:asset_type]}
-              type="select"
-              label="What kind of thing is it?"
-              options={AssetLabels.asset_type_options()}
-              prompt="Choose one"
-            />
 
             <div :if={@mode == "snippet"}>
-              <.input
-                :if={@kind != "prompt"}
-                field={@form[:content_language]}
-                type="select"
-                label="Colour it as"
-                options={AssetLabels.language_options()}
-              />
               <.input
                 field={@form[:content]}
                 type="textarea"
@@ -426,9 +461,9 @@ defmodule IdavollWeb.RegisterLive do
               />
               <p
                 id="secrets-warning"
-                class="-mt-2 mb-4 flex items-start gap-2 text-xs font-light text-neutral-500"
+                class="-mt-2 mb-4 flex items-start gap-2 text-sm text-neutral-600 dark:text-neutral-300"
               >
-                <.icon name="lucide-shield-exclamation-point" class="size-4 shrink-0" />
+                <.icon name="lucide-shield-exclamation-point" class="mt-0.5 size-4 shrink-0" />
                 Do not paste passwords, API keys or personal data. People you share with can read it, and Idavoll never runs it.
               </p>
             </div>
@@ -436,69 +471,139 @@ defmodule IdavollWeb.RegisterLive do
             <p
               :if={@mode == "upload"}
               id="skill-hint"
-              class="-mt-2 mb-4 text-xs font-light text-neutral-500"
+              class="-mt-2 mb-4 text-sm text-neutral-600 dark:text-neutral-300"
             >
               <%= if @kind == "skill" do %>
-                Upload one .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
+                Upload one .zip file that contains a SKILL.md file. You can leave the name and the description empty, they are taken from SKILL.md.
               <% else %>
-                Uploading a skill? Choose "A skill" above and a .zip that contains SKILL.md. You can leave the name and the description empty, they are taken from SKILL.md.
+                Uploading a skill? Choose "A skill" above and a .zip file that contains SKILL.md.
               <% end %>
             </p>
 
             <.file_picker :if={@mode == "upload"} upload={@uploads.artifact} error={@file_error} />
 
             <.input
-              :if={!guided?(@kind) or @mode == "external_reference" or @kind == "connector"}
+              :if={@mode == "external_reference"}
               field={@form[:external_url]}
               type="url"
-              label={if @mode == "external_reference", do: "Link", else: "Link (optional)"}
+              label="Link"
               placeholder="https://"
             />
             <.connector_fields :if={connector_form?(@kind, @form)} form={@form} />
-            <.input
-              :if={!guided?(@kind)}
-              field={@form[:execution_environment]}
-              type="select"
-              label="Where does it run?"
-              options={AssetLabels.environment_options()}
-            />
-            <.input
-              field={@form[:platform_id]}
-              value={@form.params["platform_id"]}
-              type="select"
-              label="Made with"
-              options={PlatformComponents.options(@platforms)}
-              prompt="Not sure"
-            />
-            <.platform_note platform={
-              PlatformComponents.selected(@platforms, @form.params["platform_id"])
-            } />
-            <.category_and_tags_fields
-              form={@form}
-              categories={@categories}
-              tags_text={@form.params["tags_text"] || ""}
-              suggestions={@tag_suggestions}
-            />
-            <.input
-              field={@form[:usage_notes]}
-              type="textarea"
-              rows="3"
-              label="How do people use it?"
-              placeholder="Open the sheet, paste the export, run the script."
-            />
-            <.input
-              name="asset[prerequisites_text]"
-              id="asset_prerequisites_text"
-              type="textarea"
-              rows="2"
-              label="What do they need first? (one per line)"
-              value={@form.params["prerequisites_text"]}
-              placeholder="Python 3.11"
-            />
+
+            <fieldset id="visibility" class="mb-6">
+              <legend class="mb-2 text-sm text-neutral-700 dark:text-neutral-200">
+                Who can see it?
+              </legend>
+              <label :for={t <- @my_teams} class="mt-1 flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="share_team_ids[]"
+                  value={t.id}
+                  id={"visibility-team-#{t.id}"}
+                  checked={t.id in @share_ids}
+                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                /> Everyone in {t.name}
+              </label>
+              <p
+                :if={@my_teams == []}
+                id="visibility-no-teams"
+                class="mt-1 text-sm text-neutral-600 dark:text-neutral-300"
+              >
+                Only you will see it. You can share it once you are in a team.
+              </p>
+              <p
+                :if={@my_teams != []}
+                id="visibility-hint"
+                class="mt-2 text-sm text-neutral-600 dark:text-neutral-300"
+              >
+                Leave every team unticked to keep it to yourself.
+              </p>
+            </fieldset>
+
+            <button
+              type="button"
+              id="more-details-toggle"
+              phx-click="toggle_details"
+              aria-expanded={to_string(@details_open)}
+              aria-controls="more-details"
+              class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+            >
+              <.icon
+                name={if @details_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
+                class="size-4"
+              /> More details (optional)
+            </button>
+
+            <div id="more-details" hidden={!@details_open}>
+              <.input
+                :if={!guided?(@kind)}
+                field={@form[:asset_type]}
+                type="select"
+                label="What kind of thing is it?"
+                options={AssetLabels.asset_type_options()}
+              />
+              <.input
+                :if={@mode == "snippet" and @kind != "prompt"}
+                field={@form[:content_language]}
+                type="select"
+                label="Colour it as"
+                options={AssetLabels.language_options()}
+              />
+              <.input
+                :if={(!guided?(@kind) or @kind == "connector") and @mode != "external_reference"}
+                field={@form[:external_url]}
+                type="url"
+                label="Link (optional)"
+                placeholder="https://"
+              />
+              <.input
+                :if={!guided?(@kind)}
+                field={@form[:execution_environment]}
+                type="select"
+                label="Where does it run?"
+                options={AssetLabels.environment_options()}
+              />
+              <.input
+                field={@form[:platform_id]}
+                value={@form.params["platform_id"]}
+                type="select"
+                label="Made with"
+                options={PlatformComponents.options(@platforms)}
+                prompt="Not sure"
+              />
+              <.platform_note platform={
+                PlatformComponents.selected(@platforms, @form.params["platform_id"])
+              } />
+              <.category_and_tags_fields
+                form={@form}
+                categories={@categories}
+                tags_text={@form.params["tags_text"] || ""}
+                suggestions={@tag_suggestions}
+              />
+              <.input
+                field={@form[:usage_notes]}
+                type="textarea"
+                rows="3"
+                label="How do people use it?"
+                placeholder="Open the sheet, paste the export, run the script."
+              />
+              <.input
+                name="asset[prerequisites_text]"
+                id="asset_prerequisites_text"
+                type="textarea"
+                rows="2"
+                label="What do they need first? (one per line)"
+                value={@form.params["prerequisites_text"]}
+                placeholder="Python 3.11"
+              />
+            </div>
 
             <div class="mt-8 flex items-center gap-4">
               <.button variant="primary" phx-disable-with="Saving…">Save</.button>
-              <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
+              <span id="save-note" class="text-sm text-neutral-600 dark:text-neutral-300">
+                {if @share_ids == [], do: "Only you will see it.", else: "Your team will see it."}
+              </span>
             </div>
           </.form>
         </div>
