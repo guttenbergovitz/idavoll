@@ -23,7 +23,7 @@ The aim is to make the sensible path the easy one, so people share things in the
 - **Share** with chosen teams, and browse or search what others have shared. Owners see how often their asset was opened, copied or downloaded (counts only, never who).
 - **Use from an AI assistant** through MCP: Claude Code and Codex connect with a personal token, and clients that speak OAuth 2.1 can register themselves (not yet tested against a hosted assistant).
 - **Catch mistakes:** warns before saving text that looks like a password or API key, and can remove a leaked secret from every revision afterwards.
-- **Oversee:** governance administrators see every asset, who owns it and how it changed. Reading private content needs a stated reason and expires after 15 minutes.
+- **Oversee:** governance administrators see every asset, who owns it and how it changed. Reading content needs a stated reason, expires after 15 minutes and can be ended early, and every read is logged. Administrators also manage teams, the platform allow-list and categories.
 
 Not built yet: risk classification, policy checks, usage analytics beyond per-asset counts, a Backstage exporter and the Ravner integration (its contracts are checked, see `documentation/architecture/ravner-integration-contracts.md`). Idavoll is in Phase 1 (see `documentation/roadmap.md`) and is not ready for production use. Each feature has a specification in `documentation/specifications/` that says what was built and how it was verified.
 
@@ -51,7 +51,7 @@ Idavoll serves MCP at `/mcp`. There are two ways to connect.
 - **Personal access token.** Create one at `/tokens` and run the command shown there for Claude Code or Codex.
 - **OAuth 2.1.** Assistants register themselves, you consent per client, and access tokens expire after 15 minutes (refresh tokens after 30 days). See spec 0008.
 
-Hosted assistants such as claude.ai must be able to reach `PHX_HOST` from the internet, so exposing the deployment is your decision. Desktop and CLI clients only need loopback access.
+Hosted assistants such as claude.ai must be able to reach `PHX_HOST` from the internet, so exposing the deployment is your decision. Desktop and CLI clients only need to reach Idavoll from the machine they run on. Details and the tool reference: [`documentation/guides/mcp.md`](documentation/guides/mcp.md).
 
 ## Architecture in brief
 
@@ -65,17 +65,25 @@ Decisions and their reasoning are in `documentation/adr/`.
 
 ## Documentation
 
-- `documentation/product/charter.md`: the product mandate.
-- `documentation/architecture/`: domain model, access and contribution model, threat model.
-- `documentation/adr/`: architecture decision records.
-- `documentation/specifications/`: feature specifications with acceptance criteria.
-- `documentation/roadmap.md`: phase intent. Tracked work lives in beads (`bd ready`).
+| If you want to | Read |
+| --- | --- |
+| Register, share and find assets | [User guide](documentation/guides/user-guide.md) |
+| Connect an AI assistant, or see every MCP tool | [MCP guide](documentation/guides/mcp.md) |
+| Run governance: teams, platforms, categories, content access, redaction, audit | [Administrator guide](documentation/guides/administrator-guide.md) |
+| Install, upgrade and back up | [Deployment](documentation/operations/deployment.md) and [deployment hardening](documentation/security/deployment-hardening.md) |
+| Look up an environment variable | [Configuration reference](documentation/operations/configuration.md) |
+| Work on the code | [Development guide](documentation/development.md) and `AGENTS.md` |
+| Understand why it is built this way | [Charter](documentation/product/charter.md), [ADRs](documentation/adr/), [architecture](documentation/architecture/) |
+| Check what a feature does and how it was verified | [Specifications](documentation/specifications/) |
+| See what comes next | [Roadmap](documentation/roadmap.md). Tracked work lives in beads (`bd ready`). |
+
+The full index is [`documentation/README.md`](documentation/README.md).
 
 ## Running in production
 
-Build the container image with `task image` and run it with `compose.prod.yml`: see [`documentation/operations/deployment.md`](documentation/operations/deployment.md).
+Build the container image with `task image` and run it with `compose.prod.yml`: see [`documentation/operations/deployment.md`](documentation/operations/deployment.md). Every setting is listed in [`documentation/operations/configuration.md`](documentation/operations/configuration.md).
 
-- **Sign-in:** configure OpenID Connect as described in `.env.example`.
+- **Sign-in:** configure OpenID Connect. The first governance administrators come from `IDAVOLL_BOOTSTRAP_ADMINS`, which only applies to accounts created after it is set.
 - **OAuth:** set `OAUTH2_SIGNING_SECRET` to at least 32 random bytes, for example `openssl rand -base64 48`. The application refuses to start without it.
 - **Reverse proxy:** set `TRUSTED_PROXIES` to the proxy's address, so rate limits see each client rather than the proxy (see `documentation/security/deployment-hardening.md`).
 - **Uploaded files** (spec 0010): one file per revision, up to 5 MB, and 25 MB per asset, stored in PostgreSQL. Idavoll never opens or runs a file and serves downloads as attachments with a restrictive CSP. It does **not** scan for malware. If your policy requires it, scan at the network edge or add a hook before the file reaches `Idavoll.Catalogue.ArtifactStorage`.
@@ -87,7 +95,7 @@ Build the container image with `task image` and run it with `compose.prod.yml`: 
 - `mix precommit` (or `task precommit`) must pass: warnings as errors, format check, Credo strict, Sobelow, tests and Dialyzer.
 - Commits follow Conventional Commits, for example `feat(catalogue): add file uploads`, on topic branches.
 - Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md`.
-- Work is tracked in beads, not in markdown lists. Contributor and agent conventions are in `AGENTS.md`.
+- Work is tracked in beads, not in markdown lists. The workflow, code layout and release steps are in [`documentation/development.md`](documentation/development.md); agent conventions are in `AGENTS.md`.
 - Everything in the repository is written in British English.
 
 ## Licence

@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-12
+
+Complete documentation by audience, and corrected "How it works" copy.
+
+### Added
+- Guides for each audience: a user guide, an MCP guide with the full tool reference, an administrator guide, a configuration reference for every environment variable, and a development guide. The README links to them by task.
+
+### Fixed
+- "How it works" no longer says that "Request access" notifies the owner. No notification exists yet; the page now tells people to ask the owner shown on the asset page.
+- Stale statements in spec 0004, spec 0009, research 0001 and ADR 0012 now match the implementation.
+
 ## [0.13.1] - 2026-12-12
 
 Documentation: verified Ravner contracts, provider access findings and an up-to-date project status.
