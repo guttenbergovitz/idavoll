@@ -51,7 +51,7 @@ defmodule IdavollWeb.RegisterLive do
       id: "skill",
       icon: "lucide-graduation-cap",
       label: "A skill",
-      hint: "A zip with a SKILL.md that teaches an AI assistant a task.",
+      hint: "Teaches an AI assistant how to do a task. Usually a .zip file.",
       mode: "upload",
       asset_type: "skill",
       environment: "chat_platform"
@@ -87,7 +87,7 @@ defmodule IdavollWeb.RegisterLive do
       id: "connector",
       icon: "lucide-plug",
       label: "A connector",
-      hint: "Lets an assistant reach a tool or data, for example an MCP server.",
+      hint: "Lets an AI assistant reach a tool or your data.",
       mode: "web_form",
       asset_type: "mcp_server",
       environment: "external_web"
@@ -108,7 +108,7 @@ defmodule IdavollWeb.RegisterLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Register")
+     |> assign(:page_title, "Share something")
      |> assign(:modes, @modes)
      |> assign(:kinds, @kinds)
      |> assign(:kind, nil)
@@ -315,7 +315,7 @@ defmodule IdavollWeb.RegisterLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:register}>
       <.page
-        eyebrow="Register"
+        eyebrow="Share something"
         title="Share something you made"
         lede="It stays private until you share it. You need no repository, deployment or engineering skill."
         width={:prose}
@@ -385,7 +385,7 @@ defmodule IdavollWeb.RegisterLive do
               field={@form[:summary]}
               type="textarea"
               rows="2"
-              label="What is it for?"
+              label="What does it do?"
               placeholder="Builds the Monday numbers from the shared sheet"
             />
             <input
@@ -414,14 +414,14 @@ defmodule IdavollWeb.RegisterLive do
                 :if={@kind != "prompt"}
                 field={@form[:content_language]}
                 type="select"
-                label="Language"
+                label="Colour it as"
                 options={AssetLabels.language_options()}
               />
               <.input
                 field={@form[:content]}
                 type="textarea"
                 rows="10"
-                label={if @kind == "prompt", do: "Prompt", else: "Snippet"}
+                label={if @kind == "prompt", do: "The prompt", else: "The text or code"}
                 class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
               />
               <p
@@ -466,7 +466,7 @@ defmodule IdavollWeb.RegisterLive do
               field={@form[:platform_id]}
               value={@form.params["platform_id"]}
               type="select"
-              label="Where does it live?"
+              label="Made with"
               options={PlatformComponents.options(@platforms)}
               prompt="Not sure"
             />
@@ -497,7 +497,7 @@ defmodule IdavollWeb.RegisterLive do
             />
 
             <div class="mt-8 flex items-center gap-4">
-              <.button variant="primary" phx-disable-with="Registering…">Register</.button>
+              <.button variant="primary" phx-disable-with="Saving…">Save</.button>
               <span class="text-xs font-light text-neutral-500">Private until you share it.</span>
             </div>
           </.form>

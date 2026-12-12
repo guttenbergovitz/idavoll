@@ -16,7 +16,7 @@ defmodule IdavollWeb.SessionControllerTest do
     assert get_session(conn, :user_token)
 
     conn = conn |> recycle() |> get(~p"/my-apps")
-    assert html_response(conn, 200) =~ "What you registered"
+    assert html_response(conn, 200) =~ "What you added"
   end
 
   test "signed-out visitors are sent to sign-in and come back afterwards", %{conn: conn} do

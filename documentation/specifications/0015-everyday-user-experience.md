@@ -54,7 +54,7 @@ Kept because they work: the "What is it?" tiles, "How to use it" at the top of t
 3. **Who can see it?** offers "Only me" (selected by default) and one checkbox per team the person belongs to. Choosing a team deselects "Only me"; clearing every team selects it again. Saving with teams registers and shares in one step, through the existing `register` and `share_with_teams` actions, so audit and policies are unchanged. A person in no team sees "Only me" and a line saying they can share once they join a team.
 4. Everything else moves under a closed **More details (optional)** section: Made with, Area, tags, "How do people use it?", "What do they need first?", Colour it as, the optional link, and for "Something else" the kind of thing and where it runs. The section opens by itself when one of its fields has a validation error.
 5. For "Something else" the kind of thing defaults to "Other", so it is no longer required before saving. "Where does it run?" keeps its current default for the chosen tile.
-6. A script's default for where it runs is "The user's own computer", not "Nowhere, it is reference material". Existing assets are not changed.
+6. A script registered through "A script" already runs on "The user's own computer". The "Nowhere, it is reference material" seen in the walkthrough came from the development seed data, which is corrected.
 7. The secret warning (spec 0009) and the platform warning (spec 0011) appear next to the Save button, where the person is looking, in the same way as today.
 8. Editing (`/assets/:id/edit`) uses the same layout, with More details open when any of its fields has a value.
 
@@ -89,7 +89,7 @@ A step-by-step wizard, automatic detection of what was pasted or uploaded, "Requ
 2. Registering with a team ticked creates the asset and its share in one save, with both recorded in the audit history. Context and LiveView tests.
 3. A validation error inside More details opens it and shows the error. LiveView test.
 4. "Something else" saves with kind "Other" when the kind is not chosen. Test.
-5. A new script defaults to running on the user's own computer. Test.
+5. The seeded sample script runs on the user's own computer. Seed test.
 6. A signed-in person opening `/` or signing in lands on `/discover`; a signed-out person sees the landing page. Controller and LiveView tests.
 7. The owner's asset page shows the redaction form only inside the closed "Something leaked?" section; visitors never see it. LiveView test.
 8. Existing tests pass, updated where labels or element positions changed. Element ids stay stable where possible.

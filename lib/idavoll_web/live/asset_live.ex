@@ -255,7 +255,7 @@ defmodule IdavollWeb.AssetLive do
         lede={@asset.summary}
         lede_id="asset-summary"
         back={if @owner?, do: ~p"/my-apps", else: ~p"/discover"}
-        back_label={if @owner?, do: "My Apps", else: "Discover"}
+        back_label={if @owner?, do: "My things", else: "Find"}
       >
         <:meta>
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>

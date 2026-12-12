@@ -175,7 +175,7 @@ defmodule IdavollWeb.EditAssetLive do
       {:ok, _} ->
         {:noreply,
          socket
-         |> put_flash(:info, "Retired. It stays in My Apps and its history.")
+         |> put_flash(:info, "Retired. It stays in My things and keeps its history.")
          |> push_navigate(to: ~p"/my-apps")}
 
       {:error, _} ->
@@ -216,7 +216,7 @@ defmodule IdavollWeb.EditAssetLive do
           />
           <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
-          <.input field={@form[:summary]} type="textarea" rows="2" label="What is it for?" />
+          <.input field={@form[:summary]} type="textarea" rows="2" label="What does it do?" />
           <.input
             field={@form[:asset_type]}
             type="select"
@@ -227,7 +227,7 @@ defmodule IdavollWeb.EditAssetLive do
             <.input
               field={@form[:content_language]}
               type="select"
-              label="Language"
+              label="Colour it as"
               options={AssetLabels.language_options()}
             />
           </div>
@@ -249,7 +249,7 @@ defmodule IdavollWeb.EditAssetLive do
           <.input
             field={@form[:platform_id]}
             type="select"
-            label="Where does it live?"
+            label="Made with"
             options={PlatformComponents.options(@platforms, @asset.platform_id)}
           />
           <.platform_note platform={
@@ -294,7 +294,7 @@ defmodule IdavollWeb.EditAssetLive do
             field={@content_form[:content]}
             type="textarea"
             rows="12"
-            label="Snippet"
+            label="The text or code"
             class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
             errors={List.wrap(@content_error)}
           />
@@ -323,7 +323,7 @@ defmodule IdavollWeb.EditAssetLive do
         <div class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800">
           <h2 class="mb-2 text-xl font-thin tracking-tight">Retire</h2>
           <p class="mb-6 text-sm font-light text-neutral-500">
-            Retired assets disappear from discovery but stay in My Apps and keep their history. This cannot be undone yet.
+            Retired assets disappear from discovery but stay in My things and keep their history. This cannot be undone yet.
           </p>
           <button
             id="retire-asset"

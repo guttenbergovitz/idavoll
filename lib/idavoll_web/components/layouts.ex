@@ -52,17 +52,17 @@ defmodule IdavollWeb.Layouts do
           <ul class="flex items-center gap-6 text-sm font-light tracking-wide">
             <li :if={signed_in?(@current_scope)}>
               <.nav_link id="nav-discover" to={~p"/discover"} active={@active == :discover}>
-                Discover
+                Find
               </.nav_link>
             </li>
             <li :if={signed_in?(@current_scope)}>
               <.nav_link id="nav-my-apps" to={~p"/my-apps"} active={@active == :my_apps}>
-                My Apps
+                My things
               </.nav_link>
             </li>
             <li :if={signed_in?(@current_scope)}>
               <.nav_link id="nav-teams" to={~p"/teams"} active={@active == :teams}>
-                My Team
+                Teams
               </.nav_link>
             </li>
             <li :if={governance_admin?(@current_scope)}>
@@ -91,7 +91,7 @@ defmodule IdavollWeb.Layouts do
             aria-current={@active == :register && "page"}
             class="px-4! py-2!"
           >
-            <.icon name="lucide-plus" class="size-4" /> Register
+            <.icon name="lucide-plus" class="size-4" /> Share something
           </.button>
           <%= if signed_in?(@current_scope) do %>
             <.nav_link

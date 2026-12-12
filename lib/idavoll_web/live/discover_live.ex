@@ -10,7 +10,7 @@ defmodule IdavollWeb.DiscoverLive do
   @impl true
   def mount(_params, _session, socket) do
     {:ok, categories} = Catalogue.list_categories(socket.assigns.current_scope)
-    {:ok, socket |> assign(:page_title, "Discover") |> assign(:categories, categories)}
+    {:ok, socket |> assign(:page_title, "Find") |> assign(:categories, categories)}
   end
 
   @impl true
@@ -92,7 +92,7 @@ defmodule IdavollWeb.DiscoverLive do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope} active={:discover}>
       <.page
-        eyebrow="Discover"
+        eyebrow="Find"
         title="What colleagues share"
         lede="Tools, scripts, prompts and apps shared with your teams. Check before you build another one."
       >
