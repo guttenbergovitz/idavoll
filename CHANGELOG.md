@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-12
+
+Checked "How to use it" steps for nine vendors.
+
+### Added
+- "How to use it" has checked steps for links on ChatGPT, Gemini, Microsoft Copilot, Bolt, Lovable, Replit, Zapier, Make and n8n, and for n8n workflow files, each with the date and the vendor help page it was checked against. The ChatGPT steps warn that custom GPTs were retired on 11 December 2026 on most plans.
+
 ## [0.9.2] - 2026-12-12
 
 Faster chunked reads of long text files.
