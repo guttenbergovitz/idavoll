@@ -15,7 +15,7 @@ defmodule Idavoll.MixProject do
         plt_local_path: "priv/plts",
         plt_add_apps: [:ex_unit, :mix]
       ],
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
+      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
       listeners: [Phoenix.CodeReloader]
     ]
   end
@@ -95,6 +95,8 @@ defmodule Idavoll.MixProject do
       {:makeup_js, "~> 0.1.0"},
       {:makeup_html, "~> 1.0"},
       # Quality gates & agentic DX (no runtime footprint)
+      # Enforces the layers: web and MCP use the facades, never the Repo (bead idavoll-yx7).
+      {:boundary, "~> 0.12.0", runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.13", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},

@@ -3,6 +3,8 @@ defmodule Idavoll.Application do
   # for more information on OTP Applications
   @moduledoc false
 
+  # The supervision root starts both layers, so it sits above them in its own boundary.
+  use Boundary, top_level?: true, deps: [Idavoll, IdavollWeb]
   use Application
 
   @impl true
