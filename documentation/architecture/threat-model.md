@@ -100,6 +100,7 @@ Columns: STRIDE category, mitigation, test ID (section 5). "Slice" means the mit
 | T25 | Vulnerable or tampered dependencies | T | Locked dependencies, `mix hex.audit` and `mix deps.audit` in CI, Dependabot, git dependencies pinned to tags. SBOM is bead `idavoll-ahp` | CI |
 | T26 | Usage counters reveal who uses what, or are inflated | I, T | Counts only per asset, kind and day, no person stored (spec 0013). The owner is not counted, one person adds at most 3 counts a minute per asset and kind, only the owner sees the numbers | Usage tests |
 | T27 | Owner confirms a share after the content changed (approval drift) | T | A share request stores a digest of the asset's description, connector details and current revision. Confirmation refuses when it differs, and the request can only be declined (bead idavoll-2be.22) | Approval drift tests |
+| T28 | A redaction record lets a guessed secret be confirmed, or redaction is taken as revocation | I | The record keeps a keyed fingerprint (HMAC with a key from `secret_key_base`), not a plain hash. The redaction form and spec 0007 say that backups, WAL and downloaded copies are not reached and that the secret must be revoked (bead idavoll-2be.29) | Redaction hardening tests |
 
 ## 5. Security regression tests
 
@@ -191,7 +192,7 @@ One file per revision, up to 5 MB (25 MB per asset in total), stored as `bytea` 
 | U9 | Bytes in logs | Queries that carry file bytes (insert, reads, chunked reads, redaction rewrites) run with query logging off, so Ecto's debug log does not print them. Version tables never hold bytes | Other queries in debug logs still show metadata; do not run production at debug level (O8) |
 | U10 | Backups and retention | Bytes live in the primary database, so they follow its backup policy. Redaction does not reach existing backups | See the operator note in the README |
 
-Residual risks: no antivirus, text chunk reads in MCP decode the whole stored text in SQL per chunk (bounded by the 16 MB ceiling; bead "store artifact text metadata (length, control flag) for O(1) chunk reads"), the 5 MB upload limit is enforced in validation only because the table check allows the 16 MB redaction ceiling (bead "DB-level 5 MB insert limit for artifacts independent of redaction ceiling"), no per-user quota, binary files are neither scanned nor redactable, and the grant use of a governance download is logged rather than stored as an audit row.
+Residual risks: no antivirus, (new files are capped at 5 MB by a database trigger as well as by validation, bead idavoll-96p) text chunk reads in MCP decode the whole stored text in SQL per chunk (bounded by the 16 MB ceiling; bead "store artifact text metadata (length, control flag) for O(1) chunk reads"), the 5 MB upload limit is enforced in validation only because the table check allows the 16 MB redaction ceiling (bead "DB-level 5 MB insert limit for artifacts independent of redaction ceiling"), no per-user quota, binary files are neither scanned nor redactable, and the grant use of a governance download is logged rather than stored as an audit row.
 
 ## 9. Out of scope until the feature exists
 

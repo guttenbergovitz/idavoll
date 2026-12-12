@@ -364,6 +364,10 @@ defmodule Idavoll.CatalogueArtifactsTest do
       {:ok, asset} = Catalogue.get_asset(scope, asset.id)
       [revision] = asset.revisions
 
+      # New files are capped at 5 MB by the database, so the row is grown in place, the way a
+      # redaction grows it.
+      small = "sekret"
+
       Repo.insert_all(
         "asset_artifacts",
         [
@@ -373,13 +377,22 @@ defmodule Idavoll.CatalogueArtifactsTest do
             revision_id: Ecto.UUID.dump!(revision.id),
             filename: "big.txt",
             media_type: "text/plain",
-            size_bytes: byte_size(data),
-            sha256: :crypto.hash(:sha256, data),
-            data: data,
+            size_bytes: byte_size(small),
+            sha256: :crypto.hash(:sha256, small),
+            data: small,
             inserted_at: DateTime.utc_now()
           }
         ]
       )
+
+      Repo.query!("SELECT set_config('idavoll.redaction', 'on', true)", [])
+
+      Repo.query!(
+        "UPDATE asset_artifacts SET data = $1, size_bytes = $2, sha256 = $3 WHERE revision_id = $4",
+        [data, byte_size(data), :crypto.hash(:sha256, data), Ecto.UUID.dump!(revision.id)]
+      )
+
+      Repo.query!("SELECT set_config('idavoll.redaction', '', true)", [])
 
       assert {:error, %Ash.Changeset{errors: [error]}} =
                Catalogue.redact(scope, asset.id, "sekret")
@@ -467,9 +480,24 @@ defmodule Idavoll.CatalogueArtifactsTest do
             %{sha256: "short"},
             %{size_bytes: 99}
           ] do
-        assert_raise Postgrex.Error, ~r/check constraint/, fn ->
+        assert_raise Postgrex.Error, ~r/check constraint|at most 5 MB/, fn ->
           insert_artifact(asset, revision, overrides)
         end
+      end
+    end
+
+    test "a new file over 5 MB is refused by the database itself (bead idavoll-96p)", %{
+      asset: asset,
+      revision: revision
+    } do
+      data = String.duplicate("a", 5 * 1024 * 1024 + 1)
+
+      assert_raise Postgrex.Error, ~r/a new file may be at most 5 MB/, fn ->
+        insert_artifact(asset, revision, %{
+          size_bytes: byte_size(data),
+          data: data,
+          sha256: :crypto.hash(:sha256, data)
+        })
       end
     end
 
