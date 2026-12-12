@@ -95,7 +95,22 @@ Deviations and additions:
 
 Implemented in `Idavoll.Catalogue.UseGuide` (templates as one function clause per combination), the panel in `AssetLive`, `how_to_use` in the MCP `get_asset` response and the "What is it?" chooser in `RegisterLive`. Tests: `test/idavoll/catalogue/use_guide_test.exs`, `test/idavoll_web/live/guided_registration_live_test.exs` and `test/idavoll_web/mcp/mcp_skill_test.exs`.
 
-Checked against vendor documentation on 2026-12-11: only **uploading a skill to Claude** (Claude Help Center, "Use skills in Claude": Customize, Skills, +, Create skill, Upload a skill). Every other template is general guidance and the page says so. Verifying ChatGPT, Gemini, Copilot, Bolt, Lovable, Replit, Zapier, Make and n8n is tracked in beads `idavoll-9q6`.
+Checked against vendor documentation:
+
+| Template | Checked | Source |
+| --- | --- | --- |
+| Skill on Claude (upload a zip) | 2026-12-11 | [Claude Help Center, Use skills in Claude](https://support.claude.com/en/articles/12512180-using-skills-in-claude) |
+| Link on ChatGPT (incl. the retirement of custom GPTs on 11 December 2026) | 2026-12-12 | [OpenAI Help Center, Sharing and publishing GPTs](https://help.openai.com/en/articles/8798878-sharing-and-publishing-gpts) |
+| Link on Gemini (shared Gems, Drive sharing rules, move to skills) | 2026-12-12 | [Gemini Help, Share a Gem](https://support.google.com/gemini/answer/16504957), [Workspace Admin, Turn Gem sharing on or off](https://knowledge.workspace.google.com/admin/generative-ai/gemini-app/turn-gem-sharing-on-or-off) |
+| Link on Microsoft Copilot (shared agents, licence, SharePoint knowledge) | 2026-12-12 | [Microsoft Support, How to share your agent](https://support.microsoft.com/en-us/microsoft-365-copilot/how-to-share-your-agent), [Copilot Studio, Share agents with other users](https://learn.microsoft.com/microsoft-copilot-studio/admin-share-bots) |
+| Link on Bolt (site vs project, invites) | 2026-12-12 | [Bolt Help Center, Share and collaborate](https://support.bolt.new/collaboration), [Sharing issues](https://support.bolt.new/troubleshooting/sharing-issues) |
+| Link on Lovable (who can visit, project invites) | 2026-12-12 | [Lovable Docs, Share a project](https://docs.lovable.dev/features/share-project), [Control who can visit your published app](https://docs.lovable.dev/features/website-access) |
+| Link on Replit (published access, preview links) | 2026-12-12 | [Replit Docs, Who can access your app](https://docs.replit.com/features/publishing/private-deployments), [Publish your app](https://docs.replit.com/build/publish-your-app) |
+| Link on Zapier (shared Zap templates) | 2026-12-12 | [Zapier Help Center, Share a template of your Zap](https://help.zapier.com/hc/en-us/articles/8496292155405) |
+| Link on Make (public scenario pages, copies) | 2026-12-12 | [Make Help Center, Scenario sharing](https://help.make.com/scenario-sharing) |
+| Link or workflow file on n8n (projects, Import from File) | 2026-12-12 | [n8n Docs, Share with others](https://docs.n8n.io/build/manage-workflows/share-with-others), [Export and import](https://docs.n8n.io/build/manage-workflows/export-and-import) |
+
+The 2026-12-12 checks read the vendors' official help pages through a web search and their summaries, not every page in full, and none was tried in the vendor's product. Steps that depend on an organisation's settings say so and point to the right administrator. Everything else (prompts, pasted text, other files, connectors, links on other platforms) stays general guidance, and the page says so.
 
 Deviations:
 

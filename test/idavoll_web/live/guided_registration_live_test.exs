@@ -297,11 +297,12 @@ defmodule IdavollWeb.GuidedRegistrationLiveTest do
       assert has_element?(show, "#download-artifact")
     end
 
-    test "other assets say the guidance is general, and links leave safely", %{
-      conn: conn,
-      scope: scope,
-      chatgpt: chatgpt
-    } do
+    test "checked vendors show their date, others say the guidance is general, links leave safely",
+         %{
+           conn: conn,
+           scope: scope,
+           chatgpt: chatgpt
+         } do
       {:ok, asset} =
         Catalogue.register_asset(scope, %{
           title: "Support assistant",
@@ -317,11 +318,31 @@ defmodule IdavollWeb.GuidedRegistrationLiveTest do
         })
 
       {:ok, show, _} = live(conn, ~p"/assets/#{asset.id}")
+      # ChatGPT links have checked steps since bead idavoll-9q6.
       assert has_element?(show, "#how-to-use li", "ChatGPT")
-      assert has_element?(show, "#how-to-use-source", "not checked against a vendor screen")
-      refute has_element?(show, "#how-to-use-source time")
+      assert has_element?(show, "#how-to-use-source time[datetime='2026-12-12']")
+      assert has_element?(show, "#how-to-use-source", "OpenAI Help Center")
       assert has_element?(show, "#asset-link a[rel='noopener noreferrer'][target=_blank]")
       assert has_element?(show, "#asset-link-host", "chatgpt.com")
+
+      # A platform without checked steps still says the guidance is general.
+      {:ok, acme} = Catalogue.add_platform(scope_for(admin_fixture()), %{name: "Acme Studio"})
+
+      {:ok, other} =
+        Catalogue.register_asset(scope, %{
+          title: "Acme helper",
+          summary: "Does Acme things",
+          asset_type: :llm_artifact,
+          registered_via: :external_reference,
+          source_kind: :external_url,
+          external_url: "https://acme.example/app",
+          platform_id: acme.id,
+          access_methods: [%{kind: :open_link, label: "Open", url: "https://acme.example/app"}]
+        })
+
+      {:ok, show, _} = live(conn, ~p"/assets/#{other.id}")
+      assert has_element?(show, "#how-to-use-source", "not checked against a vendor screen")
+      refute has_element?(show, "#how-to-use-source time")
     end
   end
 end

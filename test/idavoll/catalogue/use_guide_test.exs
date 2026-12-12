@@ -75,7 +75,11 @@ defmodule Idavoll.Catalogue.UseGuideTest do
 
   test "the platform name is filled in, and 'other' reads naturally" do
     link = %{asset_type: :llm_artifact, source_kind: :external_url}
-    assert Enum.any?(UseGuide.build(asset(link, "gemini", "Gemini")).steps, &(&1 =~ "Gemini"))
+
+    assert Enum.any?(
+             UseGuide.build(asset(link, "acme", "Acme Studio")).steps,
+             &(&1 =~ "Acme Studio")
+           )
 
     other = UseGuide.build(asset(link, "other", "Other"))
     assert Enum.any?(other.steps, &(&1 =~ "the platform it was made on"))
@@ -97,5 +101,68 @@ defmodule Idavoll.Catalogue.UseGuideTest do
   test "without a platform it still builds" do
     guide = UseGuide.build(struct!(Asset, %{asset_type: :prompt, source_kind: :inline_text}))
     assert guide.id == :prompt
+  end
+
+  # Bead idavoll-9q6: each vendor link has steps checked against that vendor's help.
+  @vendors %{
+    "chatgpt" => {:chatgpt_link, "OpenAI"},
+    "gemini" => {:gemini_link, "Google Gemini"},
+    "microsoft-copilot" => {:copilot_link, "Microsoft"},
+    "bolt" => {:bolt_link, "Bolt"},
+    "lovable" => {:lovable_link, "Lovable"},
+    "replit" => {:replit_link, "Replit"},
+    "zapier" => {:zapier_link, "Zapier"},
+    "make" => {:make_link, "Make"},
+    "n8n" => {:n8n_link, "n8n"}
+  }
+
+  test "every vendor link has checked steps with a date and a source" do
+    for {key, {id, source}} <- @vendors do
+      guide =
+        UseGuide.build(asset(%{asset_type: :llm_artifact, source_kind: :external_url}, key, key))
+
+      assert guide.id == id, key
+      assert guide.verified_on == ~D[2026-12-12], key
+      assert guide.source =~ source, key
+      assert length(guide.steps) >= 3, key
+    end
+  end
+
+  test "the ChatGPT steps warn that custom GPTs are retiring" do
+    guide =
+      UseGuide.build(
+        asset(%{asset_type: :llm_artifact, source_kind: :external_url}, "chatgpt", "ChatGPT")
+      )
+
+    assert Enum.any?(guide.steps, &(&1 =~ "11 December 2026"))
+  end
+
+  test "an n8n workflow file is imported, other files keep the general steps" do
+    n8n =
+      UseGuide.build(
+        asset(%{asset_type: :automation, source_kind: :stored_artifact}, "n8n", "n8n")
+      )
+
+    assert n8n.id == :n8n_file
+    assert Enum.any?(n8n.steps, &(&1 =~ "Import from File"))
+
+    other =
+      UseGuide.build(
+        asset(%{asset_type: :automation, source_kind: :stored_artifact}, "make", "Make")
+      )
+
+    assert other.id == :file
+    assert other.verified_on == nil
+  end
+
+  test "a link on another platform still gets the general link steps" do
+    guide =
+      UseGuide.build(
+        asset(%{asset_type: :web_app, source_kind: :external_url}, "acme", "Acme Studio")
+      )
+
+    assert guide.id == :link
+    assert guide.verified_on == nil
+    assert Enum.any?(guide.steps, &(&1 =~ "Acme Studio"))
   end
 end
