@@ -12,6 +12,10 @@ defmodule Idavoll.Application do
       Application.get_env(:idavoll, :dev_sign_in, false)
     )
 
+    # Fails the boot on an unreadable TRUSTED_PROXIES entry rather than on the first request.
+    IdavollWeb.Plugs.ClientIp.configure!()
+    Idavoll.Repo.LogFilter.install()
+
     children = [
       IdavollWeb.Telemetry,
       Idavoll.Repo,
