@@ -14,6 +14,7 @@ defmodule IdavollWeb.EditAssetLive do
   alias IdavollWeb.PlatformComponents
   import PlatformComponents, only: [platform_warning: 1, platform_note: 1]
   import IdavollWeb.ConnectorComponents, only: [connector_fields: 1, connector_form?: 2]
+  import IdavollWeb.TagComponents, only: [category_and_tags_fields: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -44,6 +45,7 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:asset, asset)
     |> assign(:form, to_form(form))
     |> assign(:prerequisites_text, AssetParams.prerequisites_text(asset.prerequisites))
+    |> assign(:tags_text, AssetParams.tags_text(asset.tags))
     |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
     |> assign(:content_error, nil)
     |> assign(:file_error, nil)
@@ -51,6 +53,15 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:platform_risk, nil)
     |> assign(:confirmed, %{})
     |> assign(:platforms, platforms(socket))
+    |> assign(:categories, categories(socket))
+    |> assign(:tag_suggestions, Catalogue.known_tags(socket.assigns.current_scope))
+  end
+
+  defp categories(socket) do
+    {:ok, categories} =
+      Catalogue.list_categories(socket.assigns.current_scope, include_retired: true)
+
+    categories
   end
 
   defp platforms(socket) do
@@ -70,7 +81,8 @@ defmodule IdavollWeb.EditAssetLive do
      |> assign(:secret_hits, {nil, []})
      |> assign(:platform_risk, nil)
      |> assign(:confirmed, %{})
-     |> assign(:prerequisites_text, params["prerequisites_text"])}
+     |> assign(:prerequisites_text, params["prerequisites_text"])
+     |> assign(:tags_text, params["tags_text"] || socket.assigns.tags_text)}
   end
 
   def handle_event("save", %{"asset" => params}, socket) do
@@ -243,6 +255,14 @@ defmodule IdavollWeb.EditAssetLive do
           <.platform_note platform={
             PlatformComponents.selected(@platforms, @form.params["platform_id"] || @asset.platform_id)
           } />
+          <.category_and_tags_fields
+            form={@form}
+            categories={@categories}
+            current_category_id={@asset.category_id}
+            tags_text={@tags_text}
+            suggestions={@tag_suggestions}
+            id_prefix="edit"
+          />
           <.input field={@form[:usage_notes]} type="textarea" rows="3" label="How do people use it?" />
           <.input
             name="asset[prerequisites_text]"

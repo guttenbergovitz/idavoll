@@ -118,6 +118,7 @@ defmodule IdavollWeb.Router do
       live "/governance", GovernanceLive, :index
       live "/governance/assets/:id", GovernanceAssetLive, :show
       live "/governance/platforms", GovernancePlatformsLive, :index
+      live "/governance/categories", GovernanceCategoriesLive, :index
       live "/assets/new", RegisterLive, :new
       live "/assets/:id", AssetLive, :show
       live "/assets/:id/edit", EditAssetLive, :edit

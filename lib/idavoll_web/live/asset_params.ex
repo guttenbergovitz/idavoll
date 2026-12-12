@@ -6,7 +6,7 @@ defmodule IdavollWeb.AssetParams do
   or kinds in the UI. Upgrade path: an editable list once owners ask for more than one way in.
   """
 
-  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id content_language endpoint_url auth_method data_touched)
+  @fields ~w(title summary asset_type external_url execution_environment execution_notes usage_notes platform_id category_id content_language endpoint_url auth_method data_touched)
 
   @doc "Common descriptive fields plus access methods and prerequisites for `source_kind`."
   def details(params, source_kind) do
@@ -15,6 +15,8 @@ defmodule IdavollWeb.AssetParams do
     params
     |> Map.take(@fields)
     |> drop_blank("platform_id")
+    |> drop_blank("category_id")
+    |> put_tags(params)
     |> drop_blank("endpoint_url")
     |> Map.merge(unused_markers(params))
     |> Map.put("external_url", url)
@@ -35,6 +37,17 @@ defmodule IdavollWeb.AssetParams do
   def source_kind(_mode, url) when is_binary(url), do: "external_url"
   def source_kind("external_reference", _url), do: "external_url"
   def source_kind(_mode, _url), do: "none"
+
+  # Split as typed; the domain cleans them, and the secret scan reads them before cleaning.
+  defp put_tags(details, %{"tags_text" => text}) when is_binary(text),
+    do:
+      Map.put(details, "tags", text |> String.split(",") |> Enum.reject(&(String.trim(&1) == "")))
+
+  defp put_tags(details, _params), do: details
+
+  @doc "Tags as comma-separated text, for prefilling the edit form."
+  def tags_text(tags) when is_list(tags), do: Enum.join(tags, ", ")
+  def tags_text(_), do: ""
 
   @doc "Prerequisites as text, one per line, for prefilling the edit form."
   def prerequisites_text(prerequisites), do: Enum.map_join(prerequisites, "\n", & &1.description)

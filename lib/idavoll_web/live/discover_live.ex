@@ -9,7 +9,8 @@ defmodule IdavollWeb.DiscoverLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, :page_title, "Discover")}
+    {:ok, categories} = Catalogue.list_categories(socket.assigns.current_scope)
+    {:ok, socket |> assign(:page_title, "Discover") |> assign(:categories, categories)}
   end
 
   @impl true
@@ -18,9 +19,16 @@ defmodule IdavollWeb.DiscoverLive do
     type = Map.get(@types, params["type"])
 
     sort = if params["sort"] == "popular", do: "popular", else: "newest"
+    category = Enum.find(socket.assigns.categories, &(&1.key == params["category"]))
+    tag = params |> Map.get("tag", "") |> String.slice(0, 30)
 
     {:ok, assets} =
-      Catalogue.search_marketplace(socket.assigns.current_scope, %{query: query, asset_type: type})
+      Catalogue.search_marketplace(socket.assigns.current_scope, %{
+        query: query,
+        asset_type: type,
+        category_id: category && category.id,
+        tag: tag
+      })
 
     taken = Usage.taken(Enum.map(assets, & &1.id))
     assets = sort_assets(assets, taken, sort)
@@ -36,12 +44,21 @@ defmodule IdavollWeb.DiscoverLive do
      socket
      |> assign(
        :form,
-       to_form(%{"q" => query, "type" => params["type"] || "", "sort" => sort}, as: :search)
+       to_form(
+         %{
+           "q" => query,
+           "type" => params["type"] || "",
+           "category" => (category && category.key) || "",
+           "sort" => sort
+         },
+         as: :search
+       )
      )
      |> assign(:taken, taken)
      |> assign(:count, length(assets))
      |> assign(:owners, owners)
-     |> assign(:filtered?, query != "" or type != nil)
+     |> assign(:tag, tag)
+     |> assign(:filtered?, query != "" or type != nil or category != nil or tag != "")
      |> stream(:assets, assets, reset: true)}
   end
 
@@ -49,7 +66,8 @@ defmodule IdavollWeb.DiscoverLive do
   def handle_event("search", %{"search" => search}, socket) do
     params =
       search
-      |> Map.take(["q", "type", "sort"])
+      |> Map.take(["q", "type", "category", "sort"])
+      |> then(&if(socket.assigns.tag != "", do: Map.put(&1, "tag", socket.assigns.tag), else: &1))
       |> Enum.reject(fn {key, value} -> value == "" or (key == "sort" and value == "newest") end)
       |> Map.new()
 
@@ -83,7 +101,7 @@ defmodule IdavollWeb.DiscoverLive do
           id="discover-search"
           phx-change="search"
           phx-submit="search"
-          class="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_14rem_12rem]"
+          class="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_12rem_10rem]"
         >
           <label class="sr-only" for="discover-q">Search</label>
           <div class="relative">
@@ -117,6 +135,21 @@ defmodule IdavollWeb.DiscoverLive do
               {label}
             </option>
           </select>
+          <label class="sr-only" for="discover-category">Area of work</label>
+          <select
+            id="discover-category"
+            name="search[category]"
+            class="border border-neutral-300 bg-white px-3 py-2.5 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value="">All areas</option>
+            <option
+              :for={c <- @categories}
+              value={c.key}
+              selected={c.key == @form[:category].value}
+            >
+              {c.name}
+            </option>
+          </select>
           <label class="sr-only" for="discover-sort">Order</label>
           <select
             id="discover-sort"
@@ -127,6 +160,22 @@ defmodule IdavollWeb.DiscoverLive do
             <option value="popular" selected={@form[:sort].value == "popular"}>Most taken</option>
           </select>
         </.form>
+
+        <p
+          :if={@tag != ""}
+          id="discover-tag-filter"
+          class="-mt-6 mb-8 flex items-center gap-3 text-sm font-light"
+        >
+          Tagged
+          <span class="border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-700">{@tag}</span>
+          <.link
+            id="clear-tag"
+            patch={~p"/discover?#{Map.delete(clear_params(@form), "tag")}"}
+            class="text-xs underline underline-offset-2"
+          >
+            Clear
+          </.link>
+        </p>
 
         <p :if={@count == 0} id="discover-empty" class="text-sm font-light text-neutral-500">
           <%= if @filtered? do %>
@@ -160,6 +209,16 @@ defmodule IdavollWeb.DiscoverLive do
             <span class="flex-1 text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
               {asset.summary}
             </span>
+            <span
+              :if={asset.tags != []}
+              id={"card-tags-#{asset.id}"}
+              class="flex flex-wrap gap-1.5 text-2xs text-neutral-500"
+            >
+              <span
+                :for={tag <- Enum.take(asset.tags, 4)}
+                class="border border-neutral-200 px-1.5 py-0.5 dark:border-neutral-700"
+              >{tag}</span>
+            </span>
             <span class="flex items-center justify-between gap-3 border-t border-neutral-100 pt-3 text-xs font-light text-neutral-500 dark:border-neutral-800">
               <span class="truncate">
                 {owner_name(@owners, asset.owner_id)} · {Calendar.strftime(
@@ -184,6 +243,14 @@ defmodule IdavollWeb.DiscoverLive do
       </.page>
     </Layouts.app>
     """
+  end
+
+  # The current filters without the tag, for the "Clear" link.
+  defp clear_params(form) do
+    %{"q" => form[:q].value, "type" => form[:type].value, "category" => form[:category].value}
+    |> Enum.reject(fn {_k, v} -> v in [nil, ""] end)
+    |> Map.new()
+    |> then(&if(form[:sort].value == "popular", do: Map.put(&1, "sort", "popular"), else: &1))
   end
 
   defp owner_name(owners, id), do: (owners[id] && owners[id].display_name) || "Unknown"

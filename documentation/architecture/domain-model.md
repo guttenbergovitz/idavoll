@@ -66,6 +66,8 @@ Primary keys are UUID version 7 (`uuid_v7_primary_key :id` in Ash, UUIDv7 from E
 | `visibility` | | `private` or `teams` |
 | `lifecycle` | | `experimental` or `retired` in the first slice (charter review D1) |
 | `usage_notes`, `access_notes` | | Free text from the owner |
+| `category_id` | Category | Required, from the governance-managed list; `other` by default (spec 0014) |
+| `tags` | Tags | Up to 10 owner-written, cleaned to lower case letters, digits and `-` (spec 0014) |
 | `retired_at` | | |
 
 Actions: `register`, `update_details`, `replace_content`, `share_with_teams`, `make_private`, `retire`, and reads `my_assets`, `marketplace`, `get`, `all_for_governance`. No generic `update` and no `destroy`.
