@@ -4,6 +4,7 @@ defmodule Idavoll.Catalogue.ArtifactStorage.Postgres do
 
   import Ecto.Query, only: [from: 2]
 
+  alias Idavoll.Catalogue.ArtifactFile
   alias Idavoll.Repo
 
   # Control characters other than tab and line breaks, and bidirectional overrides (Trojan Source).
@@ -24,11 +25,25 @@ defmodule Idavoll.Catalogue.ArtifactStorage.Postgres do
       inserted_at: DateTime.utc_now()
     }
 
+    # Counted once here, so chunked reads do not count and scan the whole text each time.
+    row =
+      if ArtifactFile.text?(file.media_type),
+        do:
+          Map.merge(row, %{
+            text_length: code_points(bytes),
+            text_suspicious: ArtifactFile.suspicious?(bytes)
+          }),
+        else: row
+
     case Repo.insert_all("asset_artifacts", [row], log: false) do
       {1, _} -> :ok
       _ -> {:error, :not_stored}
     end
   end
+
+  # Offsets count code points, as PostgreSQL's char_length does, not graphemes: "e" with a
+  # combining accent is two.
+  defp code_points(text), do: text |> String.codepoints() |> length()
 
   @impl true
   def fetch(revision_id) do
@@ -44,13 +59,19 @@ defmodule Idavoll.Catalogue.ArtifactStorage.Postgres do
     end
   end
 
+  # ponytail: the length and the control-character flag are stored (bead idavoll-15j), but the
+  # slice itself still decodes the stored bytes to text. Ceiling: one decode of at most 16 MB per
+  # chunk. Upgrade path: store the text in a `text` column with external storage, which
+  # PostgreSQL can slice without reading the whole value.
   @impl true
   def fetch_text(revision_id, offset, length) do
     result =
       Repo.query(
         """
-        SELECT substr(t, $2, $3), char_length(t), t ~ $4
-        FROM (SELECT convert_from(data, 'UTF8') AS t FROM asset_artifacts WHERE revision_id = $1) f
+        SELECT substr(convert_from(data, 'UTF8'), $2, $3),
+               COALESCE(text_length, char_length(convert_from(data, 'UTF8'))),
+               COALESCE(text_suspicious, convert_from(data, 'UTF8') ~ $4)
+        FROM asset_artifacts WHERE revision_id = $1
         """,
         [Ecto.UUID.dump!(revision_id), offset + 1, length, @suspicious],
         log: false
