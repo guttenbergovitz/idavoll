@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
+Client addresses behind a reverse proxy, and no OAuth rows in debug query logs.
+
+### Added
+- `TRUSTED_PROXIES` (addresses or CIDR ranges): behind a reverse proxy, rate limits now see each client's own address from `X-Forwarded-For`, read only from trusted proxies, instead of sharing the proxy's single limit.
+
+### Security
+- Debug query logs in development and tests no longer show rows from the OAuth tables (authorisation codes, clients, consents, refresh tokens).
+
 ## [0.7.1] - 2026-12-11
 
 Shares are confirmed only for the content the owner saw.

@@ -10,7 +10,8 @@ What the application assumes about the environment it runs in. Written for the r
 
 ## Client addresses and rate limits
 
-- Rate limits use the address of the TCP peer. Behind a proxy that is the proxy, so every visitor shares one budget. Trusted proxy address handling is tracked in bead idavoll-2be.32.
+- Rate limits use the client address. Behind a reverse proxy, set `TRUSTED_PROXIES` to the proxy addresses or CIDR ranges (comma separated, for example `10.0.0.0/8,fd00::/8`). Idavoll then reads the client from `X-Forwarded-For`, from right to left, and only while each hop comes from a trusted proxy. The proxy must append the address it saw to `X-Forwarded-For` rather than pass on what the client sent unchecked. An unreadable entry stops the application at boot.
+- Without `TRUSTED_PROXIES`, `X-Forwarded-For` is ignored and every visitor behind the proxy shares one budget.
 
 ## Sign-in configuration (F3)
 

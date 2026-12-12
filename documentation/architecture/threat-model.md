@@ -161,13 +161,13 @@ Written with the feature that introduces the behaviour. IDs are referenced from 
 | O5 | Consent page used for framing or data exfiltration | Full browser CSP; only `form-action` also allows the validated redirect origin | oauth_server_test |
 | O6 | Expired access token accepted through clock skew | Skew is zero | mcp_test |
 | O7 | Open registration and token endpoints abused | Per-address rate limits | oauth_rate_limit_test |
-| O8 | Secrets in logs | Codes, refresh tokens and client secrets are not logged by the application; refresh tokens are stored hashed. Ecto logs query parameters at debug level, and an authorisation code id is its row id. Production logs at info (no queries). Dev and test log at debug and must not be shared | none |
+| O8 | Secrets in logs | Codes, refresh tokens and client secrets are not logged by the application; refresh tokens are stored hashed. Ecto logs query parameters at debug level, and an authorisation code id is its row id. A `:logger` filter (`Idavoll.Repo.LogFilter`) drops every query line that touches an OAuth table, so dev and test logs no longer show them. Production logs at info (no queries) | `oauth_query_log_test.exs`, `log_filter_test.exs` |
 
 Residual risks:
 
 - An access token stays valid for up to 15 minutes after disconnect.
 - The consent redirect carrying a code is sent before its transaction commits (see ADR 0011); an early redemption fails safely.
-- Rate limits key on the connection address. Behind a reverse proxy all clients share the proxy's limit until trusted-proxy address resolution exists (bead idavoll-2be.32, same caveat as the MCP limiter).
+- Rate limits key on the client address. Behind a reverse proxy, `IdavollWeb.Plugs.ClientIp` takes it from `X-Forwarded-For` when the direct peer is listed in `TRUSTED_PROXIES`, walking from the right so a client cannot choose its own address (bead idavoll-2be.32). With no trusted proxies configured the header is ignored.
 - OAuth data in Ecto debug query logs (bead idavoll-2be.31).
 - Authorisation codes are row ids (UUIDv7), single use, ten minutes, and bound to PKCE. They are not hashed.
 - Open dynamic registration lets anyone create client rows; the rate limit bounds it, consent per client is the control. Client names shown to people are untrusted and escaped.
