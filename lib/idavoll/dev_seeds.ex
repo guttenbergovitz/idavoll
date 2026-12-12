@@ -199,10 +199,15 @@ defmodule Idavoll.DevSeeds do
       registered_via: :snippet,
       source_kind: :inline_text,
       content: content,
-      execution_environment: :none,
+      execution_environment: environment(type),
       access_methods: [%{kind: :copy_content, label: "Copy", position: 0}]
     }
   end
+
+  # Where a sample runs follows what it is, as the registration form does (spec 0015).
+  defp environment(:script), do: :user_machine
+  defp environment(type) when type in [:prompt, :bot], do: :chat_platform
+  defp environment(_type), do: :none
 
   defp link(title, type, url, platform) do
     %{

@@ -1,6 +1,6 @@
 # Spec 0015: everyday user experience
 
-- Status: approved (owner, 2026-12-12), not implemented
+- Status: implemented (2026-12-12)
 - Source: owner request 2026-12-12 to lower the cognitive and practical effort of the main journeys for non-technical employees; walkthrough of the web pages as a member on 0.13.3
 - Bead: idavoll-c04
 - Amends: ADR 0009 (typography, section 5)

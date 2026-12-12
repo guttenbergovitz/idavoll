@@ -6,7 +6,7 @@ defmodule IdavollWeb.HowItWorksLive do
     %{
       id: "register",
       icon: "lucide-file-plus",
-      title: "Register",
+      title: "Add",
       you:
         "Fill in a short form, paste a snippet, link an app hosted elsewhere, or ask your AI assistant to do it.",
       idavoll:
@@ -22,7 +22,7 @@ defmodule IdavollWeb.HowItWorksLive do
     %{
       id: "discover",
       icon: "lucide-search",
-      title: "Discover",
+      title: "Find",
       you: "Search or browse the marketplace by what you want to get done.",
       idavoll: "Shows only what you may see, with owner, purpose and when it was last updated."
     },

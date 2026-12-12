@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+Easier everyday use for people who do not work in IT (spec 0015).
+
+### Changed
+- Plain words: the header says Find, My things, Teams and Share something; forms ask "What does it do?", "Made with", "Area" and "Colour it as".
+- Sharing something shows four fields: name, what it does, the content and "Who can see it?". You can share with your team in the same save. Everything else is under "More details (optional)", which opens by itself when one of its fields needs fixing. "Something else" no longer has to pick a kind; it is saved as Other.
+- The edit form uses the same layout, with More details open.
+- The asset page shows "You will need" before "How to use it". The owner's side column starts with "Who can see it", and removing a leaked secret sits behind "Something leaked?".
+- Signing in, and the logo, take you to Find, which has a "Share something you made" button. The landing page is for people who are not signed in, and lost its stale "Phase 0" badge.
+- Form labels, hints and warnings are larger and darker (ADR 0009, amendment 1).
+
+### Fixed
+- The sample script in the development seeds runs on the user's own computer, not "Nowhere".
+
 ## [0.13.3] - 2026-12-12
 
 CI is green again.
