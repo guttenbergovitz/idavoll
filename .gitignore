@@ -61,3 +61,7 @@ npm-debug.log
 /.kiro/settings/
 /.kiro/cache/
 /.kiro/*.local*
+
+# Real deployment settings (examples are committed as .env.*.example)
+.env.prod
+.env.stage

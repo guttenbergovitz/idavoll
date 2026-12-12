@@ -11,10 +11,11 @@ config :idavoll, IdavollWeb.Endpoint, cache_static_manifest: "priv/static/cache_
 # known as HSTS. Note `:force_ssl` is required to be set at compile-time.
 #
 # Nothing is excluded: a request with `Host: localhost` is redirected like any other (security
-# review 0001, F13). `rewrite_on` trusts `X-Forwarded-Proto`, so the reverse proxy in front of
+# review 0001, F13). `exclude: []` must be explicit, because Plug.SSL excludes localhost and
+# 127.0.0.1 when the option is missing. `rewrite_on` trusts `X-Forwarded-Proto`, so the reverse proxy in front of
 # Idavoll must set or strip that header itself and the application port must not be reachable
 # any other way (documentation/security/deployment-hardening.md).
-config :idavoll, IdavollWeb.Endpoint, force_ssl: [rewrite_on: [:x_forwarded_proto]]
+config :idavoll, IdavollWeb.Endpoint, force_ssl: [rewrite_on: [:x_forwarded_proto], exclude: []]
 
 # Do not print debug messages in production
 config :idavoll, secure_cookies: true

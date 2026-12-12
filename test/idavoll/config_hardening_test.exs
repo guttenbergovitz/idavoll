@@ -54,6 +54,14 @@ defmodule Idavoll.ConfigHardeningTest do
       ]
 
     assert ssl[:rewrite_on] == [:x_forwarded_proto]
-    refute Keyword.has_key?(ssl, :exclude)
+    # A missing :exclude means Plug.SSL's default, which skips localhost and 127.0.0.1.
+    assert ssl[:exclude] == []
+
+    conn =
+      Plug.Test.conn(:get, "http://localhost/")
+      |> Plug.SSL.call(Plug.SSL.init(ssl))
+
+    assert conn.status == 301
+    assert Plug.Conn.get_resp_header(conn, "location") == ["https://localhost/"]
   end
 end
