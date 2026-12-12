@@ -41,6 +41,17 @@ defmodule Idavoll.Catalogue.GovernanceAccess do
       public?: true,
       attribute_writable?: true
     )
+
+    has_one :revocation, Idavoll.Catalogue.GovernanceAccessRevocation do
+      public?(true)
+      destination_attribute(:access_id)
+    end
+
+    has_many :reads, Idavoll.Catalogue.GovernanceContentRead do
+      public?(true)
+      destination_attribute(:access_id)
+      sort(inserted_at: :asc)
+    end
   end
 
   actions do

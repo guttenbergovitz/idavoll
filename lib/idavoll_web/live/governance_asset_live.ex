@@ -23,7 +23,8 @@ defmodule IdavollWeb.GovernanceAssetLive do
            |> assign(:form, to_form(%{"reason" => ""}, as: :access))
            |> assign(:redact_form, Redaction.empty_form())
            |> assign(:redact_nonce, 0)
-           |> load_audit_data()}
+           |> load_audit_data()
+           |> record_view()}
 
         {:error, :not_found} ->
           {:ok,
@@ -50,7 +51,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
            reason
          ) do
       {:ok, _grant} ->
-        {:noreply, load_audit_data(socket)}
+        {:noreply, socket |> load_audit_data() |> record_view()}
 
       {:error, _error} ->
         {:noreply,
@@ -87,6 +88,18 @@ defmodule IdavollWeb.GovernanceAssetLive do
   end
 
   @impl true
+  def handle_event("revoke", %{"id" => id}, socket) do
+    case Catalogue.revoke_governance_access(socket.assigns.current_scope, id) do
+      {:ok, _} ->
+        {:noreply, socket |> put_flash(:info, "Access ended.") |> load_audit_data()}
+
+      {:error, _} ->
+        {:noreply,
+         socket |> put_flash(:error, "That access could not be ended.") |> load_audit_data()}
+    end
+  end
+
+  @impl true
   def handle_info(:governance_access_expired, socket) do
     {:noreply, load_audit_data(socket)}
   end
@@ -98,10 +111,12 @@ defmodule IdavollWeb.GovernanceAssetLive do
     {:ok, accesses} = Catalogue.list_governance_accesses(scope, asset_id)
     {:ok, redactions} = Catalogue.list_redactions(scope, asset_id)
 
+    now = DateTime.utc_now()
+
     active_access =
       Enum.find(accesses, fn access ->
-        access.admin_id == scope.user.id and
-          DateTime.compare(access.expires_at, DateTime.utc_now()) == :gt
+        access.admin_id == scope.user.id and is_nil(access.revocation) and
+          DateTime.compare(access.expires_at, now) == :gt
       end)
 
     content =
@@ -119,7 +134,16 @@ defmodule IdavollWeb.GovernanceAssetLive do
 
     accesses =
       Enum.map(accesses, fn access ->
-        Map.put(access, :admin_name, user_name(access.admin_id))
+        access
+        |> Map.put(:admin_name, user_name(access.admin_id))
+        |> Map.put(
+          :revoked_by_name,
+          access.revocation && user_name(access.revocation.revoked_by_id)
+        )
+        |> Map.put(
+          :open?,
+          is_nil(access.revocation) and DateTime.compare(access.expires_at, now) == :gt
+        )
       end)
 
     socket
@@ -143,6 +167,24 @@ defmodule IdavollWeb.GovernanceAssetLive do
   end
 
   defp text_previews(_content), do: %{}
+
+  # Showing the content is a read: logged once per connected page view (bead idavoll-2be.26).
+  defp record_view(%{assigns: %{content: %{}}} = socket) do
+    if connected?(socket) do
+      Catalogue.record_governance_read(
+        socket.assigns.current_scope,
+        socket.assigns.asset.id,
+        :view
+      )
+
+      # Reload so the access log already shows this read.
+      load_audit_data(socket)
+    else
+      socket
+    end
+  end
+
+  defp record_view(socket), do: socket
 
   defp schedule_expiry(socket, nil), do: socket
 
@@ -286,6 +328,15 @@ defmodule IdavollWeb.GovernanceAssetLive do
                       }>{format_datetime(@active_access.expires_at)}</time>.
                     </p>
                   </div>
+                  <button
+                    id="governance-end-access"
+                    type="button"
+                    phx-click="revoke"
+                    phx-value-id={@active_access.id}
+                    class="cursor-pointer border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                  >
+                    End access now
+                  </button>
                 </div>
 
                 <div class="space-y-8">
@@ -489,6 +540,37 @@ defmodule IdavollWeb.GovernanceAssetLive do
                     access.expires_at
                   )}
                 </p>
+                <p
+                  :if={access.revocation}
+                  id={"governance-access-#{access.id}-revoked"}
+                  class="mt-1 text-2xs text-neutral-500"
+                >
+                  Ended early {format_datetime(access.revocation.inserted_at)} by {access.revoked_by_name}
+                </p>
+                <p id={"governance-access-#{access.id}-reads"} class="mt-1 text-2xs text-neutral-500">
+                  <%= if access.reads == [] do %>
+                    Content not read
+                  <% else %>
+                    Read {length(access.reads)} {if length(access.reads) == 1,
+                      do: "time",
+                      else: "times"}: {Enum.map_join(
+                      access.reads,
+                      ", ",
+                      &"#{&1.kind} #{format_datetime(&1.inserted_at)}"
+                    )}
+                  <% end %>
+                </p>
+                <button
+                  :if={access.open? and access.admin_id != @current_scope.user.id}
+                  id={"governance-revoke-#{access.id}"}
+                  type="button"
+                  phx-click="revoke"
+                  phx-value-id={access.id}
+                  data-confirm="End this colleague's access now?"
+                  class="mt-2 cursor-pointer text-2xs uppercase tracking-widest text-red-600 underline underline-offset-2"
+                >
+                  End this access
+                </button>
               </li>
             </ol>
           </aside>

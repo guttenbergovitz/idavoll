@@ -22,5 +22,7 @@ defmodule Idavoll.Catalogue.AshDomain do
     resource(Idavoll.Catalogue.AssetShare)
     resource(Idavoll.Catalogue.PendingAction)
     resource(Idavoll.Catalogue.GovernanceAccess)
+    resource(Idavoll.Catalogue.GovernanceAccessRevocation)
+    resource(Idavoll.Catalogue.GovernanceContentRead)
   end
 end

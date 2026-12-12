@@ -60,6 +60,9 @@ defmodule IdavollWeb.ArtifactDownload do
 
   # The grant row is the audit record (spec 0006); this line ties a download to it.
   defp log_grant_use(scope, %{access: :governance, asset: asset, revision: revision}) do
+    # The stored record of the read (bead idavoll-2be.26); the log line below stays for operators.
+    Catalogue.record_governance_read(scope, asset.id, :download)
+
     Logger.info(
       "governance file download admin=#{scope.user.id} asset=#{asset.id} revision=#{revision.id}"
     )

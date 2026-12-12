@@ -49,3 +49,11 @@ Acceptance criteria:
 
 - `test/idavoll/catalogue_governance_test.exs`: grant authorisation, reason validation, append-only trigger, metadata-only index/show and filters, ordinary-read isolation (S22), expiry and other-admin denial, names-only history and admin-only grant log.
 - `test/idavoll_web/live/governance_live_test.exs`: role redirects, admin navigation, filters, escaped content and reasoned access flow.
+
+## 5. Follow-ups (bead idavoll-2be.26, 2026-12-12)
+
+1. **Ending a grant early.** "End access now" on the asset's governance page ends one's own grant; any governance administrator can end a colleague's open grant from the access log. Ending is a row in `governance_access_revocations` (append-only, at most one per grant), so the grant row never changes. An ended grant no longer gives content, downloads or redaction.
+2. **Read log.** Each time content is shown on the governance page (once per connected page view) and each file download under a grant adds a row to `governance_content_reads` (`view` or `download`, append-only). The access log shows, per grant, when it was ended and by whom, and how often and when it was read, or "Content not read".
+3. **Paging.** The overview shows 50 assets a page with Previous and Next. A new filter starts at page 1. Offset paging (`ponytail:` note in `Catalogue.page_governance_assets/3`).
+4. Tests: `test/idavoll/governance_follow_ups_test.exs` and `test/idavoll_web/live/governance_follow_ups_live_test.exs`.
+

@@ -10,7 +10,7 @@ Product stance (charter Amendment 1): enablement-first. Registration, sharing, d
 
 - Toolchain pinned in `.tool-versions` (mise/asdf). `task --list` shows every command; `task setup` bootstraps, `task dev` starts Postgres + Phoenix.
 - Local Postgres: `task compose-up` (host port **5433**, override with `IDAVOLL_DB_PORT`).
-- Finish every change with `mix precommit` (= `task precommit`): compile `--warnings-as-errors`, format check, `credo --strict`, `sobelow --config`, tests, dialyzer.
+- Finish every change with `mix precommit` (= `task precommit`): compile `--warnings-as-errors`, format check, `credo --strict`, `sobelow --config`, tests, dialyzer, `hex.audit`. Judge it by its exit status: after failing tests it still runs the later steps and prints dialyzer's "passed".
 - Dependency audits: `task audit`. Add dependencies only with a documented requirement.
 - **Conventional Commits**: `feat|fix|refactor|perf|test|docs|chore|ci|build(scope): imperative summary` (<72 chars). Topic branches `feature|fix|chore|docs/<slug>` into `main`.
 - **Versioning**: Semantic Versioning, version in `mix.exs`. Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog sections: Added, Changed, Deprecated, Removed, Fixed, Security) in the same branch. Releases use `git flow release start X.Y.Z`: bump `mix.exs`, move Unreleased to `## [X.Y.Z] - YYYY-MM-DD`, tag `vX.Y.Z`.
