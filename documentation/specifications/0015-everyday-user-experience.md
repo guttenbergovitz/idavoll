@@ -56,7 +56,7 @@ Kept because they work: the "What is it?" tiles, "How to use it" at the top of t
 5. For "Something else" the kind of thing defaults to "Other", so it is no longer required before saving. "Where does it run?" keeps its current default for the chosen tile.
 6. A script registered through "A script" already runs on "The user's own computer". The "Nowhere, it is reference material" seen in the walkthrough came from the development seed data, which is corrected.
 7. The secret warning (spec 0009) and the platform warning (spec 0011) appear next to the Save button, where the person is looking, in the same way as today.
-8. Editing (`/assets/:id/edit`) uses the same layout, with More details open when any of its fields has a value.
+8. Editing (`/assets/:id/edit`) uses the same layout, with More details open from the start: every asset has a category and a platform, so the section always holds values the owner may want to change. The owner can close it.
 
 ## 3. Asset page
 

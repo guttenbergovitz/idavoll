@@ -122,4 +122,23 @@ defmodule IdavollWeb.EverydayRegistrationLiveTest do
     assert has_element?(view, "#visibility-no-teams")
     refute has_element?(view, "[name='share_team_ids[]']")
   end
+
+  test "the edit form groups details the same way, open from the start", %{conn: conn, user: user} do
+    {:ok, asset} =
+      Catalogue.register_asset(scope_for(user), %{
+        "title" => "Prompt to edit",
+        "summary" => "Summarises",
+        "asset_type" => "prompt",
+        "source_kind" => "inline_text",
+        "registered_via" => "snippet",
+        "execution_environment" => "chat_platform",
+        "content" => "Hello"
+      })
+
+    {:ok, view, _} = live(conn, ~p"/assets/#{asset.id}/edit")
+    refute has_element?(view, "#more-details[hidden]")
+    assert has_element?(view, "#more-details #edit_prerequisites_text")
+    view |> element("#more-details-toggle") |> render_click()
+    assert has_element?(view, "#more-details[hidden]")
+  end
 end

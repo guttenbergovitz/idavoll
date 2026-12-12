@@ -48,6 +48,8 @@ defmodule IdavollWeb.EditAssetLive do
     |> assign(:tags_text, AssetParams.tags_text(asset.tags))
     |> assign(:content_form, to_form(%{"content" => current && current.content}, as: :revision))
     |> assign(:content_error, nil)
+    # Every asset has a category and a platform, so the details are open from the start.
+    |> assign(:details_open, true)
     |> assign(:file_error, nil)
     |> assign(:secret_hits, {nil, []})
     |> assign(:platform_risk, nil)
@@ -72,6 +74,9 @@ defmodule IdavollWeb.EditAssetLive do
   end
 
   @impl true
+  def handle_event("toggle_details", _params, socket),
+    do: {:noreply, update(socket, :details_open, &(!&1))}
+
   def handle_event("validate", %{"asset" => params}, socket) do
     form = AshPhoenix.Form.validate(socket.assigns.form.source, details(params, socket))
 
@@ -217,61 +222,87 @@ defmodule IdavollWeb.EditAssetLive do
           <.platform_warning risk={@platform_risk} name="asset[confirm_platform_risk]" />
           <.input field={@form[:title]} label="Name" phx-debounce="400" />
           <.input field={@form[:summary]} type="textarea" rows="2" label="What does it do?" />
-          <.input
-            field={@form[:asset_type]}
-            type="select"
-            label="What kind of thing is it?"
-            options={AssetLabels.asset_type_options()}
-          />
-          <div :if={AssetFieldRules.language?(@form[:asset_type].value, @asset)}>
+          <.connector_fields :if={connector_form?(nil, @form)} form={@form} />
+
+          <button
+            type="button"
+            id="more-details-toggle"
+            phx-click="toggle_details"
+            aria-expanded={to_string(@details_open)}
+            aria-controls="more-details"
+            class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+          >
+            <.icon
+              name={if @details_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
+              class="size-4"
+            /> More details
+          </button>
+
+          <div id="more-details" hidden={!@details_open}>
             <.input
-              field={@form[:content_language]}
+              field={@form[:asset_type]}
               type="select"
-              label="Colour it as"
-              options={AssetLabels.language_options()}
+              label="What kind of thing is it?"
+              options={AssetLabels.asset_type_options()}
+            />
+            <div :if={AssetFieldRules.language?(@form[:asset_type].value, @asset)}>
+              <.input
+                field={@form[:content_language]}
+                type="select"
+                label="Colour it as"
+                options={AssetLabels.language_options()}
+              />
+            </div>
+            <.input
+              :if={AssetFieldRules.link?(@form[:asset_type].value, @asset, @form.params)}
+              field={@form[:external_url]}
+              type="url"
+              label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
+              placeholder="https://"
+            />
+            <.input
+              :if={AssetFieldRules.environment?(@form[:asset_type].value)}
+              field={@form[:execution_environment]}
+              type="select"
+              label="Where does it run?"
+              options={AssetLabels.environment_options()}
+            />
+            <.input
+              field={@form[:platform_id]}
+              type="select"
+              label="Made with"
+              options={PlatformComponents.options(@platforms, @asset.platform_id)}
+            />
+            <.platform_note platform={
+              PlatformComponents.selected(
+                @platforms,
+                @form.params["platform_id"] || @asset.platform_id
+              )
+            } />
+            <.category_and_tags_fields
+              form={@form}
+              categories={@categories}
+              current_category_id={@asset.category_id}
+              tags_text={@tags_text}
+              suggestions={@tag_suggestions}
+              id_prefix="edit"
+            />
+            <.input
+              field={@form[:usage_notes]}
+              type="textarea"
+              rows="3"
+              label="How do people use it?"
+            />
+            <.input
+              name="asset[prerequisites_text]"
+              id="edit_prerequisites_text"
+              type="textarea"
+              rows="2"
+              label="What do they need first? (one per line)"
+              value={@prerequisites_text}
             />
           </div>
-          <.input
-            :if={AssetFieldRules.link?(@form[:asset_type].value, @asset, @form.params)}
-            field={@form[:external_url]}
-            type="url"
-            label={if @asset.source_kind == :external_url, do: "Link", else: "Link (optional)"}
-            placeholder="https://"
-          />
-          <.connector_fields :if={connector_form?(nil, @form)} form={@form} />
-          <.input
-            :if={AssetFieldRules.environment?(@form[:asset_type].value)}
-            field={@form[:execution_environment]}
-            type="select"
-            label="Where does it run?"
-            options={AssetLabels.environment_options()}
-          />
-          <.input
-            field={@form[:platform_id]}
-            type="select"
-            label="Made with"
-            options={PlatformComponents.options(@platforms, @asset.platform_id)}
-          />
-          <.platform_note platform={
-            PlatformComponents.selected(@platforms, @form.params["platform_id"] || @asset.platform_id)
-          } />
-          <.category_and_tags_fields
-            form={@form}
-            categories={@categories}
-            current_category_id={@asset.category_id}
-            tags_text={@tags_text}
-            suggestions={@tag_suggestions}
-            id_prefix="edit"
-          />
-          <.input field={@form[:usage_notes]} type="textarea" rows="3" label="How do people use it?" />
-          <.input
-            name="asset[prerequisites_text]"
-            id="edit_prerequisites_text"
-            type="textarea"
-            rows="2"
-            label="What do they need first? (one per line)"
-            value={@prerequisites_text}
-          />
+
           <.button variant="primary" phx-disable-with="Saving…">Save details</.button>
         </.form>
 
