@@ -267,17 +267,17 @@ defmodule IdavollWeb.AssetLive do
       >
         <:meta>
           <span id="asset-owner">Owner: {@owner && @owner.display_name}</span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="asset-visibility">{visibility_label(@asset.visibility, @owner?)}</span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="asset-lifecycle" class="capitalize">{@asset.lifecycle}</span>
           <span
             id="asset-not-reviewed"
-            class="border border-dashed border-neutral-300 px-2 py-0.5 text-2xs uppercase tracking-widest dark:border-neutral-700"
+            class="border border-dashed border-(--border) px-2 py-0.5 text-2xs uppercase tracking-widest"
           >
             Not reviewed
           </span>
-          <span id="asset-not-reviewed-note" class="text-neutral-500">nobody has checked it yet</span>
+          <span id="asset-not-reviewed-note" class="text-(--muted)">nobody has checked it yet</span>
           <.tag_links tags={@asset.tags} id="asset-tags" />
         </:meta>
         <:actions>
@@ -298,7 +298,7 @@ defmodule IdavollWeb.AssetLive do
           <h2 class="mb-1 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-amber-800 dark:text-amber-300">
             <.icon name="lucide-bot" class="size-3.5" /> Your assistant is asking
           </h2>
-          <p class="mb-4 text-xs font-light text-neutral-600 dark:text-neutral-400">
+          <p class="mb-4 text-xs font-light text-(--text)">
             Nothing changes until you confirm. Requests expire after 24 hours.
           </p>
           <ul class="space-y-3">
@@ -309,7 +309,7 @@ defmodule IdavollWeb.AssetLive do
             >
               <span class="text-sm font-light">
                 {describe(p, @my_teams)}
-                <span class="ml-2 text-2xs text-neutral-500">
+                <span class="ml-2 text-2xs text-(--muted)">
                   asked {Calendar.strftime(p.inserted_at, "%d %b %Y, %H:%M")} UTC
                 </span>
                 <span
@@ -328,7 +328,7 @@ defmodule IdavollWeb.AssetLive do
                   type="button"
                   phx-click="confirm_pending"
                   phx-value-id={p.id}
-                  class="cursor-pointer border border-neutral-900 bg-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest text-white transition-colors hover:bg-neutral-700 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300"
+                  class="cursor-pointer btn-line-filled btn-xs"
                 >
                   Confirm
                 </button>
@@ -337,7 +337,7 @@ defmodule IdavollWeb.AssetLive do
                   type="button"
                   phx-click="decline_pending"
                   phx-value-id={p.id}
-                  class="cursor-pointer border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                  class="cursor-pointer btn-line btn-xs"
                 >
                   Decline
                 </button>
@@ -349,12 +349,12 @@ defmodule IdavollWeb.AssetLive do
         <section class="grid grid-cols-1 gap-10 md:grid-cols-[1fr_16rem]">
           <div class="min-w-0 space-y-10">
             <section :if={@asset.prerequisites != []} id="asset-prerequisites">
-              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
                 You will need
               </h2>
               <ul class="space-y-1 text-sm leading-relaxed">
                 <li :for={p <- @asset.prerequisites} class="flex gap-2">
-                  <.icon name="lucide-check" class="mt-0.5 size-4 shrink-0 text-neutral-500" />
+                  <.icon name="lucide-check" class="mt-0.5 size-4 shrink-0 text-(--muted)" />
                   {p.description}
                 </li>
               </ul>
@@ -363,7 +363,7 @@ defmodule IdavollWeb.AssetLive do
             <section id="how-to-use" aria-labelledby="how-to-use-title">
               <h2
                 id="how-to-use-title"
-                class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500"
+                class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)"
               >
                 How to use it
               </h2>
@@ -372,11 +372,11 @@ defmodule IdavollWeb.AssetLive do
                   :for={{step, index} <- Enum.with_index(@guide.steps, 1)}
                   class="flex gap-3"
                 >
-                  <span class="w-5 shrink-0 text-neutral-400">{index}.</span>
+                  <span class="w-5 shrink-0 text-(--muted)">{index}.</span>
                   <span>{step}</span>
                 </li>
               </ol>
-              <p id="how-to-use-source" class="mt-3 text-sm text-neutral-600 dark:text-neutral-300">
+              <p id="how-to-use-source" class="mt-3 text-sm text-(--text)">
                 <%= if @guide.verified_on do %>
                   Checked on
                   <time datetime={Date.to_iso8601(@guide.verified_on)}>{Calendar.strftime(
@@ -394,49 +394,49 @@ defmodule IdavollWeb.AssetLive do
 
             <div :if={@artifact} id="asset-file">
               <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                <h2 class="text-2xs uppercase tracking-[0.25em] text-(--muted)">
                   File · revision {@revision.number}
                 </h2>
                 <a
                   id="download-artifact"
                   href={~p"/assets/#{@asset.id}/revisions/#{@revision.id}/download"}
                   download
-                  class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                  class="inline-flex items-center gap-2 btn-line btn-xs"
                 >
                   <.icon name="lucide-download" class="size-3.5" /> Download
                 </a>
               </div>
               <dl class="mb-4 grid grid-cols-[6rem_1fr] gap-x-4 gap-y-1 text-sm font-light">
-                <dt class="text-neutral-500">Name</dt>
+                <dt class="text-(--muted)">Name</dt>
                 <dd id="artifact-name" class="break-all">{@artifact.filename}</dd>
-                <dt class="text-neutral-500">Type</dt>
+                <dt class="text-(--muted)">Type</dt>
                 <dd id="artifact-type">{@artifact.media_type}</dd>
-                <dt class="text-neutral-500">Size</dt>
+                <dt class="text-(--muted)">Size</dt>
                 <dd id="artifact-size">{human_size(@artifact.size_bytes)}</dd>
-                <dt class="text-neutral-500">SHA-256</dt>
+                <dt class="text-(--muted)">SHA-256</dt>
                 <dd id="artifact-sha256" class="break-all font-mono text-xs">
                   {Base.encode16(@artifact.sha256, case: :lower)}
                 </dd>
               </dl>
               <div :if={@skill} id="skill-panel" class="mt-8 mb-6 space-y-6">
                 <div>
-                  <h3 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Skill</h3>
+                  <h3 class="text-2xs uppercase tracking-[0.25em] text-(--muted)">Skill</h3>
                   <p id="skill-name" class="mt-1 text-lg font-light">{@skill.name}</p>
                   <p
                     id="skill-description"
-                    class="text-sm font-light text-neutral-600 dark:text-neutral-400"
+                    class="text-sm font-light text-(--text)"
                   >
                     {@skill.description}
                   </p>
                 </div>
                 <div>
-                  <h3 class="mb-1 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                  <h3 class="mb-1 text-2xs uppercase tracking-[0.25em] text-(--muted)">
                     Files in the archive
                   </h3>
                   <ul id="skill-files" class="font-mono text-xs">
                     <li :for={file <- @skill.files} class="flex justify-between gap-4">
                       <span class="break-all">{file.path}</span>
-                      <span class="shrink-0 text-neutral-500">{human_size(file.size)}</span>
+                      <span class="shrink-0 text-(--muted)">{human_size(file.size)}</span>
                     </li>
                   </ul>
                 </div>
@@ -450,19 +450,19 @@ defmodule IdavollWeb.AssetLive do
               <pre
                 :if={@preview}
                 id="artifact-preview"
-                class="max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
+                class="max-h-[32rem] overflow-auto border border-(--border) bg-(--surface) p-4 font-mono text-xs leading-relaxed whitespace-pre"
               >{@preview.text}</pre>
               <p
                 :if={@preview && @preview.truncated?}
                 id="artifact-preview-truncated"
-                class="mt-2 text-2xs font-light text-neutral-500"
+                class="mt-2 text-2xs font-light text-(--muted)"
               >
                 Preview cut at 200 KB. Download the file to read all of it.
               </p>
             </div>
             <div :if={@revision && !@artifact} id="asset-content">
               <div class="mb-3 flex items-center justify-between">
-                <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                <h2 class="text-2xs uppercase tracking-[0.25em] text-(--muted)">
                   The text · revision {@revision.number}
                 </h2>
                 <span class="flex gap-2">
@@ -470,7 +470,7 @@ defmodule IdavollWeb.AssetLive do
                     id="download-content"
                     href={~p"/assets/#{@asset.id}/revisions/#{@revision.number}/download"}
                     download
-                    class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                    class="inline-flex items-center gap-2 btn-line btn-xs"
                   >
                     <.icon name="lucide-download" class="size-3.5" /> Download
                   </a>
@@ -479,7 +479,7 @@ defmodule IdavollWeb.AssetLive do
                     type="button"
                     phx-hook=".CopyContent"
                     data-target="asset-snippet"
-                    class="inline-flex cursor-pointer items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                    class="inline-flex cursor-pointer items-center gap-2 btn-line btn-xs"
                   >
                     <.icon name="lucide-copy" class="size-3.5" /> <span data-label>Copy</span>
                   </button>
@@ -508,7 +508,7 @@ defmodule IdavollWeb.AssetLive do
             </div>
 
             <div :if={@asset.external_url} id="asset-link">
-              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
                 Where it lives
               </h2>
               <a
@@ -517,35 +517,35 @@ defmodule IdavollWeb.AssetLive do
                 target="_blank"
                 rel="noopener noreferrer"
                 phx-click="opened"
-                class="inline-flex items-center gap-2 border border-neutral-900 px-4 py-2 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                class="inline-flex items-center gap-2 btn-line btn-sm"
               >
                 <.icon name="lucide-external-link" class="size-4" /> Open
               </a>
-              <span id="asset-link-host" class="ml-3 text-xs font-light text-neutral-500">
+              <span id="asset-link-host" class="ml-3 text-xs font-light text-(--muted)">
                 {AssetLabels.host(@asset.external_url)}
               </span>
             </div>
 
             <div :if={@asset.usage_notes} id="asset-usage">
-              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
                 Notes from the owner
               </h2>
               <p
                 phx-no-format
-                class="text-sm font-light leading-relaxed whitespace-pre-line text-neutral-700 dark:text-neutral-300"
+                class="text-sm font-light leading-relaxed whitespace-pre-line text-(--text)"
               >{@asset.usage_notes}</p>
             </div>
           </div>
 
-          <aside class="space-y-8 border-t border-neutral-200 pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8 dark:border-neutral-800">
+          <aside class="space-y-8 border-t border-(--border) pt-8 md:border-t-0 md:border-l md:pt-0 md:pl-8">
             <form
               :if={@owner? and @asset.lifecycle != :retired}
               id="share-form"
               phx-submit="share"
               class="space-y-3"
             >
-              <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">Who can see it</h2>
-              <p :if={@my_teams == []} class="text-sm font-light text-neutral-500">
+              <h2 class="text-2xs uppercase tracking-[0.25em] text-(--muted)">Who can see it</h2>
+              <p :if={@my_teams == []} class="text-sm font-light text-(--muted)">
                 You are not in a team yet. <.link
                   navigate={~p"/teams"}
                   class="underline underline-offset-2"
@@ -558,16 +558,16 @@ defmodule IdavollWeb.AssetLive do
                   value={t.id}
                   checked={t.id in @shared_ids}
                   id={"share-team-#{t.id}"}
-                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                  class="size-4 accent-(--text-strong)"
                 /> Everyone in {t.name}
               </label>
               <.button :if={@my_teams != []} class="w-full">Save sharing</.button>
-              <p class="text-sm text-neutral-600 dark:text-neutral-300">
+              <p class="text-sm text-(--text)">
                 Untick every team to keep it to yourself.
               </p>
             </form>
             <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Area</h2>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">Area</h2>
               <.link
                 id="asset-category"
                 navigate={~p"/discover?#{%{category: @asset.category.key}}"}
@@ -577,37 +577,37 @@ defmodule IdavollWeb.AssetLive do
               </.link>
             </div>
             <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Made with</h2>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">Made with</h2>
               <p id="asset-platform" class="text-sm font-light">{@asset.platform.name}</p>
             </div>
             <div>
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Runs in</h2>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">Runs in</h2>
               <p class="text-sm font-light">
                 {AssetLabels.environment(@asset.execution_environment)}
               </p>
             </div>
             <div :if={@usage} id="asset-usage-counts">
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">
                 Last 30 days
               </h2>
               <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm font-light">
-                <dt class="text-neutral-500">Views</dt>
+                <dt class="text-(--muted)">Views</dt>
                 <dd id="usage-view" class="text-right">{@usage.view}</dd>
-                <dt class="text-neutral-500">Opens</dt>
+                <dt class="text-(--muted)">Opens</dt>
                 <dd id="usage-open" class="text-right">{@usage.open}</dd>
-                <dt class="text-neutral-500">Copies</dt>
+                <dt class="text-(--muted)">Copies</dt>
                 <dd id="usage-copy" class="text-right">{@usage.copy}</dd>
-                <dt class="text-neutral-500">Downloads</dt>
+                <dt class="text-(--muted)">Downloads</dt>
                 <dd id="usage-download" class="text-right">{@usage.download}</dd>
-                <dt class="text-neutral-500">Read by an assistant</dt>
+                <dt class="text-(--muted)">Read by an assistant</dt>
                 <dd id="usage-mcp" class="text-right">{@usage.mcp}</dd>
               </dl>
-              <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+              <p class="mt-2 text-sm text-(--text)">
                 Clicks inside Idavoll by other people. They show interest, not that it worked or who used it.
               </p>
             </div>
             <div :if={@owner? and length(@asset.revisions) > 1} id="asset-revisions">
-              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">Revisions</h2>
+              <h2 class="mb-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">Revisions</h2>
               <ul class="space-y-1 text-sm font-light">
                 <li :for={r <- @asset.revisions}>
                   <.link
@@ -617,8 +617,8 @@ defmodule IdavollWeb.AssetLive do
                     class={[
                       "flex justify-between gap-4 hover:underline",
                       @revision && @revision.number == r.number &&
-                        "text-neutral-900 dark:text-neutral-100",
-                      !(@revision && @revision.number == r.number) && "text-neutral-500"
+                        "text-(--text-strong)",
+                      !(@revision && @revision.number == r.number) && "text-(--muted)"
                     ]}
                   >
                     <span>Revision {r.number}</span>
@@ -634,7 +634,7 @@ defmodule IdavollWeb.AssetLive do
               phx-click="toggle_leak"
               aria-expanded={to_string(@leak_open)}
               aria-controls="asset-redaction"
-              class="flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+              class="flex cursor-pointer items-center gap-2 text-sm text-(--text) hover:text-(--text-strong) dark:hover:text-white"
             >
               <.icon
                 name={if @leak_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
@@ -642,18 +642,18 @@ defmodule IdavollWeb.AssetLive do
               /> Something leaked?
             </button>
             <div :if={@owner?} id="asset-redaction" hidden={!@leak_open} class="-mt-4">
-              <p class="mb-3 text-sm text-neutral-600 dark:text-neutral-300">
+              <p class="mb-3 text-sm text-(--text)">
                 Pasted a password or key by mistake? Remove it from every revision here, then change it where it came from.
               </p>
               <p
                 :if={@artifact && !@preview}
                 id="redaction-binary-note"
-                class="mb-4 max-w-xl text-xs font-light text-neutral-500"
+                class="mb-4 max-w-xl text-xs font-light text-(--muted)"
               >
                 This file is a PDF or zip archive and cannot be redacted. Retire the asset or upload a clean revision, then revoke the secret at its provider.
               </p>
               <.redact_form id="redact-form" form={@redact_form} nonce={@redact_nonce} />
-              <h3 class="mt-6 mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+              <h3 class="mt-6 mb-2 text-2xs uppercase tracking-widest text-(--muted)">
                 Redaction history
               </h3>
               <.redaction_history id="redaction-history" redactions={@redactions} />
