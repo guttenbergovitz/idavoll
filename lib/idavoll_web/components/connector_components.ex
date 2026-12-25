@@ -46,15 +46,15 @@ defmodule IdavollWeb.ConnectorComponents do
   def connector_panel(assigns) do
     ~H"""
     <section id="connector" aria-labelledby="connector-title">
-      <h2 id="connector-title" class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+      <h2 id="connector-title" class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
         Connector
       </h2>
       <dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm font-light">
-        <dt class="text-neutral-500">Address</dt>
+        <dt class="text-(--muted)">Address</dt>
         <dd id="connector-endpoint" class="break-all font-mono text-xs">{@asset.endpoint_url}</dd>
-        <dt class="text-neutral-500">Sign-in</dt>
+        <dt class="text-(--muted)">Sign-in</dt>
         <dd id="connector-auth">{AssetLabels.auth(@asset.auth_method)}</dd>
-        <dt class="text-neutral-500">Data it can reach</dt>
+        <dt class="text-(--muted)">Data it can reach</dt>
         <dd id="connector-data" class="whitespace-pre-line">{@asset.data_touched}</dd>
       </dl>
     </section>

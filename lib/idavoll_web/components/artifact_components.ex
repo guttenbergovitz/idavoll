@@ -68,20 +68,20 @@ defmodule IdavollWeb.ArtifactComponents do
   def file_picker(assigns) do
     ~H"""
     <div id={"#{@id}-picker"} class="mb-6">
-      <label for={@upload.ref} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">The file</label>
+      <label for={@upload.ref} class="mb-1 block text-sm text-(--text)">The file</label>
       <.live_file_input
         upload={@upload}
         id={"#{@id}-input"}
-        class="block w-full cursor-pointer border border-neutral-300 bg-white px-3 py-2 text-xs file:mr-4 file:border-0 file:bg-neutral-100 file:px-3 file:py-1 dark:border-neutral-700 dark:bg-neutral-900 dark:file:bg-neutral-800"
+        class="block w-full cursor-pointer border border-(--border) bg-(--surface-raised) px-3 py-2 text-xs file:mr-4 file:border-0 file:bg-(--surface-muted) file:px-3 file:py-1"
       />
-      <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+      <p class="mt-2 text-sm text-(--text)">
         Up to 5 MB. Text, CSV, JSON, YAML, Markdown, HTML, scripts, PDF or zip. Idavoll never opens or runs it.
       </p>
       <ul :if={@upload.entries != []} id={"#{@id}-entries"} class="mt-3 space-y-1 text-xs font-light">
         <li :for={entry <- @upload.entries} class="flex items-center gap-2">
           <.icon name="lucide-file" class="size-4 shrink-0" />
           <span>{entry.client_name}</span>
-          <span class="text-neutral-500">{entry.progress}%</span>
+          <span class="text-(--muted)">{entry.progress}%</span>
           <span :for={err <- upload_errors(@upload, entry)} class="text-red-600">
             {upload_error(err)}
           </span>

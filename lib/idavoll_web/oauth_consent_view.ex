@@ -26,7 +26,7 @@ defmodule IdavollWeb.OAuthConsentView do
 
     """
     <!DOCTYPE html>
-    <html lang="en" class="h-full bg-white dark:bg-neutral-900">
+    <html lang="en" class="h-full bg-(--surface-raised)">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,26 +34,26 @@ defmodule IdavollWeb.OAuthConsentView do
         <link rel="stylesheet" href="/assets/css/app.css" />
         <script src="/assets/js/theme.js"></script>
       </head>
-      <body class="min-h-full bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
+      <body class="min-h-full bg-(--surface-raised) text-(--text-strong)">
         <main id="oauth-consent" class="mx-auto max-w-lg px-6 py-16">
-          <p class="text-xs font-light uppercase tracking-[0.2em] text-neutral-500">idavoll</p>
+          <p class="text-xs font-light uppercase tracking-[0.2em] text-(--muted)">idavoll</p>
           <h1 id="oauth-consent-title" class="mt-4 text-2xl font-light">
             Connect <strong class="font-semibold">#{h(assigns.client_name)}</strong> to Idavoll?
           </h1>
-          <p class="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+          <p class="mt-3 text-sm text-(--text)">
             This app will act as you. It can only do what you can do, within the permissions below.
           </p>
-          <ul id="oauth-consent-scopes" class="mt-6 space-y-2 border-y border-neutral-200 py-4 text-sm dark:border-neutral-700">
+          <ul id="oauth-consent-scopes" class="mt-6 space-y-2 border-y border-(--border) py-4 text-sm">
             #{Enum.join(scopes)}
           </ul>
-          <p class="mt-4 break-all text-xs text-neutral-500">
+          <p class="mt-4 break-all text-xs text-(--muted)">
             After you approve, you are sent back to <span id="oauth-consent-host" class="font-mono">#{h(host)}</span>.
           </p>
           <form id="oauth-consent-form" method="post" action="#{h(assigns.action_path)}" class="mt-8 flex gap-3">
             <input type="hidden" name="_csrf_token" value="#{h(assigns.csrf_token)}" />
             <input type="hidden" name="consent_request" value="#{h(assigns.consent_request)}" />
-            <button id="oauth-approve" type="submit" name="action" value="approve" class="flex-1 cursor-pointer bg-neutral-900 px-4 py-3 text-sm text-white transition hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200">Approve</button>
-            <button id="oauth-deny" type="submit" name="action" value="deny" class="flex-1 cursor-pointer border border-neutral-300 px-4 py-3 text-sm transition hover:bg-neutral-100 dark:border-neutral-600 dark:hover:bg-neutral-800">Deny</button>
+            <button id="oauth-approve" type="submit" name="action" value="approve" class="flex-1 cursor-pointer btn-line-filled px-4 py-3 text-sm">Approve</button>
+            <button id="oauth-deny" type="submit" name="action" value="deny" class="flex-1 cursor-pointer border border-(--border) px-4 py-3 text-sm transition hover:bg-(--surface-muted)">Deny</button>
           </form>
         </main>
       </body>
