@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-25
+
+Security patch: Elixir and OTP toolchain upgrade. No change to app behaviour.
+
+### Security
+- Elixir 1.19.3 → 1.20.5, Erlang/OTP 28.3.2 → 28.3.3. Fixes CVE-2026-49762 (unbounded integer parsing in `Version`, CPU and memory exhaustion), CVE-2026-75758 (uncontrolled recursion in `inspect`/`List.to_string`) and CVE-2026-97209 (insecure temp file in `mix deps.partition`). Pinned in `.tool-versions` and `Dockerfile`.
+
 ## [0.14.0] - 2026-12-12
 
 Easier everyday use for people who do not work in IT (spec 0015).
