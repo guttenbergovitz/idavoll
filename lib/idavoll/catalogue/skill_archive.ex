@@ -101,7 +101,7 @@ defmodule Idavoll.Catalogue.SkillArchive do
 
   defp end_record_at(tail, position) do
     case tail do
-      <<_::binary-size(position), "PK", 5, 6, 0::little-16, 0::little-16, entries::little-16,
+      <<_::binary-size(^position), "PK", 5, 6, 0::little-16, 0::little-16, entries::little-16,
         entries::little-16, cd_size::little-32, cd_offset::little-32, comment::little-16,
         rest::binary>>
       when byte_size(rest) == comment and entries != 0xFFFF and cd_offset != 0xFFFFFFFF ->
@@ -137,7 +137,7 @@ defmodule Idavoll.Catalogue.SkillArchive do
        )
        when csize != 0xFFFFFFFF and usize != 0xFFFFFFFF and offset != 0xFFFFFFFF do
     case rest do
-      <<path::binary-size(nlen), _extra::binary-size(elen), _comment::binary-size(clen),
+      <<path::binary-size(^nlen), _extra::binary-size(^elen), _comment::binary-size(^clen),
         next::binary>> ->
         entry = %{
           path: path,
@@ -357,10 +357,10 @@ defmodule Idavoll.Catalogue.SkillArchive do
 
   defp local_data(bytes, %{offset: offset, csize: csize}) do
     case bytes do
-      <<_::binary-size(offset), "PK", 3, 4, _::binary-size(22), nlen::little-16, elen::little-16,
+      <<_::binary-size(^offset), "PK", 3, 4, _::binary-size(22), nlen::little-16, elen::little-16,
         rest::binary>> ->
         case rest do
-          <<_name::binary-size(nlen), _extra::binary-size(elen), data::binary-size(csize),
+          <<_name::binary-size(^nlen), _extra::binary-size(^elen), data::binary-size(^csize),
             _::binary>> ->
             {:ok, data}
 
