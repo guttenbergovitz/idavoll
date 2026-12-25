@@ -49,3 +49,12 @@ Owner decision. Ravner moved to the Seder-based design system after this ADR was
 3. **Three themes, as in Ravner:** light, dark and royal. Royal is a dark palette (`data-theme=royal`) that also gets the `dark:` variants. The header shows a royal (crown) button next to the existing sun and moon buttons, and it hides itself while royal is active. The theme is stored in `phx:theme`.
 
 Points 4 to 6 and Amendment 1 still apply, with `neutral-*` read as the equivalent Ravner token (`--text`, `--muted`, `--border`).
+
+## Amendment 3 (2026-12-25): copy Ravner's components for style parity
+
+Owner decision: Ravner is the older sibling and the reference. Idavoll copies Ravner's functional components, markup, styles and solutions where they fit, to get style parity. This replaces point 2 of the decision and the "no copy of Synergy" rule of Amendment 2.
+
+1. **Component module.** `IdavollWeb.DS` (`lib/idavoll_web/components/ds.ex`) is a copy of `RavnerWeb.DS` from Ravner `origin/main`, with the module renamed. The Ravner brand mark and wordmark are not copied; Idavoll keeps its own mark. Copies are one-off: when Ravner changes a shared component, the change is ported here in a separate commit, with a note of the Ravner commit it came from.
+2. **Icons.** The copied components use Heroicons (`hero-*`), as Ravner does. Idavoll's vendored Heroicons plugin provides them. Amendment 1 of ADR 0009 (readable text sizes) still applies.
+3. **Shared components first.** `IdavollWeb.CoreComponents` (button, input, page header, table) and the header navigation move to the Ravner patterns. Pages are migrated afterwards, one at a time, each checked in light, dark and royal.
+4. **Not yet done.** The copied module is not used by any page yet. Component adoption and the header port are the next steps.
