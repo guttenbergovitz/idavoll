@@ -103,7 +103,7 @@ defmodule IdavollWeb.GovernanceLive do
           >
             <.icon name="lucide-folder-tree" class="size-4" /> Categories
           </.link>
-          <span class="inline-flex items-center gap-2 text-xs font-light text-neutral-500">
+          <span class="inline-flex items-center gap-2 text-xs font-light text-(--muted)">
             <.icon name="lucide-shield-check" class="size-4" /> Governance access is audited
           </span>
         </:actions>
@@ -150,32 +150,32 @@ defmodule IdavollWeb.GovernanceLive do
           />
         </.form>
 
-        <p id="governance-count" class="mb-4 text-2xs uppercase tracking-widest text-neutral-500">
+        <p id="governance-count" class="mb-4 text-2xs uppercase tracking-widest text-(--muted)">
           {@count} {if @count == 1, do: "asset", else: "assets"}
         </p>
 
         <ul
           id="governance-assets"
           phx-update="stream"
-          class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+          class="divide-y divide-(--border) border-y border-(--border)"
         >
-          <li :if={@count == 0} id="governance-empty" class="py-8 text-sm font-light text-neutral-500">
+          <li :if={@count == 0} id="governance-empty" class="py-8 text-sm font-light text-(--muted)">
             No assets match these filters.
           </li>
           <li :for={{dom_id, asset} <- @streams.assets} id={dom_id}>
             <.link
               navigate={~p"/governance/assets/#{asset.id}"}
-              class="group flex flex-col gap-3 py-5 transition-colors hover:bg-neutral-50 sm:flex-row sm:items-center sm:justify-between sm:px-4 dark:hover:bg-neutral-800/60"
+              class="group flex flex-col gap-3 py-5 transition-colors hover:bg-(--surface) sm:flex-row sm:items-center sm:justify-between sm:px-4"
             >
               <div class="min-w-0">
-                <p class="truncate text-base transition-colors group-hover:text-neutral-600 dark:group-hover:text-neutral-300">
+                <p class="truncate text-base transition-colors group-hover:text-(--text)">
                   {asset.title}
                 </p>
-                <p class="mt-1 text-2xs uppercase tracking-widest text-neutral-500">
+                <p class="mt-1 text-2xs uppercase tracking-widest text-(--muted)">
                   {AssetLabels.asset_type(asset.asset_type)} · {asset.category.name} · {asset.platform.name}
                 </p>
               </div>
-              <div class="flex shrink-0 flex-wrap items-center gap-3 text-2xs uppercase tracking-widest text-neutral-500">
+              <div class="flex shrink-0 flex-wrap items-center gap-3 text-2xs uppercase tracking-widest text-(--muted)">
                 <span
                   :if={asset.platform.status == :prohibited}
                   id={"flag-#{asset.id}"}
@@ -183,14 +183,14 @@ defmodule IdavollWeb.GovernanceLive do
                 >
                   <.icon name="lucide-flag" class="size-3" /> Prohibited platform
                 </span>
-                <span class="border border-neutral-300 px-2 py-1 dark:border-neutral-700">
+                <span class="border border-(--border) px-2 py-1">
                   {if asset.visibility == :private, do: "Private", else: "Shared"}
                 </span>
                 <span class={[
                   "border px-2 py-1",
                   asset.lifecycle == :retired &&
-                    "border-dashed border-neutral-300 dark:border-neutral-700",
-                  asset.lifecycle != :retired && "border-neutral-200 dark:border-neutral-800"
+                    "border-dashed border-(--border)",
+                  asset.lifecycle != :retired && "border-(--border)"
                 ]}>
                   {asset.lifecycle}
                 </span>
@@ -221,7 +221,7 @@ defmodule IdavollWeb.GovernanceLive do
           >
             Previous
           </button>
-          <span id="governance-page-number" class="text-neutral-500">Page {@page} of {@pages}</span>
+          <span id="governance-page-number" class="text-(--muted)">Page {@page} of {@pages}</span>
           <button
             id="governance-next"
             type="button"

@@ -70,7 +70,7 @@ defmodule IdavollWeb.GovernanceCategoriesLive do
       >
         <ul
           id="categories"
-          class="mb-12 divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+          class="mb-12 divide-y divide-(--border) border-y border-(--border)"
         >
           <li
             :for={category <- @categories}
@@ -79,7 +79,7 @@ defmodule IdavollWeb.GovernanceCategoriesLive do
           >
             <div>
               <p class="text-base">{category.name}</p>
-              <p class="mt-1 text-2xs uppercase tracking-widest text-neutral-500">
+              <p class="mt-1 text-2xs uppercase tracking-widest text-(--muted)">
                 {if category.builtin, do: "Built in", else: "Custom"}
                 <span :if={category.retired_at}> · Retired</span>
               </p>

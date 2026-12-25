@@ -239,7 +239,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
       >
         <:meta>
           <span id="governance-owner">Owner: {@owner && @owner.display_name}</span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="governance-platform">
             Platform: {@asset.platform.name}<span
               :if={@asset.platform.status == :prohibited}
@@ -247,13 +247,13 @@ defmodule IdavollWeb.GovernanceAssetLive do
               class="ml-1 text-amber-700 dark:text-amber-400"
             >(prohibited)</span>
           </span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="governance-visibility">{if @asset.visibility == :private,
             do: "Private",
             else: "Shared"}</span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="governance-lifecycle" class="capitalize">{@asset.lifecycle}</span>
-          <span class="text-neutral-300 dark:text-neutral-600">·</span>
+          <span class="text-(--muted)">·</span>
           <span id="governance-created">Created {Calendar.strftime(@asset.inserted_at, "%d %b %Y")}</span>
         </:meta>
 
@@ -261,20 +261,20 @@ defmodule IdavollWeb.GovernanceAssetLive do
           <div class="min-w-0 space-y-12">
             <section id="governance-history" aria-labelledby="governance-history-title">
               <div class="mb-5 flex items-center gap-2">
-                <.icon name="lucide-shield-check" class="size-4 text-neutral-500" />
+                <.icon name="lucide-shield-check" class="size-4 text-(--muted)" />
                 <h2
                   id="governance-history-title"
-                  class="text-2xs uppercase tracking-[0.25em] text-neutral-500"
+                  class="text-2xs uppercase tracking-[0.25em] text-(--muted)"
                 >
                   Asset history
                 </h2>
               </div>
-              <p :if={@history == []} class="py-4 text-sm font-light text-neutral-500">
+              <p :if={@history == []} class="py-4 text-sm font-light text-(--muted)">
                 No history recorded.
               </p>
               <ol
                 :if={@history != []}
-                class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+                class="divide-y divide-(--border) border-y border-(--border)"
               >
                 <li
                   :for={{entry, index} <- Enum.with_index(@history)}
@@ -283,11 +283,11 @@ defmodule IdavollWeb.GovernanceAssetLive do
                 >
                   <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="text-sm">{entry.action}</p>
-                    <time datetime={iso_datetime(entry.at)} class="text-2xs text-neutral-500">
+                    <time datetime={iso_datetime(entry.at)} class="text-2xs text-(--muted)">
                       {format_datetime(entry.at)}
                     </time>
                   </div>
-                  <p class="mt-1 text-xs font-light text-neutral-500">
+                  <p class="mt-1 text-xs font-light text-(--muted)">
                     {entry.actor_name} · {entry.channel || "Unknown channel"}
                   </p>
                   <p
@@ -299,7 +299,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   <ul :if={changed_fields(entry) != []} class="mt-2 flex flex-wrap gap-2">
                     <li
                       :for={field <- changed_fields(entry)}
-                      class="border border-neutral-200 px-2 py-1 text-2xs text-neutral-500 dark:border-neutral-800"
+                      class="border border-(--border) px-2 py-1 text-2xs text-(--muted)"
                     >
                       {field}
                     </li>
@@ -312,17 +312,17 @@ defmodule IdavollWeb.GovernanceAssetLive do
               <section
                 id="governance-content"
                 aria-labelledby="governance-content-title"
-                class="border border-neutral-200 p-6 dark:border-neutral-800"
+                class="border border-(--border) p-6"
               >
                 <div class="mb-5 flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2
                       id="governance-content-title"
-                      class="flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500"
+                      class="flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-(--muted)"
                     >
                       <.icon name="lucide-lock" class="size-4" /> Asset content
                     </h2>
-                    <p class="mt-2 text-xs font-light text-neutral-500">
+                    <p class="mt-2 text-xs font-light text-(--muted)">
                       Access is logged and expires at <time datetime={
                         DateTime.to_iso8601(@active_access.expires_at)
                       }>{format_datetime(@active_access.expires_at)}</time>.
@@ -333,7 +333,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
                     type="button"
                     phx-click="revoke"
                     phx-value-id={@active_access.id}
-                    class="cursor-pointer border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                    class="cursor-pointer btn-line btn-xs"
                   >
                     End access now
                   </button>
@@ -341,12 +341,12 @@ defmodule IdavollWeb.GovernanceAssetLive do
 
                 <div class="space-y-8">
                   <section>
-                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">Summary</h3>
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">Summary</h3>
                     <p class="text-sm font-light leading-relaxed">{@content.summary}</p>
                   </section>
 
                   <section :if={@content.usage_notes}>
-                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">
                       Usage notes
                     </h3>
                     <p class="whitespace-pre-wrap text-sm font-light leading-relaxed">
@@ -355,14 +355,14 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   </section>
 
                   <section :if={@content.external_url}>
-                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">
                       External URL
                     </h3>
                     <p class="break-all text-sm font-light">{@content.external_url}</p>
                   </section>
 
                   <section :if={@content.execution_notes}>
-                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">
                       Execution notes
                     </h3>
                     <p class="whitespace-pre-wrap text-sm font-light leading-relaxed">
@@ -371,21 +371,21 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   </section>
 
                   <section :if={@content.access_methods != []}>
-                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-(--muted)">
                       Access methods
                     </h3>
                     <ul class="space-y-3">
                       <li
                         :for={method <- @content.access_methods}
-                        class="border-l border-neutral-300 pl-4 dark:border-neutral-700"
+                        class="border-l border-(--border) pl-4"
                       >
                         <p class="text-sm">{method.label || "Access method"}</p>
-                        <p :if={method.url} class="mt-1 break-all text-xs font-light text-neutral-500">
+                        <p :if={method.url} class="mt-1 break-all text-xs font-light text-(--muted)">
                           {method.url}
                         </p>
                         <p
                           :if={method.instructions}
-                          class="mt-1 whitespace-pre-wrap text-xs font-light text-neutral-500"
+                          class="mt-1 whitespace-pre-wrap text-xs font-light text-(--muted)"
                         >
                           {method.instructions}
                         </p>
@@ -394,7 +394,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   </section>
 
                   <section :if={@content.prerequisites != []}>
-                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-(--muted)">
                       Prerequisites
                     </h3>
                     <ul class="list-disc space-y-2 pl-5 text-sm font-light">
@@ -405,15 +405,15 @@ defmodule IdavollWeb.GovernanceAssetLive do
                   </section>
 
                   <section :if={@content.revisions != []}>
-                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-neutral-500">
+                    <h3 class="mb-3 text-2xs uppercase tracking-widest text-(--muted)">
                       Revisions
                     </h3>
                     <ol class="space-y-5">
                       <li
                         :for={revision <- @content.revisions}
-                        class="border-t border-neutral-200 pt-4 dark:border-neutral-800"
+                        class="border-t border-(--border) pt-4"
                       >
-                        <p class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+                        <p class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">
                           Revision {revision.number} · {format_datetime(revision.inserted_at)}
                         </p>
                         <p
@@ -423,7 +423,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
                         >
                           <.icon name="lucide-file" class="size-4" />
                           <span id="governance-artifact-name">{revision.artifact.filename}</span>
-                          <span class="text-neutral-500">
+                          <span class="text-(--muted)">
                             · {revision.artifact.media_type} · {revision.artifact.size_bytes} bytes
                           </span>
                         </p>
@@ -432,25 +432,25 @@ defmodule IdavollWeb.GovernanceAssetLive do
                             id={"governance-download-#{revision.number}"}
                             href={~p"/assets/#{@asset.id}/revisions/#{revision.id}/download"}
                             download
-                            class="inline-flex items-center gap-2 border border-neutral-900 px-3 py-1.5 text-2xs uppercase tracking-widest transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+                            class="inline-flex items-center gap-2 btn-line btn-xs"
                           >
                             <.icon name="lucide-download" class="size-3.5" /> Download
                           </a>
                           <pre
                             :if={@previews[revision.id]}
                             id="governance-artifact-preview"
-                            class="mt-3 max-h-[32rem] overflow-auto border border-neutral-200 bg-neutral-50 p-4 font-mono text-xs leading-relaxed whitespace-pre dark:border-neutral-800 dark:bg-neutral-950"
+                            class="mt-3 max-h-[32rem] overflow-auto border border-(--border) bg-(--surface) p-4 font-mono text-xs leading-relaxed whitespace-pre"
                           >{@previews[revision.id].text}</pre>
                           <p
                             :if={@previews[revision.id] && @previews[revision.id].truncated?}
-                            class="mt-2 text-2xs font-light text-neutral-500"
+                            class="mt-2 text-2xs font-light text-(--muted)"
                           >
                             Preview cut at 200 KB. Download the file to read all of it.
                           </p>
                         </div>
                         <pre
                           :if={!artifact?(revision)}
-                          class="overflow-x-auto whitespace-pre-wrap break-words rounded-none bg-neutral-50 p-4 text-xs leading-relaxed dark:bg-neutral-900"
+                          class="overflow-x-auto whitespace-pre-wrap break-words rounded-none bg-(--surface) p-4 text-xs leading-relaxed"
                         >{revision.content}</pre>
                       </li>
                     </ol>
@@ -459,16 +459,16 @@ defmodule IdavollWeb.GovernanceAssetLive do
 
                 <div
                   id="governance-redaction"
-                  class="mt-10 border-t border-neutral-200 pt-6 dark:border-neutral-800"
+                  class="mt-10 border-t border-(--border) pt-6"
                 >
                   <p
                     :if={Enum.any?(@content.revisions, &binary_artifact?/1)}
                     id="governance-redaction-binary-note"
-                    class="mb-4 max-w-xl text-xs font-light text-neutral-500"
+                    class="mb-4 max-w-xl text-xs font-light text-(--muted)"
                   >
                     PDF and zip files cannot be redacted. Only text is rewritten.
                   </p>
-                  <h3 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-widest text-neutral-500">
+                  <h3 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-widest text-(--muted)">
                     <.icon name="lucide-eraser" class="size-4" /> Redact a secret
                   </h3>
                   <.redact_form
@@ -480,14 +480,14 @@ defmodule IdavollWeb.GovernanceAssetLive do
                 </div>
               </section>
             <% else %>
-              <section class="border border-neutral-200 p-6 dark:border-neutral-800">
+              <section class="border border-(--border) p-6">
                 <div class="mb-5 flex items-center gap-2">
-                  <.icon name="lucide-lock" class="size-4 text-neutral-500" />
-                  <h2 class="text-2xs uppercase tracking-[0.25em] text-neutral-500">
+                  <.icon name="lucide-lock" class="size-4 text-(--muted)" />
+                  <h2 class="text-2xs uppercase tracking-[0.25em] text-(--muted)">
                     Private content
                   </h2>
                 </div>
-                <p class="mb-6 max-w-xl text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mb-6 max-w-xl text-sm font-light leading-relaxed text-(--muted)">
                   Open a time-limited, audited grant with a reason to view this asset's content.
                 </p>
                 <.form for={@form} id="governance-open-form" phx-submit="open" class="max-w-xl">
@@ -504,7 +504,7 @@ defmodule IdavollWeb.GovernanceAssetLive do
                     <.button id="governance-open-button" variant="primary">
                       Open content for 15 minutes
                     </.button>
-                    <span class="text-2xs font-light text-neutral-500">The reason is retained in the access log.</span>
+                    <span class="text-2xs font-light text-(--muted)">The reason is retained in the access log.</span>
                   </div>
                 </.form>
               </section>
@@ -513,29 +513,29 @@ defmodule IdavollWeb.GovernanceAssetLive do
 
           <aside
             id="governance-accesses"
-            class="h-fit border-t border-neutral-200 pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0 dark:border-neutral-800"
+            class="h-fit border-t border-(--border) pt-6 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0"
           >
-            <h2 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+            <h2 class="mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">
               <.icon name="lucide-eraser" class="size-4" /> Redactions
             </h2>
             <.redaction_history id="governance-redactions" redactions={@redactions} />
-            <h2 class="mt-10 mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+            <h2 class="mt-10 mb-4 flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">
               <.icon name="lucide-lock" class="size-4" /> Content access log
             </h2>
-            <p :if={@accesses == []} class="text-sm font-light text-neutral-500">
+            <p :if={@accesses == []} class="text-sm font-light text-(--muted)">
               No content access grants recorded.
             </p>
             <ol :if={@accesses != []} class="space-y-4">
               <li
                 :for={access <- @accesses}
                 id={"governance-access-#{access.id}"}
-                class="border-b border-neutral-200 pb-4 dark:border-neutral-800"
+                class="border-b border-(--border) pb-4"
               >
                 <p class="text-sm">{access.admin_name}</p>
-                <p class="mt-1 text-xs font-light text-neutral-600 dark:text-neutral-400">
+                <p class="mt-1 text-xs font-light text-(--text)">
                   {access.reason}
                 </p>
-                <p class="mt-2 text-2xs text-neutral-500">
+                <p class="mt-2 text-2xs text-(--muted)">
                   Opened {format_datetime(access.inserted_at)} · expires {format_datetime(
                     access.expires_at
                   )}
@@ -543,11 +543,11 @@ defmodule IdavollWeb.GovernanceAssetLive do
                 <p
                   :if={access.revocation}
                   id={"governance-access-#{access.id}-revoked"}
-                  class="mt-1 text-2xs text-neutral-500"
+                  class="mt-1 text-2xs text-(--muted)"
                 >
                   Ended early {format_datetime(access.revocation.inserted_at)} by {access.revoked_by_name}
                 </p>
-                <p id={"governance-access-#{access.id}-reads"} class="mt-1 text-2xs text-neutral-500">
+                <p id={"governance-access-#{access.id}-reads"} class="mt-1 text-2xs text-(--muted)">
                   <%= if access.reads == [] do %>
                     Content not read
                   <% else %>
