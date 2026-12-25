@@ -41,7 +41,7 @@ defmodule IdavollWeb.TagComponents do
       <p
         :if={@suggestions != []}
         id={"#{@id_prefix}-tag-suggestions"}
-        class="-mt-2 mb-4 text-sm text-neutral-600 dark:text-neutral-300"
+        class="-mt-2 mb-4 text-sm text-(--text)"
       >
         In use: {Enum.join(Enum.take(@suggestions, 12), ", ")}
       </p>
@@ -72,7 +72,7 @@ defmodule IdavollWeb.TagComponents do
       <li :for={tag <- @shown}>
         <.link
           navigate={~p"/discover?#{%{tag: tag}}"}
-          class="inline-flex items-center gap-1 border border-neutral-200 px-2 py-0.5 text-2xs text-neutral-600 transition-colors hover:border-neutral-500 hover:text-neutral-900 dark:border-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-100"
+          class="inline-flex items-center gap-1 border border-(--border) px-2 py-0.5 text-2xs text-(--text) transition-colors hover:border-(--border-strong) hover:text-(--text-strong)"
         >
           <.icon name="lucide-tag" class="size-3" />{tag}
         </.link>

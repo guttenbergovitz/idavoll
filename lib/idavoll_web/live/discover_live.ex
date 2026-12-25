@@ -112,7 +112,7 @@ defmodule IdavollWeb.DiscoverLive do
           <div class="relative">
             <.icon
               name="lucide-search"
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400"
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--muted)"
             />
             <input
               id="discover-q"
@@ -122,14 +122,14 @@ defmodule IdavollWeb.DiscoverLive do
               placeholder="receipts, weekly report, onboarding…"
               phx-debounce="300"
               autocomplete="off"
-              class="w-full border border-neutral-300 bg-white py-2.5 pr-3 pl-9 text-sm font-light outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-neutral-100"
+              class="w-full border border-(--border) bg-(--surface-raised) py-2.5 pr-3 pl-9 text-sm font-light outline-none focus:border-(--text-strong)"
             />
           </div>
           <label class="sr-only" for="discover-type">Kind</label>
           <select
             id="discover-type"
             name="search[type]"
-            class="border border-neutral-300 bg-white px-3 py-2.5 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+            class="border border-(--border) bg-(--surface-raised) px-3 py-2.5 text-sm font-light"
           >
             <option value="">All kinds</option>
             <option
@@ -144,7 +144,7 @@ defmodule IdavollWeb.DiscoverLive do
           <select
             id="discover-category"
             name="search[category]"
-            class="border border-neutral-300 bg-white px-3 py-2.5 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+            class="border border-(--border) bg-(--surface-raised) px-3 py-2.5 text-sm font-light"
           >
             <option value="">All areas</option>
             <option
@@ -159,7 +159,7 @@ defmodule IdavollWeb.DiscoverLive do
           <select
             id="discover-sort"
             name="search[sort]"
-            class="border border-neutral-300 bg-white px-3 py-2.5 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+            class="border border-(--border) bg-(--surface-raised) px-3 py-2.5 text-sm font-light"
           >
             <option value="newest" selected={@form[:sort].value == "newest"}>Newest</option>
             <option value="popular" selected={@form[:sort].value == "popular"}>Most taken</option>
@@ -171,8 +171,7 @@ defmodule IdavollWeb.DiscoverLive do
           id="discover-tag-filter"
           class="-mt-6 mb-8 flex items-center gap-3 text-sm font-light"
         >
-          Tagged
-          <span class="border border-neutral-300 px-2 py-0.5 text-xs dark:border-neutral-700">{@tag}</span>
+          Tagged <span class="border border-(--border) px-2 py-0.5 text-xs">{@tag}</span>
           <.link
             id="clear-tag"
             patch={~p"/discover?#{Map.delete(clear_params(@form), "tag")}"}

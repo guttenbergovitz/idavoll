@@ -68,7 +68,7 @@ defmodule IdavollWeb.SecretWarningComponents do
           )}
         </li>
       </ul>
-      <p class="mb-5 text-neutral-600 dark:text-neutral-400">
+      <p class="mb-5 text-(--text)">
         Revoke the key at its provider; removing it here does not make it safe. People you share with can read what you save.
       </p>
       <div class="flex flex-wrap items-center gap-4">

@@ -43,19 +43,19 @@ defmodule IdavollWeb.CodeComponents do
       |> assign(:html, highlight(assigns.code, assigns.language))
 
     ~H"""
-    <figure id={"#{@id}-block"} class="border border-neutral-800 bg-neutral-950 text-neutral-100">
-      <figcaption class="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-2">
-        <span class="flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-neutral-400">
+    <figure id={"#{@id}-block"} class="border border-(--border) bg-(--surface) text-(--text-strong)">
+      <figcaption class="flex items-center justify-between gap-3 border-b border-(--border) px-4 py-2">
+        <span class="flex items-center gap-2 text-2xs uppercase tracking-[0.25em] text-(--muted)">
           <.icon name="lucide-code-xml" class="size-3.5" />
           <span id={"#{@id}-language"}>{AssetLabels.language(@language)}</span>
-          <span :if={@title} class="normal-case tracking-normal text-neutral-500">· {@title}</span>
+          <span :if={@title} class="normal-case tracking-normal text-(--muted)">· {@title}</span>
         </span>
         <span class="flex gap-2">{render_slot(@actions)}</span>
       </figcaption>
       <div class="flex max-h-[32rem] overflow-auto font-mono text-xs leading-relaxed">
         <pre
           aria-hidden="true"
-          class="sticky left-0 select-none border-r border-neutral-800 bg-neutral-950 py-4 pr-3 pl-4 text-right text-neutral-600"
+          class="sticky left-0 select-none border-r border-(--border) bg-(--surface) py-4 pr-3 pl-4 text-right text-(--text)"
         >{@numbers}</pre>
         <pre
           id={@id}

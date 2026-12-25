@@ -63,7 +63,7 @@ defmodule IdavollWeb.PlatformComponents do
         <.icon name="lucide-shield-exclamation-point" class="size-4 shrink-0" />
         {@risk.name} is a prohibited platform
       </p>
-      <p class="mb-5 text-neutral-600 dark:text-neutral-400">
+      <p class="mb-5 text-(--text)">
         Your governance team does not allow things on this platform. You can still save it; they will be able to see it. Consider another platform if one fits.
       </p>
       <div class="flex flex-wrap items-center gap-4">
@@ -88,7 +88,7 @@ defmodule IdavollWeb.PlatformComponents do
     <p
       :if={@platform && @platform.status == :review}
       id="platform-note"
-      class="-mt-2 mb-4 flex items-start gap-2 text-sm text-neutral-600 dark:text-neutral-300"
+      class="-mt-2 mb-4 flex items-start gap-2 text-sm text-(--text)"
     >
       <.icon name="lucide-info" class="size-4 shrink-0" />
       {@platform.name} is still being reviewed by your governance team. You can register here; the rules may change.

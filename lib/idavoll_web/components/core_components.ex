@@ -62,11 +62,11 @@ defmodule IdavollWeb.CoreComponents do
       {@rest}
     >
       <div class={[
-        "flex w-80 gap-3 border bg-white p-4 text-sm font-light text-wrap sm:w-96 dark:bg-neutral-900",
-        @kind == :info && "border-neutral-300 dark:border-neutral-600",
+        "flex w-80 gap-3 border bg-(--surface-raised) p-4 text-sm font-light text-wrap sm:w-96",
+        @kind == :info && "border-(--border)",
         @kind == :error && "border-red-600 dark:border-red-500"
       ]}>
-        <.icon :if={@kind == :info} name="lucide-info" class="size-5 shrink-0 text-neutral-500" />
+        <.icon :if={@kind == :info} name="lucide-info" class="size-5 shrink-0 text-(--muted)" />
         <.icon
           :if={@kind == :error}
           name="lucide-circle-exclamation-point"
@@ -227,14 +227,14 @@ defmodule IdavollWeb.CoreComponents do
           disabled={@rest[:disabled]}
           form={@rest[:form]}
         />
-        <span class="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-200">
+        <span class="flex items-center gap-2 text-sm text-(--text)">
           <input
             type="checkbox"
             id={@id}
             name={@name}
             value="true"
             checked={@checked}
-            class={@class || "size-4 accent-neutral-900 dark:accent-neutral-100"}
+            class={@class || "size-4 accent-(--text-strong) "}
             {@rest}
           />{@label}
         </span>
@@ -250,7 +250,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-(--text)">{@label}</span>
         <select
           id={@id}
           name={@name}
@@ -273,7 +273,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-(--text)">{@label}</span>
         <textarea
           id={@id}
           name={@name}
@@ -296,7 +296,7 @@ defmodule IdavollWeb.CoreComponents do
     ~H"""
     <div class="mb-4">
       <label for={@id}>
-        <span :if={@label} class="mb-1 block text-sm text-neutral-700 dark:text-neutral-200">{@label}</span>
+        <span :if={@label} class="mb-1 block text-sm text-(--text)">{@label}</span>
         <input
           type={@type}
           name={@name}
@@ -338,7 +338,7 @@ defmodule IdavollWeb.CoreComponents do
         <h1 class="text-2xl font-thin leading-8 tracking-tight">
           {render_slot(@inner_block)}
         </h1>
-        <p :if={@subtitle != []} class="text-sm font-light text-neutral-500 dark:text-neutral-400">
+        <p :if={@subtitle != []} class="text-sm font-light text-(--muted)">
           {render_slot(@subtitle)}
         </p>
       </div>
@@ -380,11 +380,11 @@ defmodule IdavollWeb.CoreComponents do
 
     ~H"""
     <table class="w-full border-collapse text-left text-sm font-light">
-      <thead class="border-b border-neutral-200 dark:border-neutral-700">
+      <thead class="border-b border-(--border)">
         <tr>
           <th
             :for={col <- @col}
-            class="px-3 py-2 text-2xs font-normal uppercase tracking-widest text-neutral-500"
+            class="px-3 py-2 text-2xs font-normal uppercase tracking-widest text-(--muted)"
           >
             {col[:label]}
           </th>
@@ -397,7 +397,7 @@ defmodule IdavollWeb.CoreComponents do
         <tr
           :for={row <- @rows}
           id={@row_id && @row_id.(row)}
-          class="border-b border-neutral-100 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/60"
+          class="border-b border-(--border) hover:bg-(--surface)"
         >
           <td
             :for={col <- @col}
@@ -435,9 +435,9 @@ defmodule IdavollWeb.CoreComponents do
 
   def list(assigns) do
     ~H"""
-    <ul class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+    <ul class="divide-y divide-(--border) border-y border-(--border)">
       <li :for={item <- @item} class="py-3">
-        <div class="text-2xs uppercase tracking-widest text-neutral-500">{item.title}</div>
+        <div class="text-2xs uppercase tracking-widest text-(--muted)">{item.title}</div>
         <div class="mt-1 text-sm font-light">{render_slot(item)}</div>
       </li>
     </ul>
@@ -470,7 +470,7 @@ defmodule IdavollWeb.CoreComponents do
       <.link
         :if={@back}
         navigate={@back}
-        class="mb-8 inline-flex items-center gap-1.5 text-xs font-light text-neutral-500 transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
+        class="mb-8 inline-flex items-center gap-1.5 text-xs font-light text-(--muted) transition-colors hover:text-(--text-strong)"
       >
         <.icon name="lucide-arrow-left" class="size-4" /> {@back_label}
       </.link>
@@ -574,9 +574,9 @@ defmodule IdavollWeb.CoreComponents do
     # uncommenting and adjusting the following code:
 
     # if count = opts[:count] do
-    #   Gettext.dngettext(IdavollWeb.Gettext, "errors", msg, msg, count, opts)
+    # Gettext.dngettext(IdavollWeb.Gettext, "errors", msg, msg, count, opts)
     # else
-    #   Gettext.dgettext(IdavollWeb.Gettext, "errors", msg, opts)
+    # Gettext.dgettext(IdavollWeb.Gettext, "errors", msg, opts)
     # end
 
     Enum.reduce(opts, msg, fn {key, value}, acc ->

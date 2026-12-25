@@ -39,7 +39,7 @@ defmodule IdavollWeb.Layouts do
     ~H"""
     <header
       id="app-header"
-      class="border-b border-neutral-200 dark:border-neutral-800 dark:bg-neutral-900"
+      class="border-b border-(--border)"
     >
       <nav
         aria-label="Main navigation"
@@ -113,7 +113,7 @@ defmodule IdavollWeb.Layouts do
               method="delete"
               title="Sign out"
               aria-label="Sign out"
-              class="text-neutral-400 transition-colors hover:text-neutral-900 dark:hover:text-neutral-100"
+              class="text-(--muted) transition-colors hover:text-(--text-strong)"
             >
               <.icon name="lucide-log-out" class="size-5" />
             </.link>
@@ -224,9 +224,9 @@ defmodule IdavollWeb.Layouts do
       navigate={@to}
       aria-current={@active && "page"}
       class={[
-        "border-b py-1 transition-colors hover:text-neutral-900 dark:hover:text-neutral-100",
-        @active && "border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100",
-        !@active && "border-transparent text-neutral-500",
+        "border-b py-1 transition-colors hover:text-(--text-strong)",
+        @active && "border-(--text-strong) text-(--text-strong)",
+        !@active && "border-transparent text-(--muted)",
         @class
       ]}
       {@rest}

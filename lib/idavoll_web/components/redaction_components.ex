@@ -33,7 +33,7 @@ defmodule IdavollWeb.RedactionComponents do
         autocomplete="off"
         required={@reason_required}
       />
-      <p class="mb-4 text-sm text-neutral-600 dark:text-neutral-300">
+      <p class="mb-4 text-sm text-(--text)">
         Every exact occurrence in this asset is replaced, including earlier revisions and history. This cannot be undone. It does not reach backups or copies people already downloaded, so revoke the secret at its provider as well.
       </p>
       <.button id={"#{@id}-button"} variant="primary">
@@ -49,17 +49,17 @@ defmodule IdavollWeb.RedactionComponents do
   def redaction_history(assigns) do
     ~H"""
     <div id={@id}>
-      <p :if={@redactions == []} class="text-sm font-light text-neutral-500">
+      <p :if={@redactions == []} class="text-sm font-light text-(--muted)">
         Nothing has been redacted.
       </p>
       <ol :if={@redactions != []} class="space-y-3">
         <li
           :for={redaction <- @redactions}
           id={"#{@id}-#{redaction.id}"}
-          class="border-b border-neutral-200 pb-3 text-sm font-light dark:border-neutral-800"
+          class="border-b border-(--border) pb-3 text-sm font-light"
         >
           <p>{actor_name(redaction.actor_id)} · {total(redaction)} replacements</p>
-          <p class="mt-1 text-2xs text-neutral-500">
+          <p class="mt-1 text-2xs text-(--muted)">
             <time datetime={DateTime.to_iso8601(redaction.inserted_at)}>
               {Calendar.strftime(redaction.inserted_at, "%d %b %Y, %H:%M UTC")}
             </time>
