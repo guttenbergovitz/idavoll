@@ -5,17 +5,17 @@
       <h1 class="text-5xl font-thin leading-tight tracking-tight">
         From one laptop <br /> <span class="font-normal">to a colleague who can use it.</span>
       </h1>
-      <p class="mt-8 max-w-lg text-lg font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+      <p class="mt-8 max-w-lg text-lg font-light leading-relaxed text-(--muted)">
         People build useful things with AI tools every day. Idavoll gives each of them a place to be found, shared and used, with just enough structure to keep track of who is responsible.
       </p>
-      <p class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-light text-neutral-500">
-        <.status_pill /> in the first release <span class="text-neutral-300">/</span>
+      <p class="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-light text-(--muted)">
+        <.status_pill /> in the first release <span class="text-(--muted)">/</span>
         <.status_pill planned /> comes later
       </p>
     </div>
   </section>
 
-  <section id="how-compare" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="how-compare" class="border-t border-(--border)">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <.section_intro title="The problem">
         Useful tools exist, but nobody can find them, nobody knows who owns them, and a colleague who finds one often cannot tell how to use it.
@@ -29,7 +29,7 @@
       <div
         id="compare-panel"
         aria-live="polite"
-        class="flex min-h-72 items-center border border-neutral-200 p-6 dark:border-neutral-800"
+        class="flex min-h-72 items-center border border-(--border) p-6"
       >
         <%= if @compare == "before" do %>
           <p class="sr-only">
@@ -49,13 +49,13 @@
                 ]
               }
               class={[
-                "flex items-center gap-3 border border-dashed border-neutral-300 px-4 py-3 text-xs font-light text-neutral-500 dark:border-neutral-700",
+                "flex items-center gap-3 border border-dashed border-(--border) px-4 py-3 text-xs font-light text-(--muted)",
                 tilt
               ]}
             >
-              <.icon name={icon} class="size-4 shrink-0 text-neutral-400" />
+              <.icon name={icon} class="size-4 shrink-0 text-(--muted)" />
               <span>{label}</span>
-              <span class="text-2xs uppercase tracking-widest text-neutral-400">owner?</span>
+              <span class="text-2xs uppercase tracking-widest text-(--muted)">owner?</span>
             </div>
           </div>
         <% else %>
@@ -111,7 +111,7 @@
   <section
     id="how-journey"
     data-theme="dark"
-    class="bg-neutral-900 text-neutral-100 dark:bg-neutral-950"
+    class="bg-(--surface) text-(--text-strong)"
   >
     <div class="mx-auto max-w-6xl px-6 py-20">
       <div class="mb-12 grid grid-cols-1 gap-8 md:grid-cols-[1fr_20rem] md:items-end">
@@ -122,13 +122,13 @@
             <span class="font-normal">Five steps.</span>
           </h2>
         </div>
-        <p class="flex items-center gap-3 text-sm font-light leading-relaxed text-neutral-400">
-          <.icon name="lucide-mouse-pointer-click" class="size-5 shrink-0 text-neutral-500" />
+        <p class="flex items-center gap-3 text-sm font-light leading-relaxed text-(--muted)">
+          <.icon name="lucide-mouse-pointer-click" class="size-5 shrink-0 text-(--muted)" />
           Select a step to see what you do and what Idavoll does.
         </p>
       </div>
 
-      <div class="mb-6 grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-5 dark:border-neutral-800 dark:bg-neutral-800">
+      <div class="mb-6 grid grid-cols-2 gap-px border border-(--border) bg-(--surface-muted) sm:grid-cols-5">
         <.tab_tile
           :for={{s, i} <- Enum.with_index(@journey_steps, 1)}
           group="journey"
@@ -143,7 +143,7 @@
       <div
         id="journey-panel"
         aria-live="polite"
-        class="grid grid-cols-1 gap-10 border border-neutral-200 p-6 md:grid-cols-2 md:p-10 dark:border-neutral-800"
+        class="grid grid-cols-1 gap-10 border border-(--border) p-6 md:grid-cols-2 md:p-10"
       >
         <div aria-hidden="true" class="select-none">
           <.mock_frame>
@@ -152,7 +152,7 @@
                 <.mock_label>Share something you made</.mock_label>
                 <div
                   :for={f <- ["Name", "What is it for?", "How do people use it?"]}
-                  class="border border-neutral-200 px-3 py-2 text-xs font-light text-neutral-400 dark:border-neutral-700"
+                  class="border border-(--border) px-3 py-2 text-xs font-light text-(--muted)"
                 >
                   {f}
                 </div>
@@ -186,13 +186,13 @@
                   <span class={[
                     "size-3 rounded-full border",
                     on &&
-                      "border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100",
-                    !on && "border-neutral-400"
+                      "border-(--text-strong) bg-(--text-strong)",
+                    !on && "border-(--border-strong)"
                   ]}></span>
                   {opt}
                 </div>
               <% "discover" -> %>
-                <div class="flex items-center gap-2 border border-neutral-200 px-3 py-2 text-xs font-light text-neutral-400 dark:border-neutral-700">
+                <div class="flex items-center gap-2 border border-(--border) px-3 py-2 text-xs font-light text-(--muted)">
                   <.icon name="lucide-search" class="size-4" /> receipts
                 </div>
                 <div
@@ -202,10 +202,10 @@
                       {"Receipt scanner prompt", "Operations"}
                     ]
                   }
-                  class="flex items-center justify-between border border-neutral-200 px-3 py-3 dark:border-neutral-700"
+                  class="flex items-center justify-between border border-(--border) px-3 py-3"
                 >
                   <span class="text-sm font-normal">{n}</span>
-                  <span class="text-2xs uppercase tracking-widest text-neutral-400">{t}</span>
+                  <span class="text-2xs uppercase tracking-widest text-(--muted)">{t}</span>
                 </div>
               <% "use" -> %>
                 <span class="text-sm font-normal">Expense checker</span>
@@ -214,7 +214,7 @@
                   <.mock_chip icon="lucide-hand">Request access</.mock_chip>
                 </div>
                 <.mock_label>You will need</.mock_label>
-                <ul class="space-y-1 text-xs font-light text-neutral-500">
+                <ul class="space-y-1 text-xs font-light text-(--muted)">
                   <li>— Single sign-on account</li>
                   <li>— Member of the Finance group</li>
                 </ul>
@@ -228,10 +228,10 @@
                       {"Tue 14:05", "Description edited"}
                     ]
                   }
-                  class="flex gap-4 border-t border-neutral-100 pt-2 text-xs font-light dark:border-neutral-800"
+                  class="flex gap-4 border-t border-(--border) pt-2 text-xs font-light"
                 >
-                  <span class="w-20 shrink-0 text-neutral-400">{when_}</span>
-                  <span class="text-neutral-600 dark:text-neutral-300">{what}</span>
+                  <span class="w-20 shrink-0 text-(--muted)">{when_}</span>
+                  <span class="text-(--text)">{what}</span>
                 </div>
             <% end %>
           </.mock_frame>
@@ -239,15 +239,15 @@
 
         <div class="flex flex-col">
           <div class="mb-6 flex items-center gap-4">
-            <.icon name={step.icon} class="size-6 text-neutral-400" />
+            <.icon name={step.icon} class="size-6 text-(--muted)" />
             <h3 class="text-3xl font-thin tracking-tight">{step.title}</h3>
           </div>
           <.eyebrow class="mb-2">You</.eyebrow>
-          <p class="mb-6 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+          <p class="mb-6 text-sm font-light leading-relaxed text-(--text)">
             {step.you}
           </p>
           <.eyebrow class="mb-2">Idavoll</.eyebrow>
-          <p class="mb-6 flex-1 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+          <p class="mb-6 flex-1 text-sm font-light leading-relaxed text-(--text)">
             {step.idavoll}
           </p>
           <div><.status_pill /></div>
@@ -264,32 +264,32 @@
 
       <% way = find(@ways, @way) %>
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_2.5rem_15rem] lg:items-stretch">
-        <div class="grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-4 dark:border-neutral-800 dark:bg-neutral-800">
+        <div class="grid grid-cols-2 gap-px border border-(--border) bg-(--surface-muted) sm:grid-cols-4">
           <.tab_tile :for={w <- @ways} group="way" item={w} selected={@way} planned={w.later} />
-          <div class="flex flex-col justify-end bg-white p-5 dark:bg-neutral-900">
-            <span class="text-xs font-light leading-relaxed text-neutral-400">
+          <div class="flex flex-col justify-end bg-(--surface-raised) p-5">
+            <span class="text-xs font-light leading-relaxed text-(--muted)">
               Every way in ends in the same entry, with an owner and a history.
             </span>
           </div>
         </div>
 
         <div aria-hidden="true" class="hidden items-center justify-center lg:flex">
-          <span class="h-px w-full bg-neutral-300 dark:bg-neutral-700"></span>
-          <.icon name="lucide-chevron-right" class="-ml-2 size-4 shrink-0 text-neutral-400" />
+          <span class="h-px w-full bg-(--border)"></span>
+          <.icon name="lucide-chevron-right" class="-ml-2 size-4 shrink-0 text-(--muted)" />
         </div>
 
         <div
           aria-hidden="true"
-          class="hidden flex-col justify-center gap-5 border border-neutral-200 p-6 lg:flex dark:border-neutral-800"
+          class="hidden flex-col justify-center gap-5 border border-(--border) p-6 lg:flex"
         >
           <div class="flex items-center gap-3">
-            <.icon name="lucide-library" class="size-5 text-neutral-400" />
+            <.icon name="lucide-library" class="size-5 text-(--muted)" />
             <span class="text-xs uppercase tracking-[0.2em]">Registry</span>
           </div>
-          <span class="h-px bg-neutral-200 dark:bg-neutral-800"></span>
+          <span class="h-px bg-(--surface-muted)"></span>
           <div class="flex items-center gap-3">
-            <.icon name="lucide-users" class="size-5 text-neutral-400" />
-            <span class="text-xs font-light text-neutral-500">Colleagues find and use it</span>
+            <.icon name="lucide-users" class="size-5 text-(--muted)" />
+            <span class="text-xs font-light text-(--muted)">Colleagues find and use it</span>
           </div>
         </div>
       </div>
@@ -297,10 +297,10 @@
       <div
         id="way-panel"
         aria-live="polite"
-        class="mt-6 grid grid-cols-1 gap-8 border border-neutral-200 p-6 md:grid-cols-[auto_1fr_1fr] md:p-10 dark:border-neutral-800"
+        class="mt-6 grid grid-cols-1 gap-8 border border-(--border) p-6 md:grid-cols-[auto_1fr_1fr] md:p-10"
       >
         <div class="flex items-start gap-4 md:flex-col">
-          <.icon name={way.icon} class="size-6 text-neutral-400" />
+          <.icon name={way.icon} class="size-6 text-(--muted)" />
           <div class="space-y-3">
             <h3 class="text-xl font-thin tracking-tight">{way.label}</h3>
             <.status_pill planned={way.later} />
@@ -308,13 +308,13 @@
         </div>
         <div>
           <.eyebrow class="mb-2">You provide</.eyebrow>
-          <p class="text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+          <p class="text-sm font-light leading-relaxed text-(--text)">
             {way.provide}
           </p>
         </div>
         <div>
           <.eyebrow class="mb-2">You need</.eyebrow>
-          <p class="text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+          <p class="text-sm font-light leading-relaxed text-(--text)">
             {way.needs}
           </p>
         </div>
@@ -322,13 +322,13 @@
     </div>
   </section>
 
-  <section id="how-access" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="how-access" class="border-t border-(--border)">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <.section_intro title="A listing is not enough">
         Finding something only helps if you can use it. Each asset documents how to get in and what you need first. Choose a kind of asset to see an example.
       </.section_intro>
 
-      <div class="mb-6 grid grid-cols-2 gap-px border border-neutral-200 bg-neutral-200 sm:grid-cols-3 lg:grid-cols-6 dark:border-neutral-800 dark:bg-neutral-800">
+      <div class="mb-6 grid grid-cols-2 gap-px border border-(--border) bg-(--surface-muted) sm:grid-cols-3 lg:grid-cols-6">
         <.tab_tile :for={k <- @kinds} group="kind" item={k} selected={@kind} />
       </div>
 
@@ -336,12 +336,12 @@
       <div
         id="access-panel"
         aria-live="polite"
-        class="grid grid-cols-1 gap-10 border border-neutral-200 p-6 md:grid-cols-2 md:p-10 dark:border-neutral-800"
+        class="grid grid-cols-1 gap-10 border border-(--border) p-6 md:grid-cols-2 md:p-10"
       >
         <div aria-hidden="true" class="select-none">
           <.mock_frame>
             <div class="flex items-center gap-3">
-              <.icon name={kind.icon} class="size-5 text-neutral-400" />
+              <.icon name={kind.icon} class="size-5 text-(--muted)" />
               <span class="text-sm font-normal">{kind.name}</span>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -349,12 +349,12 @@
               <.mock_chip icon="lucide-hand">Request access</.mock_chip>
             </div>
             <.mock_label>You will need</.mock_label>
-            <ul class="space-y-1 text-xs font-light text-neutral-500">
+            <ul class="space-y-1 text-xs font-light text-(--muted)">
               <li :for={p <- kind.prerequisites}>— {p}</li>
             </ul>
           </.mock_frame>
         </div>
-        <div class="flex flex-col gap-4 text-sm font-light leading-relaxed text-neutral-600 dark:text-neutral-300">
+        <div class="flex flex-col gap-4 text-sm font-light leading-relaxed text-(--text)">
           <p>
             Idavoll shows <span class="font-normal">how</span>
             to get in: {Enum.join(kind.methods, ", ")}. It also lists what the platform behind it requires.
@@ -362,7 +362,7 @@
           <p>
             Idavoll does not run, host or install the asset, and it cannot grant access to the platform behind it. If the platform says you have no access, ask the owner shown on the asset page.
           </p>
-          <p class="flex-1 text-xs text-neutral-500">
+          <p class="flex-1 text-xs text-(--muted)">
             Examples are illustrative. Platform rules differ and are being checked one by one.
           </p>
           <div><.status_pill /></div>
@@ -371,7 +371,7 @@
     </div>
   </section>
 
-  <section id="how-governance" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="how-governance" class="border-t border-(--border)">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <.section_intro title="Governance grows later">
         Start light. Controls are added when the software has earned them, in proportion to what it touches.
@@ -401,7 +401,7 @@
         <.link
           id="how-back"
           navigate={~p"/"}
-          class="inline-flex items-center gap-2 border border-neutral-900 px-5 py-2.5 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+          class="inline-flex items-center gap-2 btn-line px-5 py-2.5 text-xs uppercase tracking-wide"
         >
           <.icon name="lucide-arrow-left" class="size-4" /> Back to overview
         </.link>
