@@ -3,7 +3,7 @@ defmodule IdavollWeb.DiscoverLive do
   use IdavollWeb, :live_view
 
   alias Idavoll.{Accounts, Catalogue, Usage}
-  alias IdavollWeb.AssetLabels
+  alias IdavollWeb.{AssetLabels, DS}
 
   @types Map.new(Idavoll.Catalogue.Asset.asset_types(), &{Atom.to_string(&1), &1})
 
@@ -182,7 +182,7 @@ defmodule IdavollWeb.DiscoverLive do
           </.link>
         </p>
 
-        <p :if={@count == 0} id="discover-empty" class="text-sm font-light text-neutral-500">
+        <p :if={@count == 0} id="discover-empty" class="text-sm text-(--muted)">
           <%= if @filtered? do %>
             Nothing matches. Try other words, or <.link
               navigate={~p"/assets/new"}
@@ -201,30 +201,30 @@ defmodule IdavollWeb.DiscoverLive do
           phx-update="stream"
           class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-          <.link
+          <DS.link_card
             :for={{dom_id, asset} <- @streams.assets}
             id={dom_id}
             navigate={~p"/assets/#{asset.id}"}
-            class="group flex flex-col gap-3 border border-neutral-200 bg-white p-6 transition-colors hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-neutral-500"
+            class="group flex flex-col gap-3"
           >
-            <span class="text-2xs uppercase tracking-widest text-neutral-400">
+            <span class="eyebrow">
               {AssetLabels.asset_type(asset.asset_type)}
             </span>
-            <span class="text-base">{asset.title}</span>
-            <span class="flex-1 text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+            <span class="font-display text-xl text-(--text-strong)">{asset.title}</span>
+            <span class="flex-1 text-sm leading-relaxed text-(--muted)">
               {asset.summary}
             </span>
             <span
               :if={asset.tags != []}
               id={"card-tags-#{asset.id}"}
-              class="flex flex-wrap gap-1.5 text-2xs text-neutral-500"
+              class="flex flex-wrap gap-1.5 text-2xs text-(--muted)"
             >
               <span
                 :for={tag <- Enum.take(asset.tags, 4)}
-                class="border border-neutral-200 px-1.5 py-0.5 dark:border-neutral-700"
+                class="border border-(--border) px-1.5 py-0.5"
               >{tag}</span>
             </span>
-            <span class="flex items-center justify-between gap-3 border-t border-neutral-100 pt-3 text-xs font-light text-neutral-500 dark:border-neutral-800">
+            <span class="flex items-center justify-between gap-3 border-t border-(--border) pt-3 text-xs text-(--muted)">
               <span class="truncate">
                 {owner_name(@owners, asset.owner_id)} · {Calendar.strftime(
                   asset.updated_at,
@@ -239,11 +239,11 @@ defmodule IdavollWeb.DiscoverLive do
                 </span>
               </span>
               <% {icon, label} = access_label(asset) %>
-              <span class="inline-flex shrink-0 items-center gap-1 text-2xs uppercase tracking-widest text-neutral-700 group-hover:text-neutral-900 dark:text-neutral-300 dark:group-hover:text-neutral-100">
+              <span class="inline-flex shrink-0 items-center gap-1 text-2xs uppercase tracking-widest text-(--text) group-hover:text-(--text-strong)">
                 <.icon name={icon} class="size-3.5" /> {label}
               </span>
             </span>
-          </.link>
+          </DS.link_card>
         </div>
       </.page>
     </Layouts.app>
