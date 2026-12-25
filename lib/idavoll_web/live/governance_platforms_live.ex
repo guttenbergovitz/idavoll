@@ -121,7 +121,7 @@ defmodule IdavollWeb.GovernancePlatformsLive do
       >
         <ul
           id="platforms"
-          class="mb-12 divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+          class="mb-12 divide-y divide-(--border) border-y border-(--border)"
         >
           <li
             :for={platform <- @platforms}
@@ -130,7 +130,7 @@ defmodule IdavollWeb.GovernancePlatformsLive do
           >
             <div>
               <p class="text-base">{platform.name}</p>
-              <p class="mt-1 text-2xs uppercase tracking-widest text-neutral-500">
+              <p class="mt-1 text-2xs uppercase tracking-widest text-(--muted)">
                 {if platform.builtin, do: "Built in", else: "Custom"}
                 <span :if={platform.retired_at}> · Retired</span>
               </p>
@@ -162,7 +162,7 @@ defmodule IdavollWeb.GovernancePlatformsLive do
                   platform.block_registration &&
                     "border-red-600 bg-red-600 text-white hover:bg-red-700",
                   !platform.block_registration &&
-                    "border-neutral-300 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                    "border-(--border) hover:bg-(--surface)"
                 ]}
               >
                 {if platform.block_registration, do: "Blocking registration", else: "Not blocking"}
@@ -188,9 +188,9 @@ defmodule IdavollWeb.GovernancePlatformsLive do
         </.form>
 
         <section id="platform-history" class="mt-16">
-          <h2 class="mb-4 text-2xs uppercase tracking-[0.25em] text-neutral-500">Recent changes</h2>
-          <p :if={@history == []} class="text-sm font-light text-neutral-500">No changes yet.</p>
-          <ol class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+          <h2 class="mb-4 text-2xs uppercase tracking-[0.25em] text-(--muted)">Recent changes</h2>
+          <p :if={@history == []} class="text-sm font-light text-(--muted)">No changes yet.</p>
+          <ol class="divide-y divide-(--border) border-y border-(--border)">
             <li
               :for={{entry, index} <- Enum.with_index(@history)}
               id={"platform-history-#{index}"}
@@ -198,11 +198,11 @@ defmodule IdavollWeb.GovernancePlatformsLive do
             >
               <span>
                 {entry.action} · {entry.platform_name}
-                <span :if={entry.summary != []} class="text-neutral-500">
+                <span :if={entry.summary != []} class="text-(--muted)">
                   ({Enum.join(entry.summary, ", ")})
                 </span>
               </span>
-              <span class="text-xs font-light text-neutral-500">
+              <span class="text-xs font-light text-(--muted)">
                 {actor_name(entry.actor_id)} · {entry.channel || "Unknown channel"} · {Calendar.strftime(
                   entry.at,
                   "%d %b %Y, %H:%M UTC"
