@@ -53,7 +53,7 @@ defmodule IdavollWeb.OAuthConsentView do
             <input type="hidden" name="_csrf_token" value="#{h(assigns.csrf_token)}" />
             <input type="hidden" name="consent_request" value="#{h(assigns.consent_request)}" />
             <button id="oauth-approve" type="submit" name="action" value="approve" class="flex-1 cursor-pointer btn-line-filled px-4 py-3 text-sm">Approve</button>
-            <button id="oauth-deny" type="submit" name="action" value="deny" class="flex-1 cursor-pointer border border-(--border) px-4 py-3 text-sm transition hover:bg-(--surface-muted)">Deny</button>
+            <button id="oauth-deny" type="submit" name="action" value="deny" class="flex-1 cursor-pointer border border-(--border-strong) px-4 py-3 text-sm transition hover:bg-(--surface-muted)">Deny</button>
           </form>
         </main>
       </body>
