@@ -133,7 +133,7 @@ defmodule IdavollWeb.TeamsLive do
           id="create-team-form"
           phx-change="validate_team"
           phx-submit="create_team"
-          class="mb-12 flex flex-col gap-3 border border-neutral-200 p-6 sm:flex-row sm:items-end dark:border-neutral-800"
+          class="card-line mb-12 flex flex-col gap-3 p-6 sm:flex-row sm:items-end"
         >
           <div class="flex-1">
             <.input field={@team_form[:name]} label="New team" placeholder="Finance" />
@@ -141,7 +141,7 @@ defmodule IdavollWeb.TeamsLive do
           <div class="mb-4"><.button variant="primary">Create team</.button></div>
         </.form>
 
-        <p :if={@team_count == 0} id="teams-empty" class="text-sm font-light text-neutral-500">
+        <p :if={@team_count == 0} id="teams-empty" class="text-sm text-(--muted)">
           No teams yet.<span :if={!@admin?}> A governance administrator creates them.</span>
         </p>
 
@@ -149,17 +149,17 @@ defmodule IdavollWeb.TeamsLive do
           <article
             :for={{dom_id, team} <- @streams.teams}
             id={dom_id}
-            class="border border-neutral-200 dark:border-neutral-800"
+            class="card-line overflow-hidden"
           >
-            <header class="flex items-center justify-between border-b border-neutral-200 px-6 py-4 dark:border-neutral-800">
-              <h2 class="text-xl font-thin tracking-tight">{team.name}</h2>
-              <span class="text-2xs uppercase tracking-widest text-neutral-400">
+            <header class="flex items-center justify-between border-b border-(--border) px-6 py-4">
+              <h2 class="font-display text-2xl text-(--text-strong)">{team.name}</h2>
+              <span class="eyebrow">
                 {member_count(team.memberships)}
               </span>
             </header>
 
-            <ul class="divide-y divide-neutral-100 dark:divide-neutral-800">
-              <li :if={team.memberships == []} class="px-6 py-4 text-sm font-light text-neutral-500">
+            <ul class="divide-y divide-(--border)">
+              <li :if={team.memberships == []} class="px-6 py-4 text-sm text-(--muted)">
                 No members yet.
               </li>
               <li
@@ -168,17 +168,18 @@ defmodule IdavollWeb.TeamsLive do
                 class="flex items-center justify-between gap-4 px-6 py-3"
               >
                 <div class="min-w-0">
-                  <p class="truncate text-sm">{member_name(@users_by_id, m.user_id)}</p>
-                  <p class="truncate text-xs font-light text-neutral-500">
+                  <p class="truncate text-sm text-(--text-strong)">
+                    {member_name(@users_by_id, m.user_id)}
+                  </p>
+                  <p class="truncate text-xs text-(--muted)">
                     {member_email(@users_by_id, m.user_id)}
                   </p>
                 </div>
                 <div class="flex items-center gap-4">
                   <span class={[
                     "border px-2 py-0.5 text-2xs uppercase tracking-widest",
-                    m.role == :maintainer &&
-                      "border-neutral-500 text-neutral-600 dark:text-neutral-300",
-                    m.role == :member && "border-neutral-200 text-neutral-400 dark:border-neutral-700"
+                    m.role == :maintainer && "border-(--border-strong) text-(--text-strong)",
+                    m.role == :member && "border-(--border) text-(--muted)"
                   ]}>
                     {m.role}
                   </span>
@@ -191,7 +192,7 @@ defmodule IdavollWeb.TeamsLive do
                     phx-value-membership_id={m.id}
                     data-confirm="Remove this member from the team?"
                     aria-label="Remove member"
-                    class="cursor-pointer text-neutral-400 transition-colors hover:text-red-600"
+                    class="cursor-pointer text-(--muted) transition-colors hover:text-(--danger)"
                   >
                     <.icon name="lucide-user-minus" class="size-4" />
                   </button>
@@ -203,7 +204,7 @@ defmodule IdavollWeb.TeamsLive do
               :if={Accounts.can_manage_team?(@current_scope, team)}
               id={"add-member-#{team.id}"}
               phx-submit="add_member"
-              class="flex flex-col gap-3 border-t border-neutral-200 px-6 py-4 sm:flex-row sm:items-center dark:border-neutral-800"
+              class="flex flex-col gap-3 border-t border-(--border) px-6 py-4 sm:flex-row sm:items-center"
             >
               <input type="hidden" name="team_id" value={team.id} />
               <label class="sr-only" for={"add-email-#{team.id}"}>Email</label>
@@ -213,13 +214,13 @@ defmodule IdavollWeb.TeamsLive do
                 type="email"
                 required
                 placeholder="colleague@example.com"
-                class="flex-1 border border-neutral-300 bg-white px-3 py-2 text-sm font-light outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-neutral-100"
+                class="input-line flex-1"
               />
               <label class="sr-only" for={"add-role-#{team.id}"}>Role</label>
               <select
                 id={"add-role-#{team.id}"}
                 name="role"
-                class="border border-neutral-300 bg-white px-3 py-2 text-sm font-light dark:border-neutral-700 dark:bg-neutral-900"
+                class="input-line"
               >
                 <option value="member">Member</option>
                 <option value="maintainer">Maintainer</option>
