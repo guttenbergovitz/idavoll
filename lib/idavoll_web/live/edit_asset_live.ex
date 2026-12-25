@@ -230,7 +230,7 @@ defmodule IdavollWeb.EditAssetLive do
             phx-click="toggle_details"
             aria-expanded={to_string(@details_open)}
             aria-controls="more-details"
-            class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+            class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-(--text) hover:text-(--text-strong)"
           >
             <.icon
               name={if @details_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
@@ -311,14 +311,14 @@ defmodule IdavollWeb.EditAssetLive do
           for={@content_form}
           id="edit-content-form"
           phx-submit="save_content"
-          class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+          class="mt-16 border-t border-(--border) pt-12"
         >
           <.secret_warning
             hits={warning_hits(@secret_hits, :content)}
             name="revision[confirm_secret_risk]"
           />
           <h2 class="mb-2 text-xl font-thin tracking-tight">Content</h2>
-          <p class="mb-6 text-sm font-light text-neutral-500">
+          <p class="mb-6 text-sm font-light text-(--muted)">
             Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
           </p>
           <.input
@@ -326,7 +326,7 @@ defmodule IdavollWeb.EditAssetLive do
             type="textarea"
             rows="12"
             label="The text or code"
-            class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+            class="w-full border border-(--border) bg-(--surface-raised) px-3 py-2 font-mono text-xs"
             errors={List.wrap(@content_error)}
           />
           <.button phx-disable-with="Saving…">Save as new revision</.button>
@@ -337,23 +337,23 @@ defmodule IdavollWeb.EditAssetLive do
           id="edit-file-form"
           phx-change="validate_file"
           phx-submit="save_file"
-          class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+          class="mt-16 border-t border-(--border) pt-12"
         >
           <.secret_warning
             hits={warning_hits(@secret_hits, :content)}
             name="revision[confirm_secret_risk]"
           />
           <h2 class="mb-2 text-xl font-thin tracking-tight">File</h2>
-          <p class="mb-6 text-sm font-light text-neutral-500">
+          <p class="mb-6 text-sm font-light text-(--muted)">
             Saving creates revision {length(@asset.revisions) + 1}. Earlier revisions stay as they are.
           </p>
           <.file_picker id="artifact" upload={@uploads.artifact} error={@file_error} />
           <.button phx-disable-with="Saving…">Save as new revision</.button>
         </form>
 
-        <div class="mt-16 border-t border-neutral-200 pt-12 dark:border-neutral-800">
+        <div class="mt-16 border-t border-(--border) pt-12">
           <h2 class="mb-2 text-xl font-thin tracking-tight">Retire</h2>
-          <p class="mb-6 text-sm font-light text-neutral-500">
+          <p class="mb-6 text-sm font-light text-(--muted)">
             Retired assets disappear from discovery but stay in My things and keep their history. This cannot be undone yet.
           </p>
           <button
