@@ -123,7 +123,7 @@ defmodule IdavollWeb.Layouts do
             </.button>
           <% end %>
           <%!-- Both buttons always render; the dark variant hides one. --%>
-          <div class="text-neutral-400">
+          <div class="flex items-center gap-3 text-neutral-400">
             <button
               id="theme-to-royal"
               type="button"
