@@ -474,22 +474,27 @@ defmodule IdavollWeb.CoreComponents do
       >
         <.icon name="lucide-arrow-left" class="size-4" /> {@back_label}
       </.link>
-      <header class="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-neutral-200 pb-8 dark:border-neutral-800">
+      <header class="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-(--border) pb-8">
         <div class="min-w-0">
-          <p :if={@eyebrow} class="eyebrow mb-4">
+          <p :if={@eyebrow} class="eyebrow">
             {@eyebrow}
           </p>
-          <h1 id={@title_id} class="text-4xl font-thin tracking-tight">{@title}</h1>
+          <h1
+            id={@title_id}
+            class={["font-display text-3xl text-(--text-strong)", @eyebrow && "mt-2"]}
+          >
+            {@title}
+          </h1>
           <p
             :if={@lede}
             id={@lede_id}
-            class="mt-4 max-w-xl text-base font-light leading-relaxed text-neutral-600 dark:text-neutral-300"
+            class="mt-2 max-w-2xl text-sm text-(--muted)"
           >
             {@lede}
           </p>
           <div
             :if={@meta != []}
-            class="mt-5 flex flex-wrap items-center gap-3 text-xs font-light text-neutral-500"
+            class="mt-5 flex flex-wrap items-center gap-3 text-xs text-(--muted)"
           >
             {render_slot(@meta)}
           </div>
