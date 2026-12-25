@@ -323,7 +323,7 @@ defmodule IdavollWeb.RegisterLive do
   defp choices(assigns) do
     ~H"""
     <div class={[
-      "grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-800",
+      "grid grid-cols-1 gap-px border border-(--border) bg-(--surface-muted)",
       @cols
     ]}>
       <button
@@ -334,27 +334,27 @@ defmodule IdavollWeb.RegisterLive do
         {%{"phx-value-#{@param}" => m.id}}
         aria-pressed={to_string(@selected == m.id)}
         class={[
-          "relative flex cursor-pointer flex-col gap-3 p-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-neutral-100",
-          @selected == m.id && "bg-neutral-50 dark:bg-neutral-800",
+          "relative flex cursor-pointer flex-col gap-3 p-5 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--text-strong)",
+          @selected == m.id && "bg-(--surface)",
           @selected != m.id &&
-            "bg-white hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800/60"
+            "bg-(--surface-raised) hover:bg-(--surface)"
         ]}
       >
         <span
           :if={@selected == m.id}
           aria-hidden="true"
-          class="absolute inset-x-0 top-0 h-px bg-neutral-900 dark:bg-neutral-100"
+          class="absolute inset-x-0 top-0 h-px bg-(--surface)"
         ></span>
         <.icon
           name={m.icon}
           class={[
             "size-5",
-            @selected == m.id && "text-neutral-900 dark:text-neutral-100",
-            @selected != m.id && "text-neutral-400"
+            @selected == m.id && "text-(--text-strong)",
+            @selected != m.id && "text-(--muted)"
           ]}
         />
         <span class="text-xs uppercase tracking-wide">{m.label}</span>
-        <span class="text-xs font-light text-neutral-500">{m.hint}</span>
+        <span class="text-xs font-light text-(--muted)">{m.hint}</span>
       </button>
     </div>
     """
@@ -370,7 +370,7 @@ defmodule IdavollWeb.RegisterLive do
         lede="Only you see it unless you choose a team. No technical knowledge needed."
         width={:prose}
       >
-        <h2 id="kind-heading" class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+        <h2 id="kind-heading" class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
           What is it?
         </h2>
         <.choices
@@ -382,14 +382,14 @@ defmodule IdavollWeb.RegisterLive do
           cols="sm:grid-cols-3"
         />
 
-        <p :if={@kind == nil} id="kind-hint" class="mt-4 text-sm font-light text-neutral-500">
+        <p :if={@kind == nil} id="kind-hint" class="mt-4 text-sm font-light text-(--muted)">
           Choose one to continue. The form then asks only what matters for it.
         </p>
 
         <%!-- Kept in the page but hidden until a choice is made, so the form is never half-filled. --%>
         <div id="register-details" hidden={@kind == nil}>
           <div :if={!guided?(@kind)} id="mode-choices" class="mt-8">
-            <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+            <h2 class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
               How do you want to add it?
             </h2>
             <.choices
@@ -421,7 +421,7 @@ defmodule IdavollWeb.RegisterLive do
             <div
               :if={@similar != []}
               id="similar-assets"
-              class="-mt-2 mb-4 border-l border-neutral-300 pl-4 text-xs font-light text-neutral-500"
+              class="-mt-2 mb-4 border-l border-(--border) pl-4 text-xs font-light text-(--muted)"
             >
               Similar things you can already see:
               <.link
@@ -457,11 +457,11 @@ defmodule IdavollWeb.RegisterLive do
                 type="textarea"
                 rows="10"
                 label={if @kind == "prompt", do: "The prompt", else: "The text or code"}
-                class="w-full border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                class="w-full border border-(--border) bg-(--surface-raised) px-3 py-2 font-mono text-xs"
               />
               <p
                 id="secrets-warning"
-                class="-mt-2 mb-4 flex items-start gap-2 text-sm text-neutral-600 dark:text-neutral-300"
+                class="-mt-2 mb-4 flex items-start gap-2 text-sm text-(--text)"
               >
                 <.icon name="lucide-shield-exclamation-point" class="mt-0.5 size-4 shrink-0" />
                 Do not paste passwords, API keys or personal data. People you share with can read it, and Idavoll never runs it.
@@ -471,7 +471,7 @@ defmodule IdavollWeb.RegisterLive do
             <p
               :if={@mode == "upload"}
               id="skill-hint"
-              class="-mt-2 mb-4 text-sm text-neutral-600 dark:text-neutral-300"
+              class="-mt-2 mb-4 text-sm text-(--text)"
             >
               <%= if @kind == "skill" do %>
                 Upload one .zip file that contains a SKILL.md file. You can leave the name and the description empty, they are taken from SKILL.md.
@@ -492,7 +492,7 @@ defmodule IdavollWeb.RegisterLive do
             <.connector_fields :if={connector_form?(@kind, @form)} form={@form} />
 
             <fieldset id="visibility" class="mb-6">
-              <legend class="mb-2 text-sm text-neutral-700 dark:text-neutral-200">
+              <legend class="mb-2 text-sm text-(--text)">
                 Who can see it?
               </legend>
               <label :for={t <- @my_teams} class="mt-1 flex items-center gap-2 text-sm">
@@ -502,20 +502,20 @@ defmodule IdavollWeb.RegisterLive do
                   value={t.id}
                   id={"visibility-team-#{t.id}"}
                   checked={t.id in @share_ids}
-                  class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                  class="size-4 accent-(--text-strong)"
                 /> Everyone in {t.name}
               </label>
               <p
                 :if={@my_teams == []}
                 id="visibility-no-teams"
-                class="mt-1 text-sm text-neutral-600 dark:text-neutral-300"
+                class="mt-1 text-sm text-(--text)"
               >
                 Only you will see it. You can share it once you are in a team.
               </p>
               <p
                 :if={@my_teams != []}
                 id="visibility-hint"
-                class="mt-2 text-sm text-neutral-600 dark:text-neutral-300"
+                class="mt-2 text-sm text-(--text)"
               >
                 Leave every team unticked to keep it to yourself.
               </p>
@@ -527,7 +527,7 @@ defmodule IdavollWeb.RegisterLive do
               phx-click="toggle_details"
               aria-expanded={to_string(@details_open)}
               aria-controls="more-details"
-              class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white"
+              class="mb-4 flex cursor-pointer items-center gap-2 text-sm text-(--text) hover:text-(--text-strong)"
             >
               <.icon
                 name={if @details_open, do: "lucide-chevron-down", else: "lucide-chevron-right"}
@@ -601,7 +601,7 @@ defmodule IdavollWeb.RegisterLive do
 
             <div class="mt-8 flex items-center gap-4">
               <.button variant="primary" phx-disable-with="Saving…">Save</.button>
-              <span id="save-note" class="text-sm text-neutral-600 dark:text-neutral-300">
+              <span id="save-note" class="text-sm text-(--text)">
                 {if @share_ids == [], do: "Only you will see it.", else: "Your team will see it."}
               </span>
             </div>
