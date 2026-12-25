@@ -19,13 +19,13 @@
     <script phx-track-static type="text/javascript" src={~p"/assets/js/theme.js"}>
     </script>
   </head>
-  <body class="flex min-h-full flex-col bg-white text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100">
+  <body class="flex min-h-full flex-col">
     {@inner_content}
 
-    <footer class="bg-neutral-900 text-white dark:bg-neutral-950">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-8 text-xs font-light tracking-wide text-neutral-500">
-        <span class="uppercase tracking-[0.2em] text-neutral-400">idavoll</span>
-        <span>v{Application.spec(:idavoll, :vsn)}</span>
+    <footer class="border-t border-(--border) bg-(--surface-muted)">
+      <div class="page-container flex items-center justify-between gap-4 py-8">
+        <span class="font-mono text-xs uppercase tracking-[0.2em] text-(--text-strong)">idavoll</span>
+        <span class="text-xs text-(--muted)">v{Application.spec(:idavoll, :vsn)}</span>
       </div>
     </footer>
   </body>
