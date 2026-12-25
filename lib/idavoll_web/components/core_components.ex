@@ -101,13 +101,11 @@ defmodule IdavollWeb.CoreComponents do
 
   def button(%{rest: rest} = assigns) do
     base =
-      "inline-flex cursor-pointer items-center justify-center gap-2 border px-5 py-2.5 text-xs uppercase tracking-wide transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+      "btn-line"
 
     variants = %{
-      "primary" =>
-        "border-neutral-900 bg-neutral-900 text-white hover:bg-neutral-700 dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-300",
-      nil =>
-        "border-neutral-900 hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+      "primary" => "btn-line-filled",
+      nil => nil
     }
 
     assigns =
@@ -204,8 +202,8 @@ defmodule IdavollWeb.CoreComponents do
     |> input()
   end
 
-  @field_class "border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:focus:border-neutral-100"
-  @field_error "border-red-600 dark:border-red-500"
+  @field_class "input-line"
+  @field_error "border-(--danger)"
 
   def input(%{type: "hidden"} = assigns) do
     ~H"""
@@ -478,10 +476,7 @@ defmodule IdavollWeb.CoreComponents do
       </.link>
       <header class="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-neutral-200 pb-8 dark:border-neutral-800">
         <div class="min-w-0">
-          <p
-            :if={@eyebrow}
-            class="mb-4 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500"
-          >
+          <p :if={@eyebrow} class="eyebrow mb-4">
             {@eyebrow}
           </p>
           <h1 id={@title_id} class="text-4xl font-thin tracking-tight">{@title}</h1>

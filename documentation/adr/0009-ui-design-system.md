@@ -38,3 +38,14 @@ Spec 0015 (owner decision) changes point 1 for forms and body text, because most
 - Uppercase tracked micro-labels stay for section headings and eyebrows, so Idavoll still looks like Ravner's family.
 
 The shared components (`CoreComponents`, `Layouts` and the form components) carry the change, so governance pages pick it up without a redesign.
+
+## Amendment 2 (2026-12-25): follow Ravner's current design system
+
+Owner decision. Ravner moved to the Seder-based design system after this ADR was accepted: DM Sans (UI), DM Serif Text (H1 only), DM Mono, the warm Guttenbergovitz palette (`--bg`, `--surface`, `--text`, `--border`, `--accent-action`, and the status tokens), and the atom classes `.btn-line`, `.btn-line-filled`, `.card-line`, `.input-line`, `.tab-line`, `.eyebrow`. Points 1 and 2 change as follows:
+
+1. **Same tokens as Ravner.** Idavoll's `assets/css/app.css` carries Ravner's font faces, `@theme` tokens, `:root` and `.dark` colour tokens and atom classes. Lato and the `neutral-*` grey scale are retired. Ravner's `app.css` is the reference; a token change there is copied here in the same change.
+2. **Components stay Idavoll's own.** Idavoll does not copy `RavnerWeb.DS` or `Synergy`. `CoreComponents` and `Layouts` use the shared atom classes, so both products look and behave the same without a shared package.
+
+3. **Three themes, as in Ravner:** light, dark and royal. Royal is a dark palette (`data-theme=royal`) that also gets the `dark:` variants. The header shows a royal (crown) button next to the existing sun and moon buttons, and it hides itself while royal is active. The theme is stored in `phx:theme`.
+
+Points 4 to 6 and Amendment 1 still apply, with `neutral-*` read as the equivalent Ravner token (`--text`, `--muted`, `--border`).

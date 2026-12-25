@@ -125,6 +125,17 @@ defmodule IdavollWeb.Layouts do
           <%!-- Both buttons always render; the dark variant hides one. --%>
           <div class="text-neutral-400">
             <button
+              id="theme-to-royal"
+              type="button"
+              title="Switch to royal theme"
+              aria-label="Switch to royal theme"
+              phx-click={JS.dispatch("phx:set-theme")}
+              data-phx-theme="royal"
+              class="block cursor-pointer transition-colors hover:text-neutral-700"
+            >
+              <.icon name="lucide-crown" class="block size-5" />
+            </button>
+            <button
               id="theme-to-dark"
               type="button"
               title="Switch to dark theme"
