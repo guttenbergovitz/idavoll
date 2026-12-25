@@ -123,39 +123,30 @@ defmodule IdavollWeb.Layouts do
             </.button>
           <% end %>
           <%!-- Both buttons always render; the dark variant hides one. --%>
-          <div class="flex items-center gap-3 text-neutral-400">
+          <div
+            id="theme-switch"
+            role="group"
+            aria-label="Theme"
+            class="inline-flex items-center rounded-md border border-(--border) p-0.5"
+          >
             <button
-              id="theme-to-royal"
+              :for={
+                {value, title, icon} <- [
+                  {"royal", "Royal (dark)", "lucide-crown"},
+                  {"dark", "Dark", "lucide-moon"},
+                  {"light", "Light", "lucide-sun"}
+                ]
+              }
               type="button"
-              title="Switch to royal theme"
-              aria-label="Switch to royal theme"
+              id={"theme-to-#{value}"}
+              data-theme-value={value}
               phx-click={JS.dispatch("phx:set-theme")}
-              data-phx-theme="royal"
-              class="block cursor-pointer transition-colors hover:text-neutral-700"
+              data-phx-theme={value}
+              title={title}
+              aria-label={"#{title} theme"}
+              class="theme-option inline-flex size-8 items-center justify-center rounded text-(--muted) transition-colors hover:text-(--text-strong)"
             >
-              <.icon name="lucide-crown" class="block size-5" />
-            </button>
-            <button
-              id="theme-to-dark"
-              type="button"
-              title="Switch to dark theme"
-              aria-label="Switch to dark theme"
-              phx-click={JS.dispatch("phx:set-theme")}
-              data-phx-theme="dark"
-              class="block cursor-pointer transition-colors hover:text-neutral-700 dark:hidden"
-            >
-              <.icon name="lucide-moon" class="block size-5" />
-            </button>
-            <button
-              id="theme-to-light"
-              type="button"
-              title="Switch to light theme"
-              aria-label="Switch to light theme"
-              phx-click={JS.dispatch("phx:set-theme")}
-              data-phx-theme="light"
-              class="hidden cursor-pointer transition-colors hover:text-neutral-200 dark:block"
-            >
-              <.icon name="lucide-sun" class="block size-5" />
+              <.icon name={icon} class="size-4" />
             </button>
           </div>
         </div>

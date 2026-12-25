@@ -898,9 +898,12 @@ input[type="radio"] {
   accent-color: var(--accent-action);
 }
 
-/* The theme button for the mode you are in is hidden: royal hides its own button. */
-[data-theme=royal] #theme-to-royal {
-  display: none;
+/* Theme switch: the button for the active theme is highlighted (Ravner's segmented control). */
+:root[data-theme=light] .theme-option[data-theme-value=light],
+:root[data-theme=dark] .theme-option[data-theme-value=dark],
+:root[data-theme=royal] .theme-option[data-theme-value=royal] {
+  background-color: var(--surface-muted);
+  color: var(--accent-action);
 }
 
 /* App header: dark bar in dark mode, page-tone bar in light mode. */
