@@ -190,7 +190,7 @@ defmodule IdavollWeb.HowItWorksLive do
 
   # --- Page-local components. Promote to a shared module once a second page needs them. ---
 
-  @focus "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-neutral-100"
+  @focus "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--text-strong)"
 
   attr :group, :string, required: true
   attr :id, :string, required: true
@@ -212,9 +212,9 @@ defmodule IdavollWeb.HowItWorksLive do
         "cursor-pointer border px-4 py-2 text-xs uppercase tracking-wide transition-colors",
         @focus,
         @selected == @id &&
-          "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900",
+          "border-(--text-strong) bg-(--text-strong) text-(--surface)",
         @selected != @id &&
-          "border-neutral-200 text-neutral-500 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
+          "border-(--border) text-(--muted) hover:border-(--border-strong)"
       ]}
     >
       {render_slot(@inner_block)}
@@ -248,15 +248,15 @@ defmodule IdavollWeb.HowItWorksLive do
         "group relative flex min-h-28 cursor-pointer flex-col justify-between gap-4 p-5 text-left transition-colors",
         @focus,
         @class,
-        @on && "bg-neutral-50 dark:bg-neutral-800",
-        !@on && "bg-white hover:bg-neutral-50 dark:bg-neutral-900 dark:hover:bg-neutral-800/60"
+        @on && "bg-(--surface)",
+        !@on && "bg-(--surface-raised) hover:bg-(--surface)"
       ]}
     >
       <span
         aria-hidden="true"
         class={[
           "absolute inset-x-0 top-0 h-px transition-colors",
-          @on && "bg-neutral-900 dark:bg-neutral-100",
+          @on && "bg-(--surface)",
           !@on && "bg-transparent"
         ]}
       ></span>
@@ -265,23 +265,23 @@ defmodule IdavollWeb.HowItWorksLive do
           name={@item.icon}
           class={[
             "size-5 transition-colors",
-            @on && "text-neutral-900 dark:text-neutral-100",
-            !@on && "text-neutral-400 group-hover:text-neutral-600 dark:group-hover:text-neutral-300",
+            @on && "text-(--text-strong)",
+            !@on && "text-(--muted) group-hover:text-(--text)",
             @planned && "opacity-50"
           ]}
         />
-        <span :if={@index} class="text-2xs tracking-widest text-neutral-400">0{@index}</span>
+        <span :if={@index} class="text-2xs tracking-widest text-(--muted)">0{@index}</span>
       </span>
       <span class="flex flex-col gap-1">
         <span class={[
           "text-xs uppercase tracking-wide",
-          @on && "text-neutral-900 dark:text-neutral-100",
-          !@on && "text-neutral-500",
+          @on && "text-(--text-strong)",
+          !@on && "text-(--muted)",
           @planned && "opacity-60"
         ]}>
           {@label}
         </span>
-        <span :if={@planned} class="text-2xs uppercase tracking-widest text-neutral-400">
+        <span :if={@planned} class="text-2xs uppercase tracking-widest text-(--muted)">
           Planned
         </span>
       </span>
@@ -295,7 +295,7 @@ defmodule IdavollWeb.HowItWorksLive do
   defp tile_grid(assigns) do
     ~H"""
     <ul class={[
-      "grid grid-cols-1 gap-px border border-neutral-200 bg-neutral-200 dark:border-neutral-800 dark:bg-neutral-800",
+      "grid grid-cols-1 gap-px border border-(--border) bg-(--surface-muted)",
       @class
     ]}>
       {render_slot(@inner_block)}
@@ -310,10 +310,10 @@ defmodule IdavollWeb.HowItWorksLive do
 
   defp tile(assigns) do
     ~H"""
-    <li class="flex flex-col bg-white p-6 dark:bg-neutral-900">
-      <.icon name={@icon} class="mb-5 size-5 text-neutral-400" />
+    <li class="flex flex-col bg-(--surface-raised) p-6">
+      <.icon name={@icon} class="mb-5 size-5 text-(--muted)" />
       <p class="mb-2 text-base font-normal">{@title}</p>
-      <p class="mb-6 flex-1 text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+      <p class="mb-6 flex-1 text-sm font-light leading-relaxed text-(--muted)">
         {render_slot(@inner_block)}
       </p>
       <div><.status_pill planned={@planned} /></div>
@@ -327,7 +327,7 @@ defmodule IdavollWeb.HowItWorksLive do
   defp section_intro(assigns) do
     ~H"""
     <h2 class="mb-4 text-2xl font-thin tracking-tight">{@title}</h2>
-    <p class="mb-8 max-w-xl text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+    <p class="mb-8 max-w-xl text-sm font-light leading-relaxed text-(--muted)">
       {render_slot(@inner_block)}
     </p>
     """
@@ -338,7 +338,7 @@ defmodule IdavollWeb.HowItWorksLive do
 
   defp eyebrow(assigns) do
     ~H"""
-    <p class={["text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500", @class]}>
+    <p class={["text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)", @class]}>
       {render_slot(@inner_block)}
     </p>
     """
@@ -348,7 +348,7 @@ defmodule IdavollWeb.HowItWorksLive do
 
   defp mock_frame(assigns) do
     ~H"""
-    <div class="flex flex-col gap-4 border border-neutral-200 p-6 dark:border-neutral-700">
+    <div class="flex flex-col gap-4 border border-(--border) p-6">
       {render_slot(@inner_block)}
     </div>
     """
@@ -358,7 +358,7 @@ defmodule IdavollWeb.HowItWorksLive do
 
   defp mock_label(assigns) do
     ~H"""
-    <span class="text-2xs uppercase tracking-widest text-neutral-400">{render_slot(@inner_block)}</span>
+    <span class="text-2xs uppercase tracking-widest text-(--muted)">{render_slot(@inner_block)}</span>
     """
   end
 
@@ -370,8 +370,8 @@ defmodule IdavollWeb.HowItWorksLive do
     ~H"""
     <span class={[
       "inline-flex items-center gap-2 border px-3 py-1.5 text-2xs uppercase tracking-widest",
-      @strong && "border-neutral-900 dark:border-neutral-100",
-      !@strong && "border-neutral-300 text-neutral-500 dark:border-neutral-600"
+      @strong && "border-(--text-strong) ",
+      !@strong && "border-(--border) text-(--muted)"
     ]}>
       <.icon :if={@icon} name={@icon} class="size-3.5" />
       {render_slot(@inner_block)}
@@ -386,12 +386,12 @@ defmodule IdavollWeb.HowItWorksLive do
 
   defp mini_card(assigns) do
     ~H"""
-    <div class="flex flex-col gap-3 border border-neutral-200 p-5 dark:border-neutral-700">
-      <.icon name={@icon} class="size-5 text-neutral-400" />
+    <div class="flex flex-col gap-3 border border-(--border) p-5">
+      <.icon name={@icon} class="size-5 text-(--muted)" />
       <span class="text-sm font-normal">{@name}</span>
-      <span class="flex-1 text-xs font-light text-neutral-500">{@detail}</span>
-      <span class="text-2xs uppercase tracking-widest text-neutral-400">{@meta}</span>
-      <span class="inline-flex items-center gap-2 text-2xs uppercase tracking-widest text-neutral-600 dark:text-neutral-300">
+      <span class="flex-1 text-xs font-light text-(--muted)">{@detail}</span>
+      <span class="text-2xs uppercase tracking-widest text-(--muted)">{@meta}</span>
+      <span class="inline-flex items-center gap-2 text-2xs uppercase tracking-widest text-(--text)">
         How to use <.icon name="lucide-arrow-right" class="size-3.5" />
       </span>
     </div>
@@ -404,8 +404,8 @@ defmodule IdavollWeb.HowItWorksLive do
     ~H"""
     <span class={[
       "inline-block border px-2 py-0.5 text-2xs uppercase tracking-widest",
-      !@planned && "border-neutral-400 text-neutral-600 dark:border-neutral-500 dark:text-neutral-300",
-      @planned && "border-dashed border-neutral-300 text-neutral-400 dark:border-neutral-700"
+      !@planned && "border-(--border-strong) text-(--text)",
+      @planned && "border-dashed border-(--border) text-(--muted)"
     ]}>
       {if @planned, do: "Planned", else: "First release"}
     </span>

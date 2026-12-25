@@ -6,7 +6,7 @@
         Create. Share. <br />
         <span class="font-normal">Govern.</span>
       </h1>
-      <p class="mt-8 max-w-lg text-lg font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+      <p class="mt-8 max-w-lg text-lg font-light leading-relaxed text-(--muted)">
         An open-source, self-hosted control plane for the software your
         colleagues build with AI tools. Know what exists, who owns it and
         what it is allowed to touch, without slowing anyone down.
@@ -14,14 +14,14 @@
       <.link
         id="hero-how-it-works"
         navigate={~p"/how-it-works"}
-        class="mt-10 inline-flex items-center gap-2 border border-neutral-900 px-5 py-2.5 text-xs uppercase tracking-wide transition-colors hover:bg-neutral-900 hover:text-white dark:border-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+        class="mt-10 inline-flex items-center gap-2 btn-line px-5 py-2.5 text-xs uppercase tracking-wide"
       >
         See how it works <.icon name="lucide-arrow-right" class="size-4" />
       </.link>
     </div>
   </section>
 
-  <section id="landing-problems" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="landing-problems" class="border-t border-(--border)">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <div class="grid grid-cols-1 gap-12 md:grid-cols-3">
         <button
@@ -30,14 +30,14 @@
           type="button"
           phx-click={open_detail(card.id)}
           aria-haspopup="dialog"
-          class="group flex h-full cursor-pointer flex-col border border-neutral-200 p-6 text-left transition-colors hover:border-neutral-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900 dark:border-neutral-800 dark:hover:border-neutral-500 dark:focus-visible:outline-neutral-100"
+          class="group flex h-full cursor-pointer flex-col border border-(--border) p-6 text-left transition-colors hover:border-(--border-strong) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--text-strong)"
         >
-          <.icon name={card.icon} class="mb-6 size-6 text-neutral-400" />
+          <.icon name={card.icon} class="mb-6 size-6 text-(--muted)" />
           <h2 class="mb-3 text-sm font-normal uppercase tracking-wide">{card.title}</h2>
-          <p class="text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+          <p class="text-sm font-light leading-relaxed text-(--muted)">
             {card.problem}
           </p>
-          <span class="mt-auto pt-5 text-xs uppercase tracking-wide text-neutral-400 transition-colors group-hover:text-neutral-700 dark:group-hover:text-neutral-200">
+          <span class="mt-auto pt-5 text-xs uppercase tracking-wide text-(--muted) transition-colors group-hover:text-(--text)">
             How it helps <span aria-hidden="true">&rarr;</span>
           </span>
         </button>
@@ -45,59 +45,59 @@
     </div>
   </section>
 
-  <section id="landing-name" class="bg-neutral-900 text-white dark:bg-neutral-950">
+  <section id="landing-name" class="bg-(--band) text-(--band-text)">
     <div class="mx-auto max-w-6xl px-6 py-20">
       <div class="mb-16 max-w-2xl">
-        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
+        <p class="mb-6 text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)">
           About the name
         </p>
         <h2 class="mb-4 text-6xl font-thin tracking-tight leading-none">idavoll</h2>
-        <p class="mb-8 text-2xl font-thin tracking-wide text-neutral-400">
+        <p class="mb-8 text-2xl font-thin tracking-wide text-(--muted)">
           [ˈiðaˌwɔlːr]
         </p>
-        <p class="max-w-lg text-base font-light leading-relaxed text-neutral-300">
-          From Old Norse <span class="italic text-white/70">Iðavöllr</span>
+        <p class="max-w-lg text-base font-light leading-relaxed text-(--muted)">
+          From Old Norse <span class="italic text-(--band-text)/70">Iðavöllr</span>
           — the field where the gods met. A place where many makers share one ground. That is the job:
-          <span class="text-white/70">create, share, govern.</span>
+          <span class="text-(--band-text)/70">create, share, govern.</span>
         </p>
       </div>
-      <div class="grid grid-cols-1 gap-16 border-t border-neutral-800 pt-16 md:grid-cols-3">
+      <div class="grid grid-cols-1 gap-16 border-t border-(--border) pt-16 md:grid-cols-3">
         <div>
-          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
+          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)">
             Create
           </p>
-          <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">tól</h3>
-          <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
-            <span class="text-neutral-300">Tools</span>
+          <h3 class="mb-4 text-3xl font-thin tracking-tight text-(--band-text)">tól</h3>
+          <p class="mb-5 text-sm font-light leading-relaxed text-(--muted)">
+            <span class="text-(--muted)">Tools</span>
             — in the Völuspá, the first thing the gods do when they meet at Iðavöllr is build. They raise forges, shape tongs and make tools. Idavoll is the same field for your colleagues: bots, scripts, agents, automations and internal apps, most of them started as an afternoon experiment and many of them useful to someone else.
           </p>
-          <p class="text-sm font-light text-neutral-500">
+          <p class="text-sm font-light text-(--muted)">
             Building stays easy. Idavoll only asks where a tool lives and who answers for it.
           </p>
         </div>
         <div>
-          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
+          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)">
             Share
           </p>
-          <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">rúnar</h3>
-          <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
-            <span class="text-neutral-300">Runes</span>
+          <h3 class="mb-4 text-3xl font-thin tracking-tight text-(--band-text)">rúnar</h3>
+          <p class="mb-5 text-sm font-light leading-relaxed text-(--muted)">
+            <span class="text-(--muted)">Runes</span>
             — when the surviving gods return to Iðavöllr in the Völuspá, they call the mighty past to mind and the ancient runes of the Ruler of Gods. Runes are knowledge written down so others can read it. The registry is that record: what exists, who owns it, what changed, and where to find it.
           </p>
-          <p class="text-sm font-light text-neutral-500">
+          <p class="text-sm font-light text-(--muted)">
             Nothing has to be remembered by one person.
           </p>
         </div>
         <div>
-          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-500">
+          <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)">
             Govern
           </p>
-          <h3 class="mb-4 text-3xl font-thin tracking-tight text-white">þing</h3>
-          <p class="mb-5 text-sm font-light leading-relaxed text-neutral-400">
-            <span class="text-neutral-300">Law</span>
+          <h3 class="mb-4 text-3xl font-thin tracking-tight text-(--band-text)">þing</h3>
+          <p class="mb-5 text-sm font-light leading-relaxed text-(--muted)">
+            <span class="text-(--muted)">Law</span>
             — the free people of a district met at the þing to settle disputes and decide shared matters, while a lawspeaker recited the law aloud from memory. Idavoll governs the same way: rules are open, decisions can be inspected, and the rules stay in proportion to the risk.
           </p>
-          <p class="text-sm font-light text-neutral-500">
+          <p class="text-sm font-light text-(--muted)">
             The same rule gives the same answer, every time.
           </p>
         </div>
@@ -105,7 +105,7 @@
     </div>
   </section>
 
-  <section id="landing-audience" class="border-t border-neutral-200 dark:border-neutral-800">
+  <section id="landing-audience" class="border-t border-(--border)">
     <div class="mx-auto max-w-6xl px-6 py-28">
       <div class="grid grid-cols-1 gap-24 md:grid-cols-2">
         <div>
@@ -114,20 +114,20 @@
             <li class="flex items-start gap-5">
               <.icon
                 name="lucide-wrench"
-                class="mt-0.5 size-5 shrink-0 text-neutral-300"
+                class="mt-0.5 size-5 shrink-0 text-(--muted)"
               />
               <div>
                 <span class="text-base font-normal">Citizen developers</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   Register what you built in minutes, then keep building.
                 </p>
               </div>
             </li>
             <li class="flex items-start gap-5">
-              <.icon name="lucide-search" class="mt-0.5 size-5 shrink-0 text-neutral-300" />
+              <.icon name="lucide-search" class="mt-0.5 size-5 shrink-0 text-(--muted)" />
               <div>
                 <span class="text-base font-normal">Business users and owners</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   Find a tool that already exists. Know who answers for it.
                 </p>
               </div>
@@ -135,11 +135,11 @@
             <li class="flex items-start gap-5">
               <.icon
                 name="lucide-shield-exclamation-point"
-                class="mt-0.5 size-5 shrink-0 text-neutral-300"
+                class="mt-0.5 size-5 shrink-0 text-(--muted)"
               />
               <div>
                 <span class="text-base font-normal">Security, compliance and platform teams</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   See the estate, set proportionate rules, onboard what deserves production.
                 </p>
               </div>
@@ -151,28 +151,28 @@
           <h2 class="mb-12 text-2xl font-thin tracking-tight">Governance that grows with risk</h2>
           <ul class="space-y-8">
             <li class="flex items-start gap-5">
-              <.icon name="lucide-flask-conical" class="mt-0.5 size-5 shrink-0 text-neutral-300" />
+              <.icon name="lucide-flask-conical" class="mt-0.5 size-5 shrink-0 text-(--muted)" />
               <div>
                 <span class="text-base font-normal">Experimental</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   Minimal registration with an explicit owner. Restricted data access, no implied production approval.
                 </p>
               </div>
             </li>
             <li class="flex items-start gap-5">
-              <.icon name="lucide-users" class="mt-0.5 size-5 shrink-0 text-neutral-300" />
+              <.icon name="lucide-users" class="mt-0.5 size-5 shrink-0 text-(--muted)" />
               <div>
                 <span class="text-base font-normal">Community</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   Shared inside the organisation. Risk classified, integrations declared, publication policy evaluated.
                 </p>
               </div>
             </li>
             <li class="flex items-start gap-5">
-              <.icon name="lucide-building" class="mt-0.5 size-5 shrink-0 text-neutral-300" />
+              <.icon name="lucide-building" class="mt-0.5 size-5 shrink-0 text-(--muted)" />
               <div>
                 <span class="text-base font-normal">Managed</span>
-                <p class="mt-1.5 text-sm font-light leading-relaxed text-neutral-500">
+                <p class="mt-1.5 text-sm font-light leading-relaxed text-(--muted)">
                   Business and technical ownership, operational readiness, monitoring and recovery procedures.
                 </p>
               </div>
@@ -183,10 +183,10 @@
 
       <div
         id="landing-not"
-        class="mt-24 border-t border-neutral-200 pt-12 dark:border-neutral-800"
+        class="mt-24 border-t border-(--border) pt-12"
       >
         <h2 class="mb-6 text-2xl font-thin tracking-tight">What it is not</h2>
-        <p class="max-w-2xl text-sm font-light leading-relaxed text-neutral-500">
+        <p class="max-w-2xl text-sm font-light leading-relaxed text-(--muted)">
           Idavoll integrates with the tools you already run instead of replacing them. It is not an AI app generator, an IDE, Git hosting, CI/CD, a monitoring tool or a vulnerability scanner, and it does not replace Backstage or Ravner. Both are optional integrations.
         </p>
       </div>
@@ -210,7 +210,7 @@
   >
     <div
       id="detail-backdrop"
-      class="absolute inset-0 bg-neutral-900/70 backdrop-blur-sm"
+      class="absolute inset-0 bg-(--surface)/70 backdrop-blur-sm"
       aria-hidden="true"
     >
     </div>
@@ -222,35 +222,35 @@
       phx-window-keydown={close_detail()}
       phx-key="escape"
       phx-click-away={close_detail()}
-      class="relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain bg-white p-8 shadow-xl sm:max-w-lg sm:border sm:border-neutral-200 dark:bg-neutral-900 dark:sm:border-neutral-700"
+      class="relative max-h-[90dvh] w-full overflow-y-auto overscroll-contain bg-(--surface-raised) p-8 shadow-xl sm:max-w-lg sm:border sm:border-(--border)"
     >
       <button
         id="detail-close"
         type="button"
         phx-click={close_detail()}
         aria-label="Close"
-        class="absolute right-4 top-4 cursor-pointer text-neutral-400 transition-colors hover:text-neutral-700 dark:hover:text-neutral-200"
+        class="absolute right-4 top-4 cursor-pointer text-(--muted) transition-colors hover:text-(--text)"
       >
         <.icon name="lucide-x" class="size-5" />
       </button>
-      <.icon name={@detail.icon} class="mb-5 size-8 text-neutral-400" />
+      <.icon name={@detail.icon} class="mb-5 size-8 text-(--muted)" />
       <h2 id="detail-title" class="mb-3 text-2xl font-thin tracking-tight">{@detail.title}</h2>
-      <p class="mb-6 text-sm font-light leading-relaxed text-neutral-500 dark:text-neutral-400">
+      <p class="mb-6 text-sm font-light leading-relaxed text-(--muted)">
         {@detail.problem}
       </p>
-      <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-neutral-400">
+      <p class="mb-3 text-2xs font-normal uppercase tracking-[0.25em] text-(--muted)">
         How Idavoll helps
       </p>
       <ul class="space-y-3">
         <li
           :for={point <- @detail.points}
-          class="flex items-start gap-3 text-sm font-light text-neutral-600 dark:text-neutral-300"
+          class="flex items-start gap-3 text-sm font-light text-(--text)"
         >
-          <span class="shrink-0 text-neutral-300">&mdash;</span>
+          <span class="shrink-0 text-(--muted)">&mdash;</span>
           {point}
         </li>
       </ul>
-      <p class="mt-6 border-t border-neutral-200 pt-5 text-sm font-light text-neutral-500 dark:border-neutral-700">
+      <p class="mt-6 border-t border-(--border) pt-5 text-sm font-light text-(--muted)">
         {@detail.closing}
       </p>
     </.focus_wrap>
