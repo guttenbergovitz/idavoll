@@ -98,25 +98,25 @@ defmodule IdavollWeb.TokensLive do
         <div
           :if={@secret}
           id="token-secret"
-          class="mb-12 border border-neutral-900 p-6 dark:border-neutral-100"
+          class="mb-12 border border-(--text-strong) p-6 "
         >
-          <p class="mb-3 text-2xs uppercase tracking-[0.25em] text-neutral-500">
+          <p class="mb-3 text-2xs uppercase tracking-[0.25em] text-(--muted)">
             Copy it now. It will not be shown again.
           </p>
           <pre
             id="token-secret-value"
-            class="mb-4 overflow-x-auto bg-neutral-50 p-3 font-mono text-xs dark:bg-neutral-950"
+            class="mb-4 overflow-x-auto bg-(--surface-muted) p-3 font-mono text-xs"
           >{@secret}</pre>
-          <p class="mb-2 text-xs font-light text-neutral-500">Claude Code:</p>
+          <p class="mb-2 text-xs font-light text-(--muted)">Claude Code:</p>
           <pre
             id="token-claude-command"
-            class="mb-4 overflow-x-auto bg-neutral-50 p-3 font-mono text-xs whitespace-pre-wrap dark:bg-neutral-950"
+            class="mb-4 overflow-x-auto bg-(--surface-muted) p-3 font-mono text-xs whitespace-pre-wrap"
           >claude mcp add --transport http idavoll {mcp_url()} --header "Authorization: Bearer {@secret}"</pre>
-          <p class="mb-2 text-xs font-light text-neutral-500">
+          <p class="mb-2 text-xs font-light text-(--muted)">
             Codex (store the token in IDAVOLL_TOKEN first):
           </p>
-          <pre class="mb-4 overflow-x-auto bg-neutral-50 p-3 font-mono text-xs whitespace-pre-wrap dark:bg-neutral-950">codex mcp add idavoll --url {mcp_url()} --bearer-token-env-var IDAVOLL_TOKEN</pre>
-          <p class="mb-4 text-xs font-light text-neutral-500">
+          <pre class="mb-4 overflow-x-auto bg-(--surface-muted) p-3 font-mono text-xs whitespace-pre-wrap">codex mcp add idavoll --url {mcp_url()} --bearer-token-env-var IDAVOLL_TOKEN</pre>
+          <p class="mb-4 text-xs font-light text-(--muted)">
             Claude Desktop and claude.ai connect without a token: add {mcp_url()} as a custom connector and sign in to Idavoll.
           </p>
           <.button id="token-dismiss" phx-click="dismiss">I have copied it</.button>
@@ -126,11 +126,11 @@ defmodule IdavollWeb.TokensLive do
           for={@form}
           id="token-form"
           phx-submit="create"
-          class="mb-16 border border-neutral-200 p-6 dark:border-neutral-800"
+          class="mb-16 border border-(--border) p-6"
         >
           <.input field={@form[:name]} label="Name" placeholder="Claude Code on my laptop" required />
           <fieldset class="mb-4">
-            <legend class="mb-2 text-2xs uppercase tracking-widest text-neutral-500">
+            <legend class="mb-2 text-2xs uppercase tracking-widest text-(--muted)">
               Permissions
             </legend>
             <label
@@ -143,10 +143,10 @@ defmodule IdavollWeb.TokensLive do
                 value={scope}
                 checked={to_string(scope) in List.wrap(@form[:scopes].value)}
                 id={"token-scope-#{scope}"}
-                class="size-4 accent-neutral-900 dark:accent-neutral-100"
+                class="size-4 accent-(--text-strong)"
               />
               <span class="w-16 uppercase tracking-wide text-xs">{scope}</span>
-              <span class="text-neutral-500">{help}</span>
+              <span class="text-(--muted)">{help}</span>
             </label>
           </fieldset>
           <.input
@@ -159,12 +159,12 @@ defmodule IdavollWeb.TokensLive do
         </.form>
 
         <h2 class="mb-4 text-xl font-thin tracking-tight">Your tokens</h2>
-        <p :if={@tokens == []} id="tokens-empty" class="text-sm font-light text-neutral-500">
+        <p :if={@tokens == []} id="tokens-empty" class="text-sm font-light text-(--muted)">
           None yet.
         </p>
         <ul
           id="tokens"
-          class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+          class="divide-y divide-(--border) border-y border-(--border)"
         >
           <li
             :for={t <- @tokens}
@@ -173,13 +173,13 @@ defmodule IdavollWeb.TokensLive do
           >
             <div>
               <p class="text-sm">{t.name}</p>
-              <p class="text-xs font-light text-neutral-500">
+              <p class="text-xs font-light text-(--muted)">
                 {Enum.join(t.scopes, ", ")} · expires {Calendar.strftime(t.expires_at, "%d %b %Y")}
                 <span :if={t.last_used_at}> · last used {Calendar.strftime(t.last_used_at, "%d %b %Y")}</span>
               </p>
             </div>
             <div class="flex items-center gap-4">
-              <span class="border border-neutral-300 px-2 py-0.5 text-2xs uppercase tracking-widest text-neutral-500 dark:border-neutral-700">
+              <span class="border border-(--border) px-2 py-0.5 text-2xs uppercase tracking-widest text-(--muted)">
                 {status(t)}
               </span>
               <button
@@ -198,16 +198,16 @@ defmodule IdavollWeb.TokensLive do
         </ul>
 
         <h2 class="mt-16 mb-4 text-xl font-thin tracking-tight">Connected apps</h2>
-        <p id="connected-apps-note" class="mb-4 text-sm font-light text-neutral-500">
+        <p id="connected-apps-note" class="mb-4 text-sm font-light text-(--muted)">
           Apps you signed in to with Idavoll, such as Claude Desktop. Disconnecting stops them from renewing their access at once. An access token they already hold works for up to 15 minutes more.
         </p>
-        <p :if={@apps == []} id="connected-apps-empty" class="text-sm font-light text-neutral-500">
+        <p :if={@apps == []} id="connected-apps-empty" class="text-sm font-light text-(--muted)">
           None yet.
         </p>
         <ul
           :if={@apps != []}
           id="connected-apps"
-          class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
+          class="divide-y divide-(--border) border-y border-(--border)"
         >
           <li
             :for={app <- @apps}
@@ -216,7 +216,7 @@ defmodule IdavollWeb.TokensLive do
           >
             <div>
               <p class="text-sm">{app.client_name}</p>
-              <p class="text-xs font-light text-neutral-500">
+              <p class="text-xs font-light text-(--muted)">
                 {app.scope} · connected {Calendar.strftime(app.granted_at, "%d %b %Y")}
                 <span :if={app.last_refreshed_at}> · last renewed {Calendar.strftime(
                   app.last_refreshed_at,
