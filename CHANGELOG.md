@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-12-25
+
+Visual parity with Ravner: the same design tokens, buttons and themes across Idavoll.
+
+### Changed
+- Fonts: DM Sans, DM Serif Text and DM Mono replace Lato. Titles use the serif, labels and eyebrows the mono face.
+- Colours: warm palette with light, dark and royal themes, set in the header switch. Components use theme tokens instead of fixed grey utilities.
+- Buttons, cards, lists and inputs use the Ravner `btn-line`, `card-line`, `list-line` and `input-line` classes.
+- Footer: muted surface with a hairline border, in place of the dark band.
+- Ravner component module (`IdavollWeb.DS`) is copied in for later use; no page uses every part of it yet.
+- Decisions recorded in ADR 0009, amendments 2 and 3.
+
+### Fixed
+- Pages no longer request the removed Lato font, which logged a 404 on every page.
+
 ## [0.14.1] - 2026-12-25
 
 Security patch: Elixir and OTP toolchain upgrade. No change to app behaviour.
